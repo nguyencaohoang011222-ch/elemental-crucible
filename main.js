@@ -609,8 +609,10 @@ function renderGuide() {
       + '</div>',
     tips: '<div class="ggrid">'
       + card(demo('dodge'), 'Watch the ground', 'Step or dash out of red marks before they fill.')
-      + card('<div class="gicons">' + PXI('potionHp', 30) + PXI('potionEn', 30) + '</div>', 'Potions', 'Red heals, blue refills energy. The smith sells more.')
+      + card('<div class="gicons">' + PXI('potionHp', 30) + PXI('potionEn', 30) + '</div>', 'Potions', 'Monsters drop no healing. Red heals, blue refills energy; the smith sells more.')
       + card('<div class="gicons">' + PXI('swords', 26) + PXI('eye', 26) + '</div>', 'Elites', 'Each elite has its own tactic: flanking, kiting, hiding behind grunts. Focus them first.')
+      + card('<div class="gicons">' + PXI('shield', 26) + PXI('swords', 26) + '</div>', 'Titan openings', 'A titan casting a move takes half damage. Dodge, then hit while it shows OPEN.')
+      + card('<div class="gicons">' + PXI('heart', 26) + PXI('skull', 26) + '</div>', 'Hazards', 'Poison and fire drain a share of max HP. Palace bleed makes every hit hurt more.')
       + card('<div class="gicons">' + PXI('sparkle', 26) + PXI('star', 26) + '</div>', 'Merge for ultimates', 'Ultimates cost more but bring control, buffs and big area damage.')
       + '</div>',
     get axiom() { return axGuide(); }

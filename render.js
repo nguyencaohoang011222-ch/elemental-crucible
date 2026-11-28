@@ -863,6 +863,10 @@ export class Renderer {
     if (Math.random() < 0.4) { const qk = b.type === 'COLOSSUS'; this.parts.push({ x: b.x + (Math.random() - 0.5) * b.r * 2, y: b.y - Math.random() * b.r * 2 - b.z, vx: 0, vy: qk ? 30 : -40, life: 0.8, max: 0.8, c: qk ? ['#78716C', '#A8A29E', '#57534E'][(Math.random() * 3) | 0] : b.def.accent, s: 3 }); }   // Colossus: bụi granite rơi lả tả thay tàn lửa
     if (b.fly) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(b.x, b.y + b.r * 0.55, b.r * 1.3, b.r * 0.5, 0, 0, 7); ctx.fill(); }
     if (b.stagger > 0) this.wtext(b.x, b.y - b.r * 2.4, '✦  ✦  ✦', '#ffe27a', 22);
+    // cửa sổ trừng phạt: giáp sáng mờ khi đang ra chiêu, viền đỏ nhấp nháy + chữ OPEN khi hở (một path mỗi trạng thái)
+    else if (!b.burrow && !(b.alpha < 0.5) && !(b.spawn > 0) && !(b.invuln > 0.1) && (b.casting || b.open > 0)) { const open = b.open > 0, cy = b.y - b.r * 0.7 - b.z;
+      ctx.save(); ctx.lineWidth = open ? 5 : 4; ctx.strokeStyle = open ? 'rgba(255,60,50,' + (0.55 + 0.35 * Math.sin(t * 18)) + ')' : 'rgba(170,215,255,' + (0.28 + 0.1 * Math.sin(t * 5)) + ')'; ctx.setLineDash(open ? [18, 10] : [30, 8]); ctx.lineDashOffset = -t * (open ? 90 : 25);
+      ctx.beginPath(); ctx.ellipse(b.x, cy, b.r * 1.35, b.r * 1.55, 0, 0, 7); ctx.stroke(); ctx.restore(); if (open) this.wtext(b.x, b.y - b.r * 2.4 - b.z, 'OPEN', '#ff6a4a', 20); }
     this.status(ctx, b, 2);
   }
   shot(ctx, s) {

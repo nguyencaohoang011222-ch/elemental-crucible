@@ -106,4 +106,16 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
   const c = heals('crate'); ok(c > 600 * 0.2 && c < 600 * 0.36, 'Scavenger: crates can drop a heal (' + c + ' of 600)'); ok(heals('GRUNT') === 0 && heals('elite') === 0, 'Scavenger does not apply to monsters');
   RELICS.find(r => r.id === 'bloodmagic').apply(g.p.mods); g.p.energy = 0; g.p.hp = g.p.max * 0.34; ok(!canBloodPay(g, 10), 'Blood Magic cannot pay below 35% HP'); g.p.hp = g.p.max * 0.8; ok(canBloodPay(g, 10), 'Blood Magic still pays when healthy'); }
 
+// ---------- cửa sổ trừng phạt + Brutal xả liên tục ----------
+{ const { BOSSWIN } = await import('../boss.js');
+  const fight = diff => { const g = new Game(8, 'MAGE', { element: 'FIRE', difficulty: diff }); g.stage = 4; g.enemies = []; g.spawnQ = []; g.startStage(5); g.infHp = true; const b = g.boss; b.spawn = 0; b.invuln = 0; return [g, b]; };
+  const [g, b] = fight('NORMAL'); const hit = () => { b.hp = b.max; const h = b.hp; g.hurtEnemy(b, 100, 0, 0, 'trap'); return h - b.hp; };
+  b.casting = false; b.open = 0; const base = hit(); b.casting = true; const arm = hit(); b.casting = false; b.open = 1; const op = hit();
+  ok(Math.abs(arm / base - BOSSWIN.armor) < 0.02 && Math.abs(op / base - BOSSWIN.open) < 0.02, 'boss armor while casting (x' + (arm / base).toFixed(2) + '), open after a move (x' + (op / base).toFixed(2) + ')');
+  const pace = diff => { let busy = 0, n = 0, open = 0, moved = 0; for (let seed = 0; seed < 1; seed++) { const [g, b] = fight(diff); let lx = b.x, ly = b.y; for (let i = 0; i < 60 * 40; i++) { g.p.hp = g.p.max; g.step(1 / 60, { mx: Math.cos(i / 90), my: Math.sin(i / 90) }); if (g.events.some(e => e.ev === 'bossOpen')) open++; g.events.length = 0; n++; if (b.casting) busy++; if (Math.hypot(b.x - lx, b.y - ly) > 0.2) moved++; lx = b.x; ly = b.y; } } return { cast: busy / n, open, moved: moved / n }; };
+  const N = pace('NORMAL'), H = pace('HARD');
+  ok(N.open >= 5, 'the boss opens up after its moves (' + N.open + ' windows in 40s)');
+  ok(H.cast > 0.8 && H.cast > N.cast, 'Brutal bosses attack almost nonstop (' + (H.cast * 100).toFixed(0) + '% vs Normal ' + (N.cast * 100).toFixed(0) + '%)');
+  ok(H.moved > 0.55 && H.moved > N.moved, 'Brutal bosses keep moving (' + (H.moved * 100).toFixed(0) + '% vs Normal ' + (N.moved * 100).toFixed(0) + '% of frames)'); }
+
 if (fail) { console.log(fail + ' failed'); process.exit(1); } else console.log('all passed');

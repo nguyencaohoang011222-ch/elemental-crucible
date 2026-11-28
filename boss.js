@@ -416,9 +416,17 @@ function chooseMove(g, b, P, d) {
   return opts[Math.floor(g.rand() * opts.length)];
 }
 
+// cửa sổ trừng phạt: đang tung chiêu boss có giáp (nhận armor lần sát thương); ra xong chiêu (hoặc cả chuỗi nối) thì "hở" openT giây (nhận open lần).
+// Brutal xả liên tục nên cửa hở ngắn hơn. Choáng không có giáp.
+export const BOSSWIN = { armor: 0.5, open: 1.3, openT: 1.2, brutalOpenT: 0.8 };
+export const bossWinMul = b => b.stagger > 0 ? 1 : b.open > 0 ? BOSSWIN.open : b.casting ? BOSSWIN.armor : 1;
+// nhịp Brutal: ra đòn sớm hơn (wind), nghỉ giữa đòn rất ngắn (idle), nhanh hơn (speed), nối chiêu nhiều hơn (link), vừa ra chiêu vừa di chuyển (drift)
+export const BOSSPACE = { wind: 0.78, idle: 0.15, speed: 1.15, link: 0.5, drift: 0.45, strafe: 0.6 };
+const acting = b => b.busy > 0 || b.chanT > 0 || !!(b.dashing || b.leap || b.fly || b.soar || b.burrow);
 export function staggerBoss(g, b, t, why) {
   if (b.dead || g.brutal) return;   // Brutal: boss không bao giờ bị choáng
   t *= b.def.staggerMul || 1;   // boss cuối (4, 5) đứng hình ngắn hơn
+  b.casting = false; b.open = 0;
   b.stagger = t; b.poise = b.poiseMax; b.poiseImm = t + 5; b.dashing = null; b.sched = []; b.busy = 0; b.tele = null; b.alpha = 1;
   if (b.leap) { b.leap = null; b.z = 0; }
   g.hazards = g.hazards.filter(h => h.owner !== b || h.done);
@@ -452,7 +460,7 @@ export function bossUpdate(g, b, dt) {
   if (b.spawn > 0) { b.spawn -= dt; return; }
   // đổi pha
   if (b.phase + 1 < ph.length && b.hp / b.max <= ph[b.phase + 1].at) {
-    b.phase++; b.invuln = 1.3; b.sched = []; b.busy = 1.3; b.dashing = null; b.tele = null; b.alpha = 1;
+    b.casting = false; b.open = 0; b.phase++; b.invuln = 1.3; b.sched = []; b.busy = 1.3; b.dashing = null; b.tele = null; b.alpha = 1;
     if (b.leap) { b.leap = null; b.z = 0; }
     g.hazards = g.hazards.filter(h => h.owner !== b || h.done);
     haz(g, b, { kind: 'ring', x: b.x, y: b.y, rr: b.r, speed: 520, max: 380, thick: 40, t: 0.01, dmg: 0, push: 480 });
@@ -462,8 +470,10 @@ export function bossUpdate(g, b, dt) {
     if (b.type === 'BEHEMOTH' && b.phase === 1) { b.shrooms = 5; at(b, 1.0, () => { b.busy = MOVES.brood(g, b, 1); }); }
     if (b.type === 'DRAGON' && b.phase === 2) b.forceMove = 'lastflame';
   }
-  const hid = !!g._real, P = ph[b.phase], w = (P.wind || 1) * (hid ? 1.4 : 1) * (g.brutal ? 0.78 : 1), spd = (P.speed || 1) * (g.brutal ? 1.15 : 1);
+  const hid = !!g._real, P = ph[b.phase], w = (P.wind || 1) * (hid ? 1.4 : 1) * (g.brutal ? BOSSPACE.wind : 1), spd = (P.speed || 1) * (g.brutal ? BOSSPACE.speed : 1);
   if (b.stagger > 0) { b.stagger -= dt; return; }
+  if (b.open > 0) b.open -= dt;
+  if (b.casting && !acting(b) && !(b.linked && b.forceMove)) { b.casting = false; b.open = g.brutal ? BOSSWIN.brutalOpenT : BOSSWIN.openT; g.emit('bossOpen', { x: b.x, y: b.y }); }
   // lịch đòn
   for (const s of b.sched) { s.t -= dt; if (s.t <= 0) { s.done = true; s.fn(); } }
   b.sched = b.sched.filter(s => !s.done);
@@ -472,9 +482,9 @@ export function bossUpdate(g, b, dt) {
   if (P.storm) { b.stormT -= dt; if (b.stormT <= 0) { b.stormT = 1.3; const [sx, sy] = lead(g, 1.0, 1.3, 60); haz(g, b, { kind: 'circle', x: sx, y: sy, r: 52, t: 1.0, dmg: 22, color: '#7fe0ff' }); } } // sét nền: rơi chỗ sắp tới (đổi hướng là né được)
   // không đứng im khi niệm: trôi chậm về phía người chơi hoặc đi ngang (38% tốc độ)
   if (b.chanT > 0) b.chanT -= dt;
-  const chan = b.chanT > 0 || g.hazards.some(h => h.owner === b && h.kind === 'beam' && h.active);
+  const chan = b.chanT > 0 || g.hazards.some(h => h.owner === b && h.kind === 'beam' && h.active) || (g.brutal && b.casting && b.busy > 0 && !(b.anchor > 0) && !b.tele);
   if (chan && !b.dashing && !b.burrow && !b.leap && !b.fly) {
-    const a = aimAt(b, p), d = dist(b.x, b.y, p.x, p.y), sp = b.def.speed * spd * 0.38 * dt, fwd = d > 230 ? 1 : d < 150 ? -0.6 : 0.2;
+    const a = aimAt(b, p), d = dist(b.x, b.y, p.x, p.y), sp = b.def.speed * spd * (g.brutal ? BOSSPACE.drift : 0.38) * dt, fwd = d > 230 ? 1 : d < 150 ? -0.6 : 0.2;
     if (!b.strafe) b.strafe = g.rand() < 0.5 ? 1 : -1;
     const ox = b.x, oy = b.y; b.x += (Math.cos(a) * fwd - Math.sin(a) * b.strafe * 0.7) * sp; b.y += (Math.sin(a) * fwd + Math.cos(a) * b.strafe * 0.7) * sp;
     if (g.world.blocked(b.x, b.y, b.r * 0.55) || g.outOfArena(b, b.r)) { b.x = ox; b.y = oy; b.strafe = -b.strafe; }
@@ -505,7 +515,7 @@ export function bossUpdate(g, b, dt) {
     if (D.bounce === undefined && g.world.blocked(b.x, b.y, b.r * 0.55)) {
       g.world.damageObstacles(b.x + Math.cos(D.a) * b.r, b.y + Math.sin(D.a) * b.r, b.r * 0.7, 999);
       // chỉ boss đầu (Ashen Colossus) đâm vào địa hình mới bị choáng; các boss sau trườn men theo vật cản rồi lao tiếp
-      if (b.type === 'COLOSSUS') { b.x = ox; b.y = oy; staggerBoss(g, b, 1.8, 'crash'); return; }
+      if (b.type === 'COLOSSUS' && !g.brutal) { b.x = ox; b.y = oy; staggerBoss(g, b, 1.8, 'crash'); return; }   // Brutal không choáng: trườn men theo như boss khác (trước đây kẹt cứng trong cú húc)
       // trườn: bỏ phần lao thẳng vào vật cản, men theo mép (hướng lao giữ nguyên nên qua khỏi mép là lao tiếp)
       const R0 = b.r * 0.55; let hit = null, hd = 1e9; g.world.near(b.x, b.y, R0 + 60, o => { const d = dist(b.x, b.y, o.x, o.y) - o.r; if (d < R0 && d < hd) { hd = d; hit = o; } });
       if (hit) {
@@ -564,16 +574,17 @@ export function bossUpdate(g, b, dt) {
     else if (b.detourT > 0) { b.detourT -= dt; if (b.detourT <= 0) b.detour = 0; }
     b.x += Math.cos(dir) * sp * dt; b.y += Math.sin(dir) * sp * dt;
   }
+  else if (g.brutal) { if (!b.strafe) b.strafe = g.rand() < 0.5 ? 1 : -1; const ox = b.x, oy = b.y, q = toP + b.strafe * Math.PI / 2; b.x += Math.cos(q) * sp * BOSSPACE.strafe * dt; b.y += Math.sin(q) * sp * BOSSPACE.strafe * dt; if (g.world.blocked(b.x, b.y, b.r * 0.55) || g.outOfArena(b, b.r)) { b.x = ox; b.y = oy; b.strafe = -b.strafe; } }
   g.world.collide(b, b.r * 0.8);
   if (want !== null) { const moved = Math.hypot(b.x - bx0, b.y - by0); b.stuckT = moved < sp * dt * 0.25 ? (b.stuckT || 0) + dt : 0; if (b.stuckT > 1.0) { b.stuckT = 0; b.idle = Math.min(b.idle, 0); b.detour = -(b.detour || 1); } }
   { const rp = g._real || p; if (dist(b.x, b.y, rp.x, rp.y) < b.r + rp.r + 4 && b.contactCd <= 0) { b.contactCd = 1; g.hurtPlayer(15 * b.def.dmg, aimAt(b, rp), { boss: true, real: true }); } }
   b.idle -= dt;
   if (b.idle <= 0) {
     const mv = chooseMove(g, b, P, d); b.last = mv; if (MOVE_CD[mv]) { b.cd = b.cd || {}; b.cd[mv] = g.t + MOVE_CD[mv]; }
-    b.busy = MOVES[mv](g, b, w);
-    b.idle = (0.35 + g.rand() * 0.5) * w * (hid ? 1.6 : 1) * (g.brutal ? 0.55 : 1) * (b.def.idleMul || 1);   // boss 4, 5: dồn đòn hơn
+    b.busy = MOVES[mv](g, b, w); b.casting = true;
+    b.idle = (0.35 + g.rand() * 0.5) * w * (hid ? 1.6 : 1) * (g.brutal ? BOSSPACE.idle : 1) * (b.def.idleMul || 1);   // boss 4, 5: dồn đòn hơn
     const L = (LINKS[b.type] || {})[mv];
-    if (L && !hid && !b.linked && g.rand() < L[1] + (g.brutal ? 0.25 : 0)) { const nx = typeof L[0] === 'function' ? L[0](b) : L[0]; if (MOVES[nx]) { b.forceMove = nx; b.idle = 0.05; b.linked = true; g.emit('bossLink', { x: b.x, y: b.y }); } }
+    if (L && !hid && !b.linked && g.rand() < L[1] + (g.brutal ? BOSSPACE.link : 0)) { const nx = typeof L[0] === 'function' ? L[0](b) : L[0]; if (MOVES[nx]) { b.forceMove = nx; b.idle = 0.05; b.linked = true; g.emit('bossLink', { x: b.x, y: b.y }); } }
     else b.linked = false;
   }
 }

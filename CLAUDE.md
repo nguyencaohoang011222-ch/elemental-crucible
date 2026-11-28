@@ -63,7 +63,7 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 
 ## Brutal difficulty
 
-- Stored as `difficulty: 'HARD'` (saves and leaderboard keep the old key); the UI says Brutal. `g.brutal` and `BRUTAL` in `game.js`: enemy HP x1.4, damage x1.3, 35% more enemies, more elites, enemy timers run 1.4x faster (`aggro` in `Sim.updateEnemies`), every minion bullet gets a twin. Bosses ignore poise and stagger, attack sooner (shorter wind-up and idle), move faster and chain moves more often.
+- Stored as `difficulty: 'HARD'` (saves and leaderboard keep the old key); the UI says Brutal. `g.brutal` and `BRUTAL` in `game.js`: enemy HP x1.4, damage x1.3, 35% more enemies, more elites, enemy timers run 1.4x faster (`aggro` in `Sim.updateEnemies`), every minion bullet gets a twin. Bosses ignore poise and stagger and attack almost nonstop (`BOSSPACE` in `boss.js`: shorter wind-up, almost no idle, more chained moves, they drift or circle while casting).
 
 ## Redeem codes, Brutal early access, Brutal seasons
 
@@ -73,9 +73,13 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 
 ## Balance rules
 
+- **Additive power:** damage and cost bonuses add up within their group (`m.dmgAdd`, `m.elAdd`, `m.cut`, `m.elCut`, `m.ultCut`; `POWER` in `upgrades.js`, read through `dmgMul` / `elMul` / `costMul`), cost floor 0.6, Ascension at most twice per run. Only relics and the forge multiply. `node tools/tune/powercurve.mjs` keeps the max build at about x5.
+- **Scarce healing:** nothing drops healing (potions come from the smith; the Scavenger upgrade lets crates drop some).
+- **Boss windows:** `BOSSWIN` (`boss.js`): half damage while casting, +30% in the OPEN window after a move.
+- **Environment damage:** poison, fire and lava take a share of max HP (`ENVDOT` in `env.js`); palace chandeliers and assassins cause bleed (more damage taken); boss hazards are cleared on victory (`clearBossFloor`).
 - **Per-skill cooldowns:** `applyMods` sets `cd = def.cd × CD.scale` (`game.js`); `castNow` writes `p.cds[key]`, `tryCast` blocks with a `notReady` event. Free copies (Echo, Wild, forge recasts) ignore cooldowns. The HUD ring is `coolMark` (`mobile.js`) on `.slot` and `.tsk`.
 - **Skill cost:** `COST` (flat + perCd × cd, × `tier[single, duo, ult]`); ultimates keep `ultCost` (% of the class energy bar).
-- **Healing cap:** every ongoing heal (regen, lifesteal, heal on cast, forge and relic heals, Water resonance) goes through `heal()` in `defense.js` and its `HEAL.perSec` budget (3% max HP per second). Potions, heal drops and stage clear heals bypass it. New heal sources must call `g.heal(n)`, never `p.hp +=`.
+- **Healing cap:** every ongoing heal (regen, lifesteal, heal on cast, forge and relic heals, Water resonance) goes through `heal()` in `defense.js` and its `HEAL.perSec` budget (3% max HP per second). Potions, Scavenger heals and stage clear heals bypass it. New heal sources must call `g.heal(n)`, never `p.hp +=`.
 - **Boss phase gates:** `hurtEnemy` clamps boss HP at the next phase threshold, so every phase change plays.
 - **Elemental Resonance:** casting a three-element ultimate gives a 5 s buff from its three elements (`RESONANCE`, `Game.resonate`, `p.res`): Fire +20% skill damage, Water heal over time and cleanse, Earth shield and control immunity, Wind +20% move speed and 2× cooldown speed. Shown as rings at the feet and a cast text.
 - **Elites:** `ELITE` in `env.js` multiplies elite HP, speed and damage (skill damage too); skills only fire within `skillRange × ELITE.reach` and land on the player. Each elite approaches differently through `eliteSteer` (`gameenv.js`, hooked into `Sim.updateEnemies`): Ember Hulk circles to the back, Spore Mother hides behind grunts, Rime Seer kites at 380 px and sidesteps when aimed at, Blade Dancer orbits and dodges shots before blinking in, Inferno Brute runs to a diagonal before charging at where you are going. Test: `tests/elites.mjs`.

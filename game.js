@@ -4,7 +4,7 @@ import { mirrorDodge, mirrorBreak, confusedStep, axiomStop } from './axiom.js';
 import { Sim, ENEMIES, CLASSES, dist, angDiff } from './sim.js';
 import { EL, skillDef, coreDef, coreKey, coreEls, mergeResult, skillPower } from './kits.js';
 import { defaultMods, rollMinor, rollMajor, MINOR_BY_ID, POWER, dmgMul, elMul, costMul } from './upgrades.js';
-import { BOSS_DEFS, makeBoss, bossUpdate, updateHazards, poiseDamage } from './boss.js';
+import { BOSS_DEFS, makeBoss, bossUpdate, updateHazards, poiseDamage, bossWinMul } from './boss.js';
 import { themeForStage, SURF_FX } from './env.js';
 import { buildArena, teardownArena, ARENA_R } from './arena.js';
 import { ultOnCast, castUlt, updateUlts } from './ults.js';
@@ -86,7 +86,7 @@ export const ULTFX = { bossVulnCap: 0.15, execAt: 0.3 };
 // BURN: sát thương thiêu đốt mỗi 0,5 s (cố định, không theo sức chiêu: chiêu lửa nào cũng đốt như nhau)
 export const BURN = { mob: 3.3, boss: 10 };
 export const COST = { flat: 7, perCd: 3.4, tier: [1.15, 1, 1] };
-export const BRUTAL = { count: 1.35, aggro: 1.4, elite: 0.55, bossWind: 0.78, bossIdle: 0.55, bossSpeed: 1.15, link: 0.25, twinSpread: 0.2 };
+export const BRUTAL = { count: 1.35, aggro: 1.4, elite: 0.55, twinSpread: 0.2 };
 export const COOP = { hp: 0.5, boss: 0.7, count: 0.3, revive: 2, reviveR: 70, reviveHp: 0.4 };   // mỗi người thêm: máu quái +50%, máu boss +70%, số quái +30%
 export const MAP_HP = { forest: 1, dungeon: 1.2, frost: 1.4, volcano: 1.6, palace: 1.8 };   // máu gốc quái thường theo map
 export class Game extends Sim {
@@ -559,6 +559,7 @@ export class Game extends Sim {
     if ((kind === 'skill' || kind === 'echo') && this.p.res && this.p.res.FIRE > 0) dmg *= 1 + RESONANCE.fire;
     dmg *= relicHit(this, e, kind);
     dmg *= critMul(this, e, dmg, kind);
+    if (e.boss) dmg *= bossWinMul(e);   // giáp khi đang ra chiêu / hở sau chiêu
     this.stats.dmg += dmg;
     if ((kind === 'skill' || kind === 'echo') && this.p.mods.lifesteal) heal(this, dmg * this.p.mods.lifesteal);
     // chốt pha: máu boss không tụt qua mốc pha kế tiếp; boss dừng ở mốc, diễn chuyển pha (bất tử 1,3 s) rồi mới nhận đòn tiếp. Sát thương thừa bị bỏ.
