@@ -65,7 +65,7 @@ const forgeGame = (seed = 3, cls = 'KNIGHT') => { const g = new Game(seed, cls);
   const s0 = p.speedMul; FG.buyStat(g, 'spd'); ok(p.speedMul > s0, 'stat: move speed goes up');
   ok(FG.buyStat(g, 'hp').error === 'Sold out this visit.', 'each stat can be bought once per smith visit'); FG.enterForge(g); ok(!FG.buyStat(g, 'hp').error, 'a new visit re-opens the stat');
   p.gold = 0; ok(!!FG.buyStat(g, 'dmg').error, 'cannot buy without gold'); }
-{ const g = new Game(3, 'KNIGHT'); let tot = 0; for (let i = 0; i < 100; i++) tot += FG.goldRoll(g, 'GRUNT'); ok(tot > 180 && tot < 330, 'grunts drop gold by chance (100 kills → ' + tot + ')'); ok(FG.BOSS_GOLD(0) >= 300 && FG.FORGE_COST.tri === 420, 'boss gold 300+, merge-3 forge costs 420'); }
+{ const g = new Game(3, 'KNIGHT'); let tot = 0; for (let i = 0; i < 100; i++) tot += FG.goldRoll(g, 'GRUNT'); ok(tot > 180 && tot < 330, 'grunts drop gold by chance (100 kills → ' + tot + ')'); ok(FG.BOSS_GOLD(0) >= 300 && FG.FORGE_COST.tri === 850, 'boss gold 300+, merge-3 forge costs 850'); }
 { const g = forgeGame(); const p = g.p; p.gold = 1000; g.director = () => {}; // giữ stage đang đánh
   for (let i = 0; i < 4; i++) FG.buyPotion(g, 'hp'); ok(p.potions.hp === 3 && p.gold === 1000 - 3 * 40, 'carry at most 3 health potions (40 gold each)');
   FG.buyPotion(g, 'en'); p.hp = 10; g.step(1 / 60, { potion: 'hp' }); ok(Math.abs(p.hp - (10 + Math.round(p.max * 0.4))) < 2 && p.potions.hp === 2, 'pressing 1 drinks a health potion (+40% HP)');
@@ -73,13 +73,18 @@ const forgeGame = (seed = 3, cls = 'KNIGHT') => { const g = new Game(seed, cls);
   for (let i = 0; i < 70; i++) g.step(1 / 60, {}); p.energy = 0; g.step(1 / 60, { potion: 'en' }); ok(p.energy >= 59 && p.potions.en === 0, 'pressing 2 drinks an energy potion (+60)'); }
 
 // ---------- rèn chiêu ----------
-{ const g = forgeGame(); const p = g.p; p.cores[0] = { type: 'el', el: 'WIND' }; p.cores[1] = { type: 'tri', els: ['FIRE', 'WATER', 'WIND'] }; p.gold = 139; g.skillCache.clear();
-  ok(!!FG.forgeCore(g, 0).error, 'forging a single skill costs 140 gold');
-  p.gold = 560; const r = FG.forgeCore(g, 0); const s = g.coreSkill(p.cores[0]);
-  ok(!r.error && p.gold === 420 && s.forged && /^Forged/.test(s.name), 'forged: ' + s.name);
+{ const g = forgeGame(); const p = g.p; p.cores[0] = { type: 'el', el: 'WIND' }; p.cores[1] = { type: 'tri', els: ['FIRE', 'WATER', 'WIND'] }; g.skillCache.clear();
+  const C = FG.FORGE_COST, N = FG.FORGE_NEED, k0 = g.coreSkill(p.cores[0]).key, k1 = g.coreSkill(p.cores[1]).key; p.gold = 1e6; p.shards = 1; g.stats.bossKills = 0;
+  ok(/Cast it/.test(FG.forgeCore(g, 0).error || ''), 'forging needs practice with the skill first');
+  p.castN = { [k0]: N.el.casts, [k1]: N.tri.casts };
+  ok(/titan/.test(FG.forgeCore(g, 1).error || ''), 'a merge-3 skill also needs titan kills'); g.stats.bossKills = N.tri.titans;
+  p.gold = C.el - 1; ok(!!FG.forgeCore(g, 0).error, 'forging a single skill costs ' + C.el + ' gold');
+  p.gold = C.el + C.tri; const r = FG.forgeCore(g, 0); const s = g.coreSkill(p.cores[0]);
+  ok(!r.error && p.gold === C.tri && s.forged && /^Forged/.test(s.name), 'forged: ' + s.name);
   ok(!!FG.forgeCore(g, 0).error, 'each skill can be forged only once');
   p.shards = 0; ok(/Shard/.test(FG.forgeCore(g, 1).error || ''), 'forging a merge-3 skill needs a Fusion Shard');
-  p.shards = 1; const r2 = FG.forgeCore(g, 1); ok(!r2.error && p.shards === 0 && p.gold === 0 && g.coreSkill(p.cores[1]).forged, 'merge-3 forge: 420 gold + 1 shard'); }
+  p.shards = 1; const r2 = FG.forgeCore(g, 1); ok(!r2.error && p.shards === 0 && p.gold === 0 && g.coreSkill(p.cores[1]).forged, 'merge-3 forge: ' + C.tri + ' gold + 1 shard'); }
+{ const g = new Game(4, 'MAGE', { element: 'FIRE' }); g.enemies = []; g.spawnQ = []; const sk = g.coreSkill(g.p.cores[0]); g.p.energy = 999; g.castNow(sk, g.p.x + 100, g.p.y); ok(g.p.castN[sk.key] === 1, 'your own casts count toward forging'); }
 
 // ---------- 60 nâng cấp ----------
 ok(FORGE_KEYS.length === 48 && Object.keys(TRI_UP).length === 12, `every skill has a forge upgrade (48 regular + 12 merge-3)`);

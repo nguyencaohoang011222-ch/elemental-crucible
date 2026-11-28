@@ -107,7 +107,7 @@ export class Game extends Sim {
     Object.defineProperty(p, 'bar', { get: () => p.cores.slice(0, BAR_SIZE), configurable: true });
     p.owned = new Set(); this.syncOwned();
     p.gold = 0; p.potions = { hp: 0, en: 0 }; p.potCd = 0; p.forged = new Set(); this.shopBuys = {}; this.visitBuys = {}; this.bossGoldN = 0; p.relics = new Set(); this.relicFx = []; this.relicOffer = []; this.visitRelics = 0; this.relicRerolls = 0; this.forge = null; this.inForge = false; this.forgeDry = 0;
-    p.shards = 0; p.cds = {}; p.gcd = 0; p.queued = null; p.energy = 100; p.energyMax = 100;
+    p.castN = {}; p.shards = 0; p.cds = {}; p.gcd = 0; p.queued = null; p.energy = 100; p.energyMax = 100;
     p.focus = 1; p.focusOn = false; p.focusRegenT = 0; p.shield = 0; p.shieldT = 0; p.sdashT = 0; p.sdash = null; p.leap = null; p.z = 0; p.castAnim = 0;
     p.mods = defaultMods(); this.upgrades = {}; this.upgradeLog = [];
     this.zones = []; this.pending = []; this.ults = []; this.walls = []; this.traps = []; this.hazards = [];
@@ -343,6 +343,7 @@ export class Game extends Sim {
     if (!free && p.energy < sk.cost && !canBloodPay(this, sk.cost)) { this.emit('noEnergy', { name: sk.name, cost: sk.cost }); return; }
     if (free) { p.freeCast = null; p.freeCastT = 0; this.emit('freeCast', { x: p.x, y: p.y }); } else if (p.energy >= sk.cost) p.energy -= sk.cost; else bloodPay(this, sk.cost);   // Blood Magic: phần thiếu trả bằng máu
     if (!free && sk.cd > 0) p.cds[sk.key] = sk.cd;
+    if (!free) { p.castN = p.castN || {}; p.castN[sk.key] = (p.castN[sk.key] || 0) + 1; }   // thuần thục: điều kiện rèn
     if (!free && sk.group === 'ULTIMATE' && sk.els && sk.els.length >= 3) this.resonate(sk.els);   // bản sao miễn phí (Echo, Wild, tung lại) không tính hồi chiêu
     this._castCost = free ? 0 : sk.cost; p.gcd = 0.25; p.castAnim = 0.25; this.casts++;
     const first = !this.discovered.has(sk.key); this.discovered.add(sk.key);

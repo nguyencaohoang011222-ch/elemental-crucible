@@ -6,7 +6,7 @@ let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); }
 const g = new Game(4242, 'KNIGHT', { element: 'WATER', difficulty: 'HARD' });
 let saved = null; g.onStageSave = n => { saved = JSON.parse(JSON.stringify(snapshotRun(g, n))); };
 g.addCore({ type: 'el', el: 'FIRE' }); g.p.gold = 321; g.p.relics.add('blood'); g.p.forged.add('FIRE'); g.discovered.add('x');
-g.upgrades.power = 2; g.p.mods.dmg = 1.2544; g.p.mods.elDmg.FIRE = 1.2; g.upgradeLog.push('Arcane Power'); g.t = 123.4; g.kills = 17; g.p.hp = 50;
+g.upgrades.power = 2; g.p.mods.dmg = 1.2544; g.p.mods.elDmg.FIRE = 1.2; g.upgradeLog.push('Arcane Power'); g.t = 123.4; g.p.castN = { 'MAGE:FIRE': 7 }; g.kills = 17; g.p.hp = 50;
 g.stage = 4; g.state = 'reward'; g.rewards = [{ type: 'minor', choices: [] }];
 g.pickMinor(null);
 ok(g.stage === 5 && saved && saved.stage === 5, 'snapshot taken right before stage 5');
@@ -17,6 +17,7 @@ ok(r.p.cls === 'KNIGHT' && r.difficulty === 'HARD' && r.diff.hp === 1.4 && r.bru
 ok(r.p.cores[0].el === 'WATER' && r.p.cores[1].el === 'FIRE' && r.p.owned.has('FIRE'), 'cores + owned elements kept');
 ok(r.p.gold === 321 && r.p.relics.has('blood') && r.p.forged.has('FIRE') && r.discovered.has('x'), 'gold, relics, forged, discovered kept');
 ok(r.upgrades.power === 2 && Math.abs(r.p.mods.dmg - 1.2544) < 1e-9 && r.p.mods.elDmg.FIRE === 1.2 && r.upgradeLog.includes('Arcane Power'), 'upgrades + mods kept');
+ok(r.p.castN && r.p.castN['MAGE:FIRE'] === 7, 'cast counts (forge requirement) kept');
 ok(Math.abs(r.t - 123.4) < 1e-9 && r.kills === 17, 'run time + kills kept');
 ok(r.p.energy === r.p.energyMax, 'boss stage refills energy');
 // stage thường: máu giữ đúng như lúc lưu

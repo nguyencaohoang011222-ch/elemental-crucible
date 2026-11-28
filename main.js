@@ -921,6 +921,7 @@ function renderSmith() {
       if (c.type === 'inf') body = '<p class="tw">Forges both halves: each gets its own forge upgrade, +15% damage.</p>';
       else { const info = forgeInfo(p.cls, coreDef(p.cls, c)); if (!info) return; body = info.kind === 'tri' ? '<p class="tri">' + info.text + '</p>' : (info.perk ? '<p class="perk">▸ ' + info.perk + '</p>' : '') + '<p class="tw">✦ ' + info.twist + '</p><p>+15% damage.</p>'; }
       const price = done ? 'Forged ✦' : GOLDI + cost + (c.type === 'tri' ? ' + ◆1' : '');
+      if (!done) { const pr = FG.forgeProgress(g, c), part = (have, n, what) => n ? '<i class="' + (have >= n ? 'ok' : '') + '">' + what + ' ' + Math.min(have, n) + '/' + n + '</i>' : ''; body += '<p class="freq">' + part(pr.casts, pr.need.casts, 'Casts') + part(pr.titans, pr.need.titans, 'Titans') + '</p>'; }
       const d = card('<span class="tag">' + ({ el: 'single', duo: 'two-element', inf: 'infused', tri: 'merge 3' })[c.type] + (i < BAR_SIZE ? ' · ' + slotLabel(i) : '') + '</span><img class="ico" src="' + iconSkill(s) + '"><div class="st"><h4>' + s.name + '</h4>' + body + '<button class="buy2"' + (done || !chk.ok ? ' disabled' : '') + '>' + price + '</button></div>', done ? 'done' : '');
       const bt = d.querySelector('.buy2'); if (!done && chk.ok) bt.onclick = () => smithAct('forge', [i], 'Forged: ' + g.coreSkill(c).name + '!', 'forged'); else if (!done) bt.title = chk.error;
     });

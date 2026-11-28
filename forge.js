@@ -92,14 +92,21 @@ export function drinkPotion(g, k) {
 }
 
 // ---------- rèn chiêu ----------
-export const FORGE_COST = { el: 140, duo: 210, inf: 260, tri: 420 };
+export const FORGE_COST = { el: 220, duo: 380, inf: 450, tri: 850 };
+// muốn rèn phải thuần thục chiêu đó (số lần tự tung, bản sao miễn phí không tính) và đã hạ đủ số boss
+export const FORGE_NEED = { el: { casts: 25, titans: 0 }, duo: { casts: 30, titans: 1 }, inf: { casts: 30, titans: 2 }, tri: { casts: 12, titans: 2 } };
+export function forgeProgress(g, core) {
+  const need = FORGE_NEED[core.type], casts = (g.p.castN || {})[g.coreSkill(core).key] || 0, titans = (g.stats && g.stats.bossKills) || 0;
+  return { casts, titans, need, ok: !!g.lab || (casts >= need.casts && titans >= need.titans) };
+}
 export function forgeKeyOf(g, core) { return core.type === 'inf' ? 'INF:' + core.els.join('>') + '+' + core.add : coreDef(g.p.cls, core).key; }
 export function canForge(g, core) {
   if (!core) return { error: 'Empty slot.' };
   const k = forgeKeyOf(g, core);
   if (g.p.forged.has(k)) return { error: 'Already forged.' };
   if (core.type !== 'inf' && !hasForgeUp(coreDef(g.p.cls, core))) return { error: 'This skill cannot be forged.' };
-  const cost = FORGE_COST[core.type];
+  const cost = FORGE_COST[core.type], pr = forgeProgress(g, core);
+  if (!pr.ok) return { error: pr.titans < pr.need.titans ? 'Defeat ' + pr.need.titans + ' titan' + (pr.need.titans > 1 ? 's' : '') + ' first (' + pr.titans + '/' + pr.need.titans + ').' : 'Cast it ' + pr.need.casts + ' times first (' + pr.casts + '/' + pr.need.casts + ').', cost, locked: true };
   if (g.p.gold < cost) return { error: 'Not enough gold.', cost };
   if (core.type === 'tri' && !g.labShards && !(g.p.shards > 0)) return { error: 'Needs 1 Fusion Shard.', cost };
   return { ok: true, cost, key: k };
