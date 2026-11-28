@@ -9,7 +9,7 @@ const foe = (g, x, y, hp = 5000, type = 'GRUNT') => { const e = g.spawnAt(type, 
 // ---------- hồi chiêu ----------
 { const g = lab('MAGE'), sk = g.coreSkill({ type: 'el', el: 'FIRE' });
   ok(sk.cd > 0.5 && sk.cd < 5, 'single skills have a short cooldown (' + sk.cd + 's)');
-  const tri = g.coreSkill({ type: 'tri', els: ['FIRE', 'EARTH', 'WIND'] }); ok(tri.cd >= 6 && tri.cd <= 14, 'ultimates have a long cooldown (' + tri.cd + 's)');
+  const tri = g.coreSkill({ type: 'tri', els: ['FIRE', 'EARTH', 'WIND'] }); ok(tri.cd >= 18 && tri.cd <= 30, 'ultimates have a long cooldown (' + tri.cd + 's)'); const duo = g.coreSkill({ type: 'duo', els: ['FIRE', 'WATER'] }); ok(duo.cd >= 3.5 && duo.cd > sk.cd, 'two-element skills recharge slower than single ones (' + duo.cd + 's)');
   ok(g.tryCast(sk, { ax: 200, ay: 0 }), 'first cast goes off'); g.events.length = 0;
   run(g, 0.3); ok(!g.tryCast(sk, { ax: 200, ay: 0 }) && g.events.some(e => e.ev === 'notReady'), 'casting again during the cooldown is blocked with a notReady event');
   run(g, sk.cd); g.p.energy = 999; ok(g.tryCast(sk, { ax: 200, ay: 0 }), 'after the cooldown it casts again');
@@ -32,7 +32,7 @@ const foe = (g, x, y, hp = 5000, type = 'GRUNT') => { const e = g.spawnAt(type, 
   ok(p.res && p.res.FIRE > 0 && p.res.EARTH > 0 && p.res.WIND > 0 && !(p.res.WATER > 0), 'an ultimate gives resonance from exactly its three elements');
   ok(p.shield >= p.max * RESONANCE.earthShield - 1e-6, 'Earth resonance gives a shield');
   const e = foe(g, 120, 0); g.labFreezeAI = true; const h = e.hp; g.hurtEnemy(e, 100, 0, 0, 'skill'); ok(Math.abs(h - e.hp - 100 * (1 + RESONANCE.fire)) < 1, 'Fire resonance boosts skill damage');
-  const sk = g.coreSkill({ type: 'el', el: 'WATER' }); p.cds[sk.key] = 2; run(g, 0.5); ok(p.cds[sk.key] < 2 - 0.5 * 1.5, 'Wind resonance makes cooldowns tick faster'); }
+  const sk = g.coreSkill({ type: 'el', el: 'WATER' }); p.cds[sk.key] = 2; run(g, 0.5); ok(p.cds[sk.key] < 2 - 0.5 * 1.2, 'Wind resonance makes cooldowns tick faster'); }
 
 // ---------- đặc sản tuyệt kỹ ----------
 const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup(g) : []; g.labFreezeAI = true; const sk = g.coreSkill({ type: 'tri', els }); g.castNow(sk, g.p.x + 200, g.p.y); return { g, sk, es }; };
@@ -117,5 +117,15 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
   ok(N.open >= 5, 'the boss opens up after its moves (' + N.open + ' windows in 40s)');
   ok(H.cast > 0.8 && H.cast > N.cast, 'Brutal bosses attack almost nonstop (' + (H.cast * 100).toFixed(0) + '% vs Normal ' + (N.cast * 100).toFixed(0) + '%)');
   ok(H.moved > 0.55 && H.moved > N.moved, 'Brutal bosses keep moving (' + (H.moved * 100).toFixed(0) + '% vs Normal ' + (N.moved * 100).toFixed(0) + '% of frames)'); }
+
+// ---------- nâng cấp: chỉ tăng theo % (lặp lại được) hoặc là hằng số / số lượng thì lấy một lần ----------
+{ const { MINOR, MINOR_BY_ID, defaultMods } = await import('../upgrades.js'); const { STAT_DROPS } = await import('../game.js'); const { STAT_SHOP } = await import('../forge.js');
+  const FLAT = ['projExtra', 'pierce', 'comboFlow', 'hpMax', 'energyMax', 'regen', 'energyKill', 'swordWave', 'gapCloser', 'deflect', 'quakeWave', 'cleaveEcho', 'atkExtra', 'ricochet', 'volleyCharge', 'chainExtra', 'orbBurst'];
+  const bad = [];
+  for (const u of MINOR) { const g = new Game(1, u.cls || 'MAGE', { element: 'FIRE' }), m = defaultMods(); u.apply(m, g); if (u.max > 1 && FLAT.some(k => m[k])) bad.push(u.id); }
+  for (const u of STAT_DROPS.concat(STAT_SHOP)) { const g = new Game(1, 'MAGE', { element: 'FIRE' }), m = defaultMods(); u.apply(m, g); if (FLAT.some(k => k !== 'hpMax' && m[k])) bad.push(u.id); }
+  ok(!bad.length, 'repeatable upgrades only add percentages' + (bad.length ? ' (' + bad.join(', ') + ')' : ''));
+  const g = new Game(1, 'MAGE', { element: 'FIRE' }), h = g.p.max, e = g.p.energyMax; for (const id of ['vital', 'reserve']) { MINOR_BY_ID[id].apply(g.p.mods, g); g.refreshStats(false); }
+  ok(Math.abs(g.p.max - h * 1.12) <= 1 && Math.abs(g.p.energyMax - e * 1.15) <= 1, 'Vitality and Deep Reserves scale with the hero (' + g.p.max + ' HP, ' + g.p.energyMax + ' energy)'); }
 
 if (fail) { console.log(fail + ' failed'); process.exit(1); } else console.log('all passed');

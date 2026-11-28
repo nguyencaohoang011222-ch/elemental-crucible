@@ -36,10 +36,10 @@ export const DROPS = {
 };
 export const STAT_DROPS = [
   { id: 'dmg', name: '+2% skill damage', apply: m => { m.dmgAdd = (m.dmgAdd || 0) + POWER.drop; } },
-  { id: 'hp', name: '+6 max HP', apply: (m, g) => { m.hpMax += 6; g.p.hp += 6; } },
+  { id: 'hp', name: '+4% max HP', apply: (m, g) => { m.hpPct = (m.hpPct || 0) + 0.04; g.p.hp += CLASSES[g.p.cls].hp * 0.04; } },
   { id: 'spd', name: '+2% speed', apply: m => { m.speed *= 1.02; } },
-  { id: 'en', name: '+5 max energy', apply: m => { m.energyMax += 5; } },
-  { id: 'regen', name: '+1 energy per kill', apply: m => { m.energyKill = (m.energyKill || 0) + 1; } },
+  { id: 'en', name: '+4% max energy', apply: m => { m.enPct = (m.enPct || 0) + 0.04; } },
+  { id: 'regen', name: '+1% energy per kill', apply: m => { m.energyKillPct = (m.energyKillPct || 0) + 0.01; } },
   { id: 'basic', name: '+4% attack damage', apply: m => { m.basic *= 1.04; } }
 ];
 export const SPLIT_SIDE = 0.35, SPLIT_COST = 0.1;   // Split Shot: sát thương đạn phụ, giá chiêu thêm mỗi cấp
@@ -75,12 +75,13 @@ const OWNED = ['shots', 'zones', 'pending', 'traps', 'walls', 'ults', 'relicFx']
 // Brutal: quái trâu và đông hơn, ra đòn dồn dập hơn, bắn gấp đôi đạn; boss không bị choáng và đánh liên tục
 // ---------- luật cân bằng chung (vòng lặp /tune được phép chỉnh các số này) ----------
 // CD: hồi chiêu riêng từng chiêu = cd định nghĩa × scale
-export const CD = { scale: 0.45 };
+// tier: hệ số theo bậc [chiêu đơn, ghép 2, ghép 3] · nâng cấp giảm giá chỉ rút hồi chiêu cdShare phần đó, kẹp trong [floor, 1.5]
+export const CD = { scale: 0.45, tier: [1, 1.8, 2.6], cdShare: 0.5, floor: 0.75 };
 // COST: giá chiêu đơn / đôi = (flat + perCd × cd định nghĩa) × tier[hạng]; tuyệt kỹ giữ ultCost (% thanh năng lượng) × tier[2]
 // (bench giao tranh cho thấy tuyệt kỹ đã đáng giá nhất trên mỗi mana; chiêu đơn rẻ quá nên đắt hơn 15%)
 // RESONANCE: tung chiêu ghép 3 nguyên tố → buff t giây theo từng nguyên tố của nó.
 // Lửa: +fire sát thương chiêu · Nước: hồi waterHeal × máu tối đa / s (vẫn trong trần) + xoá làm chậm/đóng băng · Đất: khiên earthShield × máu tối đa + miễn khống chế · Gió: +windSpeed tốc chạy, hồi chiêu chạy windCd lần nhanh hơn
-export const RESONANCE = { t: 5, fire: 0.2, waterHeal: 0.04, earthShield: 0.15, windSpeed: 0.2, windCd: 2 };
+export const RESONANCE = { t: 5, fire: 0.2, waterHeal: 0.04, earthShield: 0.15, windSpeed: 0.2, windCd: 1.4 };
 // ULTFX: đặc sản tuyệt kỹ dùng chung (dấu nhận thêm sát thương có trần trên boss, ngưỡng kết liễu)
 export const ULTFX = { bossVulnCap: 0.15, execAt: 0.3 };
 // BURN: sát thương thiêu đốt mỗi 0,5 s (cố định, không theo sức chiêu: chiêu lửa nào cũng đốt như nhau)
@@ -127,11 +128,11 @@ export class Game extends Sim {
   // ---------- chỉ số và chiêu ----------
   refreshStats(full) {
     const p = this.p, m = p.mods;
-    p.max = Math.round((CLASSES[p.cls].hp + m.hpMax) * (m.hpMul || 1)); p.hp = full ? p.max : Math.min(p.hp, p.max);
+    p.max = Math.round((CLASSES[p.cls].hp + m.hpMax) * (1 + (m.hpPct || 0)) * (m.hpMul || 1)); p.hp = full ? p.max : Math.min(p.hp, p.max);
     const C0 = CLASSES[p.cls];
     p.chargeSpd = m.chargeSpd || 1;
     p.speedMul = m.speed; p.basicMul = m.basic * (C0.basicDmg || 1); p.dashCdMul = m.dashCd; p.atkSpeed = m.atkSpeed;
-    p.energyMax = Math.round(((C0.energy || 100) + (m.energyMax || 0)) * (m.energyMul || 1)); if (full) p.energy = p.energyMax; else p.energy = Math.min(p.energy, p.energyMax);
+    p.energyMax = Math.round(((C0.energy || 100) + (m.energyMax || 0)) * (1 + (m.enPct || 0)) * (m.energyMul || 1)); if (full) p.energy = p.energyMax; else p.energy = Math.min(p.energy, p.energyMax);
     this.skillCache.clear();
   }
   applyMods(def) {
@@ -146,8 +147,8 @@ export class Game extends Sim {
     const tier = def.ultCost || def.tier === 3 ? 2 : els.length === 1 ? 0 : 1;
     const base = (def.ultCost ? def.ultCost / 100 * (CLASSES[this.p.cls].energy || 100) : def.tier === 3 ? Math.max(35, Math.min(90, 30 + 13 * Math.log(Math.max(1, skillPower(def)) / 40))) : COST.flat + def.cd * COST.perCd) * COST.tier[tier];
     out.cost = Math.round(base * cd);
-    // hồi chiêu riêng từng chiêu: cd trong định nghĩa × CD.scale (chiêu đơn ~1,4–3,6 s, tuyệt kỹ ~9 s); Focus / Mastery rút ngắn theo cùng hệ số giá
-    out.cd = +(def.cd * cd * CD.scale).toFixed(2);
+    // hồi chiêu riêng từng chiêu: cd định nghĩa × CD.scale × CD.tier (đơn ~1,4–3,6 s, ghép 2 ~4–6 s, ghép 3 ~23 s); Focus / Mastery chỉ rút một phần
+    out.cd = +(def.cd * CD.scale * CD.tier[tier] * Math.max(CD.floor, Math.min(1.5, 1 - (1 - cd) * CD.cdShare))).toFixed(2);
     if (def.tags.includes('projectile') && (m.projExtra || m.pierce)) {
       if (out.shape === 'volley') out.count += 2 * m.projExtra;
       if (out.arrows) out.arrows.count += m.projExtra;
@@ -205,7 +206,7 @@ export class Game extends Sim {
   hasUlt() { return this.p.cores.some(c => c && (c.type === 'tri' || c.type === 'inf')); }
   swapInv(i, j) { const v = this.p.cores; if (i === j || i < 0 || j < 0 || i >= INV_SIZE || j >= INV_SIZE) return; [v[i], v[j]] = [v[j], v[i]]; this.p.queued = null; }
   swapBar(i, j) { this.swapInv(i, j); }
-  onKill(e) { onDeath(this, e); relicKill(this, e, this._lastKind); const ed = ENEMIES[e.type] || {}; if (e._lastSk) onKillF(this, e, e._lastSk); if (ed.illusion || ed.mini) return; if (!this.training || this.labGold) { if (e.boss) { this.dropGold(BOSS_GOLD(this.bossGoldN || 0), e.x, e.y); this.bossGoldN = (this.bossGoldN || 0) + 1; } else if (e.type !== 'DUMMY') { const v = goldRoll(this, ed.elite ? 'ELITE' : ed.tier === 2 ? 'CHARGER' : 'GRUNT'); if (v) this.dropGold(v, e.x, e.y); } } if (!e.boss && e.type !== 'DUMMY') { const ai = ed.ai, base = ed.elite ? KILL_ENERGY.ELITE : ed.tier === 2 ? KILL_ENERGY.CHARGER : KILL_ENERGY.GRUNT; this.gainEnergy(base + (this.p.mods.energyKill || 0)); this.emit('killEnergy', { x: e.x, y: e.y, v: base }); } if (ed.elite) { this.rollDrop('elite', e.x, e.y); this.dropAt('energy', e.x, e.y); return; } if (!e.boss) { const ai = ed.ai; this.rollDrop(ed.tier !== 2 ? 'GRUNT' : isRanged(ed) ? 'SHOOTER' : 'CHARGER', e.x, e.y); return; } if (e.boss) { this.dropAt('heal', e.x, e.y); this.dropAt('energy', e.x + 20, e.y); this.dropAt('stat', e.x - 20, e.y); this.dropAt('stat', e.x, e.y + 20); } else this.rollDrop(e.type, e.x, e.y); }
+  onKill(e) { onDeath(this, e); relicKill(this, e, this._lastKind); const ed = ENEMIES[e.type] || {}; if (e._lastSk) onKillF(this, e, e._lastSk); if (ed.illusion || ed.mini) return; if (!this.training || this.labGold) { if (e.boss) { this.dropGold(BOSS_GOLD(this.bossGoldN || 0), e.x, e.y); this.bossGoldN = (this.bossGoldN || 0) + 1; } else if (e.type !== 'DUMMY') { const v = goldRoll(this, ed.elite ? 'ELITE' : ed.tier === 2 ? 'CHARGER' : 'GRUNT'); if (v) this.dropGold(v, e.x, e.y); } } if (!e.boss && e.type !== 'DUMMY') { const ai = ed.ai, base = ed.elite ? KILL_ENERGY.ELITE : ed.tier === 2 ? KILL_ENERGY.CHARGER : KILL_ENERGY.GRUNT; this.gainEnergy(base + (this.p.mods.energyKill || 0) + (this.p.mods.energyKillPct || 0) * this.p.energyMax); this.emit('killEnergy', { x: e.x, y: e.y, v: base }); } if (ed.elite) { this.rollDrop('elite', e.x, e.y); this.dropAt('energy', e.x, e.y); return; } if (!e.boss) { const ai = ed.ai; this.rollDrop(ed.tier !== 2 ? 'GRUNT' : isRanged(ed) ? 'SHOOTER' : 'CHARGER', e.x, e.y); return; } if (e.boss) { this.dropAt('heal', e.x, e.y); this.dropAt('energy', e.x + 20, e.y); this.dropAt('stat', e.x - 20, e.y); this.dropAt('stat', e.x, e.y + 20); } else this.rollDrop(e.type, e.x, e.y); }
   rollDrop(src, x, y) {
     const d = DROPS[src]; if (!d) return;
     if (src === 'supply') this.dropAt('energy', x, y); // thùng đấu trường: 2 viên năng lượng
@@ -296,7 +297,7 @@ export class Game extends Sim {
     for (const k in p.cds) { p.cds[k] -= dt * cdRate; if (p.cds[k] <= 0) delete p.cds[k]; }
     p.gcd = Math.max(0, p.gcd - dt); p.castAnim = Math.max(0, p.castAnim - dt);
     tickHeal(p, dt);
-    const hr = (p.mods.regen || 0) + (CLASSES[p.cls].hpRegen || 0); if (hr && p.hp > 0) heal(this, hr * (p.mods.regenMul || 1) * dt);
+    const hr = (p.mods.regen || 0) + (p.mods.regenPct || 0) * p.max + (CLASSES[p.cls].hpRegen || 0); if (hr && p.hp > 0) heal(this, hr * (p.mods.regenMul || 1) * dt);
     if (this.infHp) { p.hurtClock = (p.hurtClock || 0) + dt; if (p.hp < p.max && p.hurtClock > 1.2) p.hp = p.max; }
     if (this.labEnergy) p.energy = p.energyMax;
     if (p.shieldT > 0) { p.shieldT -= dt; if (p.shieldT <= 0) p.shield = 0; }
@@ -1023,7 +1024,7 @@ export class Game extends Sim {
     const p = this.p;
     if (card.type === 'awaken') { this.addCore({ type: 'el', el: card.el }); this.upgradeLog.push('Core ' + card.el); }
     else if (card.type === 'ascend') { p.mods.dmgAdd = (p.mods.dmgAdd || 0) + POWER.ascend; p.mods.cut = (p.mods.cut || 0) + POWER.ascendCut; this.upgradeLog.push('Ascension'); }
-    else if (card.type === 'vigor') { p.mods.hpMax += 25; p.hp += 25; p.mods.energyMax += 20; this.upgradeLog.push('Vigor'); }
+    else if (card.type === 'vigor') { p.mods.hpPct = (p.mods.hpPct || 0) + 0.15; p.hp += CLASSES[p.cls].hp * 0.15; p.mods.enPct = (p.mods.enPct || 0) + 0.15; this.upgradeLog.push('Vigor'); }
     this.refreshStats(false);
     this.finishReward();
   }
