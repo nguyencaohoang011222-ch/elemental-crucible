@@ -97,4 +97,13 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
   for (let i = 0; i < 4; i++) { const c = rollMajor(g).find(c => c.type === 'ascend' || c.type === 'vigor'); g.pickMajor(c); g.state = 'fight'; }
   ok(g.upgradeLog.filter(x => x === 'Ascension').length === POWER.ascendMax && g.upgradeLog.includes('Vigor'), 'Ascension is capped per run, then Vigor is offered'); }
 
+// ---------- máu khan hiếm: không rơi máu, Scavenger, Vampire Bats, Blood Magic ----------
+{ const { DROPS } = await import('../game.js'); const { MINOR_BY_ID } = await import('../upgrades.js'); const { RELICS, canBloodPay } = await import('../relics.js');
+  const g = new Game(9, 'MAGE', { element: 'FIRE' }); g.enemies = []; g.spawnQ = [];
+  const heals = src => { g.pickups = []; for (let i = 0; i < 600; i++) g.rollDrop(src, g.p.x + 300, g.p.y); return g.pickups.filter(q => q.kind === 'heal').length; };
+  ok(Object.keys(DROPS).every(k => heals(k) === 0), 'nothing drops healing any more');
+  for (let i = 0; i < 3; i++) MINOR_BY_ID.scav.apply(g.p.mods, g);
+  const c = heals('crate'); ok(c > 600 * 0.2 && c < 600 * 0.36, 'Scavenger: crates can drop a heal (' + c + ' of 600)'); ok(heals('GRUNT') === 0 && heals('elite') === 0, 'Scavenger does not apply to monsters');
+  RELICS.find(r => r.id === 'bloodmagic').apply(g.p.mods); g.p.energy = 0; g.p.hp = g.p.max * 0.34; ok(!canBloodPay(g, 10), 'Blood Magic cannot pay below 35% HP'); g.p.hp = g.p.max * 0.8; ok(canBloodPay(g, 10), 'Blood Magic still pays when healthy'); }
+
 if (fail) { console.log(fail + ' failed'); process.exit(1); } else console.log('all passed');

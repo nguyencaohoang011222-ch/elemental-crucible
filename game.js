@@ -27,10 +27,12 @@ const BASIC_KINDS = new Set(['slash', 'wave']);
 // năng lượng KHÔNG tự hồi: chỉ đến từ giết quái, đập thùng, đánh thường trúng (ít) và Mage tụ đủ lâu
 export const KILL_ENERGY = { GRUNT: 6, CHARGER: 9, SHOOTER: 9, ELITE: 30 };
 // tỉ lệ rơi: e = năng lượng, h = máu, s = nâng cấp chỉ số nhỏ vĩnh viễn
+// không còn máu rơi từ quái / rương / boss: máu chỉ từ bình mua ở thợ rèn, hồi khi qua stage, và nâng cấp Scavenger (đập rương / thùng)
+export const SCAVENGE = { src: ['crate', 'supply', 'treasure'], chance: [0.12, 0.2, 0.28] };
 export const DROPS = {
-  GRUNT: { e: 0.08, h: 0.02, s: 0.01 }, CHARGER: { e: 0.13, h: 0.035, s: 0.02 }, SHOOTER: { e: 0.13, h: 0.03, s: 0.02 },
-  crate: { e: 0.6, h: 0.07, s: 0.04 }, supply: { e: 1, h: 0.25, s: 0 }, treasure: { e: 0.6, h: 0.45, s: 0.6 }, lamp: { e: 0.25, h: 0, s: 0 },
-  tree: { e: 0.03, h: 0.01, s: 0 }, crystal: { e: 1, h: 0.2, s: 0.1, shard: 0.25 }, elite: { e: 1, h: 0.8, s: 0.35, shard: 0.55 }, rock: { e: 0.03, h: 0.01, s: 0.01 }, pillar: { e: 0.05, h: 0.02, s: 0.02 }
+  GRUNT: { e: 0.08, s: 0.01 }, CHARGER: { e: 0.13, s: 0.02 }, SHOOTER: { e: 0.13, s: 0.02 },
+  crate: { e: 0.6, s: 0.04 }, supply: { e: 1, s: 0 }, treasure: { e: 0.6, s: 0.6 }, lamp: { e: 0.25, s: 0 },
+  tree: { e: 0.03, s: 0 }, crystal: { e: 1, s: 0.1, shard: 0.25 }, elite: { e: 1, s: 0.35, shard: 0.55 }, rock: { e: 0.03, s: 0.01 }, pillar: { e: 0.05, s: 0.02 }
 };
 export const STAT_DROPS = [
   { id: 'dmg', name: '+2% skill damage', apply: m => { m.dmgAdd = (m.dmgAdd || 0) + POWER.drop; } },
@@ -206,7 +208,7 @@ export class Game extends Sim {
     const d = DROPS[src]; if (!d) return;
     if (src === 'supply') this.dropAt('energy', x, y); // thùng đấu trường: 2 viên năng lượng
     if (this.rand() < d.e) this.dropAt('energy', x, y);
-    if (this.rand() < d.h) this.dropAt('heal', x, y);
+    const sc = this.p.mods.scav || 0; if (sc && SCAVENGE.src.includes(src) && this.rand() < SCAVENGE.chance[Math.min(sc, SCAVENGE.chance.length) - 1]) this.dropAt('heal', x, y);
     if (this.rand() < d.s) this.dropAt('stat', x, y);
     if (d.shard && this.rand() < d.shard) this.dropAt('shard', x, y);
     if (GOLD[src] && (!this.training || this.labGold)) { const v = goldRoll(this, src); if (v) this.dropGold(v, x, y); }
@@ -230,8 +232,8 @@ export class Game extends Sim {
   }
   updatePickups(dt) {
     const p = this.p, b = this.boss;
-    // boss rơi năng lượng mỗi khi mất 12.5% máu (giữa trận boss không có thùng để đập), mốc 50% rơi thêm máu
-    if (b && !b.dead) while (b.hp / b.max < (this.bossDropNext ?? 0.875) && (this.bossDropNext ?? 0.875) > 0.01) { const n = this.bossDropNext ?? 0.875; this.dropAt('energy', b.x, b.y); if (Math.abs(n - 0.5) < 0.01) this.dropAt('heal', b.x, b.y); this.bossDropNext = n - 0.125; }
+    // boss rơi năng lượng mỗi khi mất 12.5% máu (giữa trận boss không có thùng để đập); không rơi máu
+    if (b && !b.dead) while (b.hp / b.max < (this.bossDropNext ?? 0.875) && (this.bossDropNext ?? 0.875) > 0.01) { const n = this.bossDropNext ?? 0.875; this.dropAt('energy', b.x, b.y); this.bossDropNext = n - 0.125; }
     for (const it of this.pickups) {
       it.t += dt; it.life -= dt; it.x += it.vx * dt; it.y += it.vy * dt; const fr = it.vz !== undefined ? 0.975 : 0.9; it.vx *= fr; it.vy *= fr;
       if (it.vz !== undefined) { it.z += it.vz * dt; it.vz -= 1100 * dt; if (it.z <= 0) { it.z = 0; it.vz = Math.abs(it.vz) > 90 ? -it.vz * 0.45 : 0; if (!it.vz) { it.vx *= 0.3; it.vy *= 0.3; } } }   // vòng nảy rơi xuống sàn

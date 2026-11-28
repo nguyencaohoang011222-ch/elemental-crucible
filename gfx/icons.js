@@ -120,6 +120,7 @@ const UP = {
   dmg: g => UP.power(g), hp: g => UP.vital(g), spd: g => UP.swift(g), en: g => UP.reserve(g), basic: g => UP.edge(g)
 };
 const UP_BORDER = { fire: elc('FIRE'), water: elc('WATER'), earth: elc('EARTH'), wind: elc('WIND') };
+UP.scav = UP.vital;   // Scavenger: dùng chung hình trái tim
 export function iconUpgrade(id, color) {
   const key = 'U' + id; if (cache.has(key)) return cache.get(key);
   const g = new Grid(16, 16);

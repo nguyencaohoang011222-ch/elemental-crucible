@@ -51,7 +51,7 @@ const T = {
   'KNIGHT:WIND>WATER':  { text: 'The wave at the end of the charge heals you for 10.', dashEnd(g) { heal(g, 10); } },
   'KNIGHT:WIND>EARTH':  { text: 'The shield grows to 40, and a ring of stones rises where you land (2s cover).', shieldN: 40, dashEnd(g) { stones(g, g.p.x, g.p.y, 90, 7, 2); } },
   // ===== RANGER =====
-  'RANGER:FIRE>FIRE':   { text: 'Where it explodes, a phoenix feather drops (heals 12% HP).', shotEnd(g, s) { if (!s.sk._feather || s.sk._feather !== s.castId) { s.sk._feather = s.castId; g.dropAt('heal', s.x, s.y); } } },
+  'RANGER:FIRE>FIRE':   { text: 'Its explosion returns a phoenix feather to you: heal 5 HP (at most once every 3s).', shotEnd(g, s) { if (!(g.t < (g.p.featherT || 0))) { g.p.featherT = g.t + 3; heal(g, 5); } } },
   'RANGER:FIRE>WATER':  { text: 'Landing a hit makes you vanish for 1.2s; the next attack crits.', hit(g) { if (!(g.p.stealthT > 0)) stealth(g, 1.2); } },
   'RANGER:FIRE>EARTH':  { text: 'The blasts hurl foes away from you and stun 0.2s longer.', mod(d) { if (d.explode) { d.explode.stun = (d.explode.stun || 0) + 0.2; d.explode.push = (d.explode.push || 0) + 240; } } },
   'RANGER:FIRE>WIND':   { text: 'Fully resets your dash cooldown.', noPerk: true, cast(g) { g.p.dashCd = 0; } },

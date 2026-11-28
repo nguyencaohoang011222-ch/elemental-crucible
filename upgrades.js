@@ -38,6 +38,7 @@ export const MINOR = [
   { id: 'echo',    name: 'Aftershock',       tag: 'area|melee|beam', max: 3, color: '#ff9a4a', text: 'Area, melee and beam hits echo 0.4s later for +35% damage.', apply: m => { m.aftershock += 0.35; } },
   { id: 'flow',    name: 'Combo Flow',       needPairs: true, max: 3, color: '#a6ebcb', text: 'Casting a merged skill refunds 6 energy.', apply: m => { m.comboFlow += 6; } },
   { id: 'ult',     name: 'Ultimate Charge',  needForge: true, max: 3, color: '#f0a8ff', text: 'Three-element skills cost 15% less energy.', apply: m => { m.ultCut = (m.ultCut || 0) + POWER.ultCut; } },
+  { id: 'scav', name: 'Scavenger', color: '#ff7a6a', max: 3, text: 'Breaking crates and chests can drop a heal (12% HP): 12% chance, +8% per level.', apply: m => { m.scav = (m.scav || 0) + 1; } },
   { id: 'reserve', name: 'Deep Reserves', color: '#7fb0ff', max: 4, text: '+20 max energy.', apply: (m, g) => { m.energyMax += 20; } },
   { id: 'surge', name: 'Mana Surge', color: '#7fb0ff', max: 4, text: 'Kills give +2 energy and all energy gains are 25% larger.', apply: m => { m.energyKill = (m.energyKill || 0) + 2; m.energyGain *= 1.25; } },
   // ---------- nâng cấp đánh thường ----------

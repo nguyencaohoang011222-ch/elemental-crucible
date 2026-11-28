@@ -47,7 +47,7 @@ ok(BOSS_DEFS.every(d => d.phases.every((p, i) => i === 0 || p.moves.some(m => !d
 { const [g, b] = boss('DRAGON'); b.phase = 2; b.hp = b.max * 0.3; b.forceMove = 'lastflame'; b.idle = 0; g.labGod = false; let safe = null, moved = false;
   for (let i = 0; i < 60 * 4; i++) { g.step(1 / 60, {}); const h = g.hazards.find(q => q.kind === 'shadowblast'); if (h && !moved && h.pockets.length) { g.p.x = h.pockets[0].x; g.p.y = h.pockets[0].y; moved = true; } const e = g.events.find(q => q.ev === 'lastFlame'); if (e) safe = e.safe; }
   ok(moved && safe === true, 'Last Flame: reaching one of the hidden gaps makes the breath miss'); }
-{ const [g, b] = boss('DRAGON', 2); b.phase = 2; b.hp = b.max * 0.3; b.forceMove = 'lastflame'; b.idle = 0; let hit = false, far = true;
+{ const [g, b] = boss('DRAGON', 2); b.phase = 2; b.hp = b.max * 0.3; b.forceMove = 'lastflame'; b.idle = 0; g.infHp = true; let hit = false, far = true;   // không chết vì sàn lửa trước khi chiêu tới
   for (let i = 0; i < 60 * 4; i++) { g.step(1 / 60, {}); const h = g.hazards.find(q => q.kind === 'shadowblast'); if (h) far = far && h.pockets.every(q => dist(q.x, q.y, g.p.x, g.p.y) > 200); if (g.events.some(e => e.ev === 'lastFlame' && !e.safe)) hit = true; }
   ok(hit && far, 'Last Flame: gaps spawn away from the player; standing still gets burned'); }
 { const d = (await import('../boss.js')).BOSS_DEFS.find(x => x.id === 'DRAGON'); ok(d.phases[1].at === 0.8, 'Ignivar phase 1 lasts only the first 20% of its health'); }

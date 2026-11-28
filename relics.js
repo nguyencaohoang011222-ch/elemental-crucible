@@ -7,7 +7,7 @@ export const RELICS = [
   { id: 'static', name: 'Static Build-up', price: 180, pro: 'Walking builds static (max 10). Your next basic attack discharges lightning that jumps 1 enemy per 5 charge.', con: 'Standing still for 1s drains all static. −5% move speed.', apply: m => { m.static = 1; m.speed *= 0.95; } },
   { id: 'potato', name: 'Hot Potato', price: 190, pro: 'Basic hits plant a bomb. Hitting another enemy passes it on (+15% each pass, up to ×2). It blows up after 3s.', con: 'If it blows up near you, you take 6 damage too.', apply: m => { m.potato = 1; } },
   { id: 'polter', name: 'Poltergeist', price: 200, pro: 'Skill kills have a 40% chance to release a homing ghost (12 damage).', con: 'Each ghost drains 2 energy.', apply: m => { m.polter = 0.4; } },
-  { id: 'bats', name: 'Vampire Bats', price: 200, pro: 'Skill kills have a 30% chance to release a bat that bites (8 damage) and heals you 1.', con: 'Natural HP regeneration −50%.', apply: m => { m.bats = 0.3; m.regenMul = (m.regenMul || 1) * 0.5; } },
+  { id: 'bats', name: 'Vampire Bats', price: 200, pro: 'Skill kills have a 30% chance to release a bat that bites (8 damage) and heals you 2 (at most once per second).', con: 'Natural HP regeneration −50%.', apply: m => { m.bats = 0.3; m.regenMul = (m.regenMul || 1) * 0.5; } },
   { id: 'cursed', name: 'Cursed Arrow', cls: 'RANGER', price: 200, pro: 'Every 6th arrow curses its target with Doom for 3s: it takes +15% damage from everything.', con: 'Cursed arrows wobble in flight.', apply: m => { m.cursed = 1; } },
   { id: 'blood', name: 'Blood Pact', price: 260, pro: 'Basic attacks deal +35% damage.', con: 'Each basic attack costs 1 HP (never below 15). All healing −30%.', apply: m => { m.basic *= 1.35; m.bloodPact = 1; m.healMul = (m.healMul || 1) * 0.7; } },
   { id: 'overclock', name: 'Overclock', price: 260, pro: 'For 2s after every cast: +40% attack speed.', con: 'No energy gain during those 2s. Skills cost 10% more.', apply: m => { m.overclock = 1; m.cd *= 1.1; } },
@@ -19,7 +19,7 @@ export const RELICS = [
   // ---- relic cho chiêu (mọi lớp) ----
   { id: 'echo', name: 'Echo Chamber', price: 300, pro: 'Every 4th skill you cast repeats itself 0.5s later on the same spot at 60% damage.', con: 'Skills cost 15% more energy.', apply: m => { m.echo = 1; m.cd *= 1.15; } },
   { id: 'gravity', name: 'Gravity Well', price: 280, pro: 'Skill hits have a 20% chance to tear open a small black hole (1.2s) that drags enemies together. At most one every 2.5s.', con: 'Skill damage −10%.', apply: m => { m.gravity = 1; m.dmg *= 0.9; } },
-  { id: 'bloodmagic', name: 'Blood Magic', price: 240, pro: 'Out of energy? Cast anyway: the missing energy is paid in HP (1 HP per 2 energy). Never takes you below 20% HP.', con: 'Max energy −30%.', apply: m => { m.bloodMagic = 1; m.energyMul = (m.energyMul || 1) * 0.7; } },
+  { id: 'bloodmagic', name: 'Blood Magic', price: 240, pro: 'Out of energy? Cast anyway: the missing energy is paid in HP (1 HP per 2 energy). Not possible below 35% HP.', con: 'Max energy −30%.', apply: m => { m.bloodMagic = 1; m.energyMul = (m.energyMul || 1) * 0.7; } },
   { id: 'overload', name: 'Chain Caster', price: 320, pro: 'A skill that hits 3 or more enemies refunds 35% of its energy cost (once per cast).', con: 'Skill hits on a lone enemy (no other foe within 150px) deal 15% less.', apply: m => { m.overload = 1; } },
   { id: 'spellblade', name: 'Spellblade', price: 260, pro: 'After every skill, your next 2 basic attacks deal +50% damage and burst for a small blast of that element.', con: 'Basic attack speed −15%.', apply: m => { m.spellblade = 1; m.atkSpeed *= 0.85; } },
   // ---- relic riêng cho Knight ----
@@ -189,7 +189,7 @@ export function tickRelics(g, dt) {
         g.emit('boom', { x: f.x, y: f.y, r: R, el: 'FIRE' }); f.done = true; } }
     else if (f.type === 'ghost' || f.type === 'bat') { f.life -= dt; const e = near(g, f.x, f.y, 520);
       if (e) { const a = Math.atan2(e.y - f.y, e.x - f.x), sp = f.type === 'bat' ? 330 : 260; f.vx += (Math.cos(a) * sp - f.vx) * Math.min(1, dt * 5); f.vy += (Math.sin(a) * sp - f.vy) * Math.min(1, dt * 5);
-        if (dist(f.x, f.y, e.x, e.y) < e.r + 10) { g.hurtEnemy(e, f.dmg * (M.dmg || 1), a, 80, 'relic'); if (f.type === 'bat') g.heal(1); f.done = true; g.emit('relicBite', { x: e.x, y: e.y, kind: f.type }); } }
+        if (dist(f.x, f.y, e.x, e.y) < e.r + 10) { g.hurtEnemy(e, f.dmg * (M.dmg || 1), a, 80, 'relic'); if (f.type === 'bat' && !(g.t < (g.p.batT || 0))) { g.heal(2); g.p.batT = g.t + 1; } f.done = true; g.emit('relicBite', { x: e.x, y: e.y, kind: f.type }); } }
       f.x += f.vx * dt; f.y += f.vy * dt; if (f.life <= 0) f.done = true; }
     else if (f.type === 'blade') { f.spin += dt * 20; const sp = f.out ? 700 : 820;
       if (f.out) { f.x += Math.cos(f.a) * sp * dt; f.y += Math.sin(f.a) * sp * dt; f.d += sp * dt; if (f.d >= 300 || g.world.blocked(f.x, f.y, 10)) { f.out = false; f.hit = new Set(); } }
@@ -213,9 +213,10 @@ export function relicShots(g, dt, before) {
 export function relicExplode(g, s) { if (s.hole && !s.holed) { s.holed = true; (g.relicFx || (g.relicFx = [])).push({ type: 'hole', x: s.x, y: s.y, t: 1.5, T: 1.5, tick: 0.25, R: 130 }); g.emit('blackHole', { x: s.x, y: s.y }); } }
 
 // Blood Magic: trả phần năng lượng thiếu bằng máu (1 HP / 2 năng lượng), không xuống dưới 20% máu
+export const BLOOD_MIN = 0.35;   // Blood Magic: dưới 35% máu thì không trả bằng máu được nữa
 export function bloodCost(g, cost) { const p = g.p; if (!p.mods.bloodMagic || p.energy >= cost) return 0; return Math.ceil((cost - p.energy) / 2); }
-export function canBloodPay(g, cost) { const p = g.p, h = bloodCost(g, cost); return h > 0 && p.hp - h >= p.max * 0.2; }
-export function bloodPay(g, cost) { const p = g.p, h = bloodCost(g, cost); if (!h || p.hp - h < p.max * 0.2) return false; p.hp -= h; p.energy = 0; g.emit('bloodPay', { x: p.x, y: p.y, v: h }); return true; }
+export function canBloodPay(g, cost) { const p = g.p, h = bloodCost(g, cost); return h > 0 && p.hp >= p.max * BLOOD_MIN && p.hp - h >= p.max * 0.2; }
+export function bloodPay(g, cost) { const p = g.p, h = bloodCost(g, cost); if (!h || p.hp < p.max * BLOOD_MIN || p.hp - h < p.max * 0.2) return false; p.hp -= h; p.energy = 0; g.emit('bloodPay', { x: p.x, y: p.y, v: h }); return true; }
 // dòng trạng thái đang chạy của relic (cho tab Build)
 export function relicLive(g, id) {
   const p = g.p;
