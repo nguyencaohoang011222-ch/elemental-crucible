@@ -88,18 +88,18 @@ const T = {
 
 // ---------- 12 chiêu ghép 3: bản rèn (cơ chế nằm trong ults.js, nhánh sk.forged) ----------
 export const TRI_UP = {
-  meteorblade: { text: 'Four leaps instead of three; the last is a giant meteor (radius 220, 1.2s stun) that leaves a magma rift. Invulnerable for the whole chain.', mod(d) { d.slam.dmg = 95; } },
-  monsoon:     { text: 'Seven slashes. SLOW MOTION: the world runs at 35% during the dance and 2.5s after; the finale\'s steam erases shots.', mod(d) { d.strike.dmg = 70; } },
-  titan:       { text: 'GOLDEN BULWARK: 2s as an invulnerable gold-stone statue that stomps three times, then giant form takes 60% less damage; stomps leave lava and heal 4.', mod() {} },
-  sunder:      { text: 'Spin 3.5s inside a water ring that erases shots; rocks soak and slow; the landing hits for 100 and freezes 0.8s.', mod(d) { d.rock.dmg = 24; d.land.dmg = 100; d.land.freeze = 0.8; } },
-  meteorarrow: { text: 'SLOW MOTION from the draw until 2.5s after release; 9 meteors; the giant arrow splits into three at the end.', mod(d) { d.meteor.dmg = 85; } },
-  mirage:      { text: 'STEALTH for 4s: foes and titans lose you and attack less often; your next attack crits ×2.5. Four mirages that explode for 60.', mod(d) { d.boom.dmg = 60; } },
-  pentagram:   { text: 'STAR WARD for 8s: inside the star, enemy shots are erased and you take 30% less damage. Stronger blasts, 1.6s root.', mod(d) { d.beam.dmg = 80; d.blast.dmg = 85; d.blast.root = 1.6; } },
-  airstrike:   { text: 'Four bombing runs; craters leave blinding steam and fire; the last run drops a stunning boulder.', mod(d) { d.bomb.dmg = 60; } },
-  solar:       { text: 'HOURGLASS: turn to gold for 2.5s (invulnerable) while the sun burns, it collapses for 160, then you teleport to the safest spot nearby.', mod(d) { d.nova.dmg = 160; } },
-  abyss:       { text: 'The wave erases shots, grants 30 shield and crashes back a second time; the crash hits for 75.', mod(d) { d.crash.dmg = 75; } },
-  comettrench: { text: 'Impact 150, trench 110; two smaller comets follow at ±40°; the trench burns for 5s.', mod(d) { d.impact.dmg = 150; d.trench.dmg = 110; } },
-  thunderhead: { text: 'STEALTH for 3.5s inside the storm; the cloud lasts 6s and each bolt (64) chains to one more foe.', mod(d) { d.bolt.dmg = 64; } }
+  meteorblade: { text: 'Four leaps instead of three; the last is a giant meteor (radius 220). Invulnerable for the whole chain.', mod(d) { d.slam.dmg = 84; } },
+  monsoon:     { text: 'Seven slashes, and the finale erases enemy shots around you.', mod(d) { d.strike.dmg = 46; } },
+  titan:       { text: 'GOLDEN BULWARK: 1.2s as an invulnerable gold-stone statue that stomps twice, then the giant takes 55% less damage.', mod(d) {  } },
+  sunder:      { text: 'Spin 3.5s and the landing freezes foes for 0.8s; rocks soak and slow.', mod(d) { d.rock.dmg = 11; d.land.dmg = 50; d.land.freeze = 0.8; } },
+  meteorarrow: { text: '9 meteors, and the giant arrow splits into three at the end.', mod(d) { d.meteor.dmg = 70; } },
+  mirage:      { text: 'STEALTH for 3s and four mirages.', mod(d) { d.boom.dmg = 24; } },
+  pentagram:   { text: 'The star detonates a second time 1.5s later; 2s root.', mod(d) { d.beam.dmg = 32; d.blast.dmg = 38; d.blast.root = 2; } },
+  airstrike:   { text: 'Four bombing runs and a final giant boulder.', mod(d) { d.bomb.dmg = 52; } },
+  solar:       { text: 'The sun burns for 3.5s, dragging longer, and its collapse stuns for 1s.', mod(d) { d.nova.dmg = 70; d.nova.stun = 1; } },
+  abyss:       { text: 'The wave crashes back a second time.', mod(d) { d.crash.dmg = 36; } },
+  comettrench: { text: 'Impact 130, trench 105; two smaller comets follow at ±40°; the wall lasts 5s.', mod(d) { d.impact.dmg = 130; d.trench.dmg = 105; d.wallT = 5; } },
+  thunderhead: { text: 'The cloud lasts 6s and each bolt chains to one more foe.', mod(d) { d.bolt.dmg = 54; } }
 };
 
 // ---------- API ----------

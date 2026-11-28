@@ -152,22 +152,22 @@ const X = (name, ult, cost, pal, tags, desc, params) => ({ name, ult, ultCost: c
 // giá = % năng lượng gốc của class (Knight 100, Ranger 70, Mage 150)
 const ULTS = {
   KNIGHT: {
-    FIRE: X('Meteor Blade', 'meteorblade', 70, 'ember', ['melee', 'area'], 'Three leaping meteor strikes that chain to nearby foes. Execute: +60% damage to foes under 30% HP, and every kill adds another strike.', { slam: { dmg: 75, burn: 2, stun: 0.4 }, rock: { dmg: 20 }, exec: 0.6, chain: 3 }),
-    WATER: X('Monsoon Dance', 'monsoon', 68, 'tide', ['melee'], 'Five lightning-fast slashes that leap from foe to foe; you cannot be hit while dancing. Each kill adds a slash (up to 8).', { strike: { dmg: 62, wet: 2 }, finale: { dmg: 65, blind: 1.2 }, maxStrikes: 8 }),
-    EARTH: X('Mountain Titan', 'titan', 72, 'stone', ['melee', 'area'], 'Grow into a stone giant for 6s: half damage, a shield of 30% max HP, immune to control, nearby foes are dragged in, and every swing is a slowing stomp.', { stomp: { dmg: 70, stun: 1.0 }, swing: { dmg: 50, stun: 0.5, push: 240 }, titanShield: 0.3, tauntR: 250, stompSlow: [0.4, 1.5] }),
-    WIND: X('Sunder Cyclone', 'sunder', 70, 'gale', ['melee', 'area'], 'Spin in the air for 3s, sucking foes in and hurling rocks, then crash down: the more foes pulled in, the longer they are stunned.', { tick: { dmg: 17, push: 160 }, rock: { dmg: 18 }, land: { dmg: 75, stun: 0.6 }, pullR: 300 })
+    FIRE: X('Meteor Blade', 'meteorblade', 70, 'ember', ['melee', 'area'], 'DAMAGE + MOBILITY. Three leaping meteor strikes that chain to nearby foes. Execute: +60% damage to foes under 30% HP, and every kill adds another strike.', { slam: { dmg: 70, burn: 2 }, rock: { dmg: 18 }, exec: 0.6, chain: 3 }),
+    WATER: X('Monsoon Dance', 'monsoon', 68, 'tide', ['melee'], 'MOBILITY + PROTECTION. Five lightning-fast slashes that leap from foe to foe; you cannot be hit while dancing. Each kill adds a slash (up to 8).', { strike: { dmg: 40, wet: 2 }, finale: { dmg: 40 }, maxStrikes: 8 }),
+    EARTH: X('Mountain Titan', 'titan', 72, 'stone', ['melee', 'area'], 'PROTECTION + CONTROL. Grow into a stone giant for 6s: half damage, a shield of 30% max HP, immune to control, nearby foes are dragged in, and every swing slows them. Low damage.', { stomp: { dmg: 28, stun: 1.0 }, swing: { dmg: 18, stun: 0.5, push: 240 }, titanShield: 0.3, tauntR: 250, stompSlow: [0.4, 1.5] }),
+    WIND: X('Sunder Cyclone', 'sunder', 70, 'gale', ['melee', 'area'], 'AREA + CONTROL. Spin in the air for 3s, sucking foes in and hurling rocks, then crash down: the more foes pulled in, the longer they are stunned. Low damage.', { tick: { dmg: 9, push: 160 }, rock: { dmg: 9 }, land: { dmg: 40, stun: 0.6 }, pullR: 300 })
   },
   RANGER: {
-    FIRE: X('Meteor Arrow', 'meteorarrow', 72, 'ember', ['projectile', 'area'], 'Draw a colossal arrow that pierces across the whole field. Meteors crash down along its path, stunning longer the farther they fall.', { big: { dmg: 160, burn: 2 }, meteor: { dmg: 72, burn: 2, stun: 0.4 } }),
-    WATER: X('Pentagram Snares', 'pentagram', 66, 'tide', ['trap', 'area'], 'Five snares form a pentagram that detonates after 1s (or when stepped on), rooting everything inside and marking it to take 25% more damage for 5s.', { beam: { dmg: 60, wet: 2 }, blast: { dmg: 65, wet: 3, root: 1.2 }, autoFire: 1, markAmt: 0.25, markT: 5 }),
-    EARTH: X('Firestorm Barrage', 'airstrike', 70, 'stone', ['area'], 'Call three carpet-bombing runs toward the cursor. Foes caught are slowed by 40% and take 15% more damage for 3s.', { bomb: { dmg: 50, stun: 0.25 }, carpetSlow: [0.4, 1.5], shred: 0.15 }),
-    WIND: X('Mirage', 'mirage', 64, 'gale', ['projectile', 'mobility'], 'Tumble away leaving three mirages for 5s. They lure and blind foes, copy every basic attack you fire, then explode.', { arrow: { dmg: 14 }, boom: { dmg: 40 }, copy: { dmg: 12 }, decoyLife: 5 })
+    FIRE: X('Meteor Arrow', 'meteorarrow', 72, 'ember', ['projectile', 'area'], 'DAMAGE + AREA. Draw a colossal arrow that pierces across the whole field while meteors crash down along its path.', { big: { dmg: 160, burn: 2 }, meteor: { dmg: 60, burn: 2 } }),
+    WATER: X('Pentagram Snares', 'pentagram', 66, 'tide', ['trap', 'area'], 'CONTROL + AREA. Five snares draw a star that detonates after 1s (or when stepped on), rooting everything inside for 1.6s. Low damage.', { beam: { dmg: 28, wet: 2 }, blast: { dmg: 32, wet: 3, root: 1.6 }, autoFire: 1 }),
+    EARTH: X('Firestorm Barrage', 'airstrike', 70, 'stone', ['area'], 'DAMAGE + AREA. Call three carpet-bombing runs toward the cursor. Foes caught take 15% more damage for 3s.', { bomb: { dmg: 46 }, shred: 0.15 }),
+    WIND: X('Mirage', 'mirage', 64, 'gale', ['projectile', 'mobility'], 'MOBILITY + PROTECTION. Tumble away leaving three mirages for 5s that draw your foes onto them and copy every basic attack you fire. Low damage.', { arrow: { dmg: 6 }, boom: { dmg: 18 }, copy: { dmg: 6 }, decoyLife: 5 })
   },
   MAGE: {
-    FIRE: X('Solar Flare', 'solar', 72, 'solar', ['area'], 'A small sun descends, dragging foes in and scorching them, then collapses: +15% blast damage for every foe caught (up to double).', { tick: { dmg: 13, burn: 1 }, nova: { dmg: 135, burn: 2, push: 320 }, packBonus: 0.15, packMax: 2 }),
-    WATER: X('Abyssal Tide', 'abyss', 68, 'tide', ['area'], 'A towering wave sweeps the whole screen, carrying foes with it. Drowned foes take 30% more damage for 4s; each foe hit refunds 3 energy.', { wave: { dmg: 75, wet: 4, slow: [0.5, 2] }, crash: { dmg: 55, stun: 0.6 }, drown: 0.3, refund: 3 }),
-    EARTH: X('Comet Trench', 'comettrench', 72, 'stone', ['area'], 'A colossal comet streaks down and carves a burning trench that stands as a wall for 4s, blocking foes.', { trench: { dmg: 95, burn: 2 }, impact: { dmg: 120, stun: 0.8 }, wallT: 4 }),
-    WIND: X('Thunderhead', 'thunderhead', 68, 'storm', ['area'], 'A storm cloud follows your cursor for 5s. Storm mode: single-element skills cost half and each one calls an extra lightning bolt.', { bolt: { dmg: 56, stun: 0.25 }, stormRefund: 0.5 })
+    FIRE: X('Solar Flare', 'solar', 72, 'solar', ['area'], 'AREA + CONTROL. A small sun descends and drags everything nearby into its heart, then collapses. Low damage.', { tick: { dmg: 6 }, nova: { dmg: 55 } }),
+    WATER: X('Abyssal Tide', 'abyss', 68, 'tide', ['area'], 'AREA + CONTROL. A towering wave sweeps the whole screen, carrying foes with it, slowing them and stunning them as it breaks. Low damage.', { wave: { dmg: 36, wet: 4, slow: [0.5, 2] }, crash: { dmg: 28, stun: 0.8 } }),
+    EARTH: X('Comet Trench', 'comettrench', 72, 'stone', ['area'], 'DAMAGE + PROTECTION. A colossal comet streaks down and carves a burning trench that stands as a wall for 4s, blocking foes and shots.', { trench: { dmg: 90, burn: 2 }, impact: { dmg: 110 }, wallT: 4 }),
+    WIND: X('Thunderhead', 'thunderhead', 68, 'storm', ['area'], 'DAMAGE + AREA. A storm cloud follows your cursor for 5s, striking again and again. Storm mode: each single-element skill calls an extra lightning bolt.', { bolt: { dmg: 50 } })
   }
 };
 export const ULT_TABLE = ULTS;
@@ -224,7 +224,7 @@ export const ultKey = els => els[0];
 const ADJ = { FIRE: 'Blazing', WATER: 'Tidal', EARTH: 'Titan', WIND: 'Tempest' };
 const NOUN = { FIRE: 'Embers', WATER: 'Frost', EARTH: 'Stone', WIND: 'Gales' };
 export const RIDER_TEXT = {
-  FIRE: 'burns and hits 15% harder', WATER: 'soaks, slows and heals you 8', EARTH: 'stuns and grants a 20 shield', WIND: 'knocks back harder and reaches further'
+  FIRE: 'burns and hits 15% harder', WATER: 'soaks and slows', EARTH: 'grants a 20 shield', WIND: 'knocks back harder and reaches further'
 };
 // áp dụng fn lên chiêu và mọi hiệu ứng con có sát thương (nổ, vòng, mảnh…)
 function eachEffect(def, fn) {
@@ -233,8 +233,8 @@ function eachEffect(def, fn) {
 }
 function rider(def, el, k = 1) {
   if (el === 'FIRE') eachEffect(def, o => { o.dmg *= 1 + 0.15 * k; o.burn = (o.burn || 0) + 2 * k; });
-  if (el === 'WATER') { eachEffect(def, o => { o.wet = Math.max(o.wet || 0, 3); o.slow = [0.5, 1.4 * k]; if (o.freeze) o.freeze += 0.4 * k; }); def.healOnCast = (def.healOnCast || 0) + 8 * k; }
-  if (el === 'EARTH') { eachEffect(def, o => { o.stun = (o.stun || 0) + 0.45 * k; }); def.shieldOnCast = (def.shieldOnCast || 0) + 20 * k; }
+  if (el === 'WATER') eachEffect(def, o => { o.wet = Math.max(o.wet || 0, 3); o.slow = [0.5, 1.4 * k]; if (o.freeze) o.freeze += 0.4 * k; });
+  if (el === 'EARTH') def.shieldOnCast = (def.shieldOnCast || 0) + 20 * k;
   if (el === 'WIND') {
     eachEffect(def, o => { o.push = (o.push || 0) + 200 * k; });
     for (const key of ['range', 'dist', 'speed', 'length']) if (typeof def[key] === 'number') def[key] *= 1 + 0.2 * k;
@@ -243,14 +243,14 @@ function rider(def, el, k = 1) {
 }
 export function triDef(cls, els) {
   const set = triSort(els), uk = triUltKey(cls, set), d = clone(ULTS[cls][uk]);
-  for (const e of set) rider(d, e, 0.4); // cả 3 nguyên tố góp phụ lực như nhau → không phụ thuộc thứ tự
+  // tuyệt kỹ giữ đúng hai đặc tính của nó: không cộng thêm phụ lực nguyên tố (choáng / đẩy / chậm / khiên)
   d.desc = d.desc + ' Fused from ' + set.map(e => EL_INFO[e].name).join(', ') + '.';
   d.key = cls + ':TRI:' + set.join('+'); d.els = set.slice(); d.combo = set.slice(); d.group = 'ULTIMATE'; d.tier = 3; d.glyph = d.ult; d.accent = EL_INFO[uk].color; d.triSet = set.join('+');
   return d;
 }
 export function infuseDef(cls, pair, add) {
   const base = skillDef(cls, pair[0], pair[1]);
-  eachEffect(base, o => { o.dmg *= 1.35; });
+  eachEffect(base, o => { o.dmg *= 1.15; });
   rider(base, add, 1);
   base.desc = `${base.desc} Infused: also ${RIDER_TEXT[add]}.`;
   base.name = `${base.name} of ${NOUN[add]}`;

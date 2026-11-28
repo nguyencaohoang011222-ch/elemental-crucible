@@ -47,27 +47,21 @@ for (const forged of [false, true]) for (const { cls, set, d } of all) {
 
 // ---------- hệ phòng thủ trong trận boss thật ----------
 const bossGame = (cls, stage = 20) => { const g = new Game(11, cls); g.startStage(stage); for (let i = 0; i < 120; i++) g.step(1 / 60, {}); return g; };
-// Đồng hồ cát (Solar Flare rèn): không mất máu kể cả đòn kiểu Last Flame, rồi đứng ở điểm ngoài mọi vùng bẫy
-{ const g = bossGame('MAGE'), p = g.p, set = ['FIRE', 'WATER', 'EARTH'];
-  p.forged.add(triDef('MAGE', set).key); p.energy = 999; const hp0 = p.hp;
-  g.castNow(g.coreSkill({ type: 'tri', els: set }), p.x + 150, p.y);
-  ok(p.goldT > 2, 'Sundial: casting turns you to gold');
-  // đòn ép trúng giữa lúc hoá vàng, kể cả đòn đặt inv=0 để đánh xuyên
+// Tượng vàng (Mountain Titan rèn): bất tử trong lúc hoá vàng, ngắn (không còn bất tử dài hơn nửa thời gian hồi chiêu)
+{ const g = bossGame('KNIGHT'), p = g.p, set = ['FIRE', 'WATER', 'EARTH'];
+  p.forged.add(triDef('KNIGHT', set).key); p.energy = 999; const hp0 = p.hp;
+  const sk = g.coreSkill({ type: 'tri', els: set }); g.castNow(sk, p.x + 150, p.y);
+  ok(p.goldT > 0.5 && p.goldT <= 1.5, 'Golden Bulwark: casting turns you to gold for a short moment (' + p.goldT.toFixed(1) + 's)');
   g.hazards.push({ kind: 'circle', x: p.x, y: p.y, r: 120, t: 0.2, T: 0.2, hold: 0, dmg: 60, owner: g.boss });
   g.step(1 / 60, {}); const iv = p.inv; p.inv = 0; g.hurtPlayer(80, 0, { boss: true }); p.inv = Math.max(p.inv, iv);
-  let lost = 0; for (let i = 0; i < 60; i++) { const h = p.hp; g.step(1 / 60, {}); lost += Math.max(0, h - p.hp); }
-  ok(lost === 0 && p.hp >= hp0 - 0.01, `Sundial: no damage while golden (lost ${lost.toFixed(1)})`);
-  // bẫy quanh chỗ đứng ngay trước khi hết vàng → phải dịch chuyển ra ngoài
-  console.log("     goldT left", p.goldT.toFixed(2)); for (let i = 0; i < 200 && p.goldT > 0.3; i++) g.step(1 / 60, {});
-  const ox = p.x, oy = p.y; g.hazards.push({ kind: 'circle', x: ox, y: oy, r: 150, t: 3, T: 3, hold: 0, dmg: 60, owner: g.boss });
-  for (let i = 0; i < 60 && p.goldT > 0; i++) g.step(1 / 60, {});
-  const moved = Math.hypot(p.x - ox, p.y - oy), A = g.arena;
-  ok(p.goldT === 0 && moved > 150 && (!A || Math.hypot(p.x - A.x, p.y - A.y) < A.r), `Sundial: teleported ${Math.round(moved)}px out of the danger zone, still in the arena`); }
-// Tàng hình (Thunderhead rèn): boss nhắm vào bóng ma, không phải người chơi; đòn kế tiếp ×2.5
-{ const g = bossGame('MAGE'), p = g.p, b = g.boss, set = ['FIRE', 'WATER', 'WIND'];
-  p.forged.add(triDef('MAGE', set).key); p.energy = 999;
+  let lost = 0; for (let i = 0; i < 40; i++) { const h = p.hp; g.step(1 / 60, {}); lost += Math.max(0, h - p.hp); }
+  ok(lost === 0 && p.hp >= hp0 - 0.01, `Golden Bulwark: no damage while golden (lost ${lost.toFixed(1)})`);
+  ok(sk.cd > 6 + 1.2 + 8, 'the giant plus the statue last less than half of the cooldown (' + sk.cd + 's)'); }
+// Tàng hình (Mirage rèn): boss nhắm vào bóng ma, không phải người chơi; đòn kế tiếp ×2.5
+{ const g = bossGame('RANGER'), p = g.p, b = g.boss, set = ['FIRE', 'WATER', 'WIND'];
+  p.forged.add(triDef('RANGER', set).key); p.energy = 999;
   g.castNow(g.coreSkill({ type: 'tri', els: set }), b.x, b.y);
-  ok(p.stealthT > 3 && p.crit && p.crit.mult === 2.5, 'Storm Veil: you vanish and your next attack is a ×2.5 crit');
+  ok(p.stealthT > 2 && p.crit && p.crit.mult === 2.5, 'Mirage: you vanish and your next attack is a ×2.5 crit');
   // so với đối chứng không tàng hình: trùm cuối (vùng tròn/chữ nhật đặt sẵn toạ độ) — đòn rơi xa người chơi hơn hẳn
   const seen0 = { ...p.seen };
   const aimDist1 = (hide, seed) => { const q = new Game(seed, 'MAGE'); q.startStage(25); q.labGod = true; for (let i = 0; i < 90; i++) q.step(1 / 60, {}); const B = q.boss, P = q.p; if (hide) { P.stealthT = 99; P.seen = { x: P.x, y: P.y, t: 0 }; } const px = P.x - 300, py = P.y + 120;
@@ -78,7 +72,7 @@ const bossGame = (cls, stage = 20) => { const g = new Game(11, cls); g.startStag
   ok(Math.hypot(g.hidePt ? g.hidePt.x - seen0.x : 0, g.hidePt ? g.hidePt.y - seen0.y : 0) < 200 || p.stealthT <= 0, 'the titan hunts near where you vanished');
   const e = b; p.res = null; p.stealthT = 1; p.crit = { mult: 2.5, t: Infinity, stealth: true }; const h0 = e.hp; e.stagger = 0; e.invuln = 0; g.hurtEnemy(e, 40, 0, 0, 'skill');
   ok(Math.abs((h0 - e.hp) - 100) < 1 && !p.crit && p.stealthT === 0, `the first hit after stealth deals ×2.5 (${Math.round(h0 - e.hp)}) and reveals you`); }
-// Slow motion (Monsoon rèn): quái đi được ~35% quãng đường
+// Slow motion (Hộp đồng hồ / Focus): quái đi được ~35% quãng đường
 { const run = slow => { const g = new Game(8, 'KNIGHT'); g.startStage(3); g.enemies = []; const e = g.spawnAt('GRUNT', g.p.x + 500, g.p.y); e.spawn = 0; if (slow) g.p.slowmoT = 5; const x0 = e.x; for (let i = 0; i < 60; i++) g.step(1 / 60, {}); return Math.abs(e.x - x0); };
   const n = run(false), s = run(true); ok(s / n > 0.25 && s / n < 0.45, `Slow motion: enemies move ${Math.round(s / n * 100)}% as far`); }
 process.exitCode = fail ? 1 : 0;

@@ -43,17 +43,15 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
 { const { g } = ultG('KNIGHT', ['FIRE', 'WATER', 'EARTH'], g => [foe(g, 200, 0)]); run(g, 0.2); g.p.frozen = 1; run(g, 0.1); ok(g.p.shield > g.p.max * 0.25 && !(g.p.frozen > 0), 'Mountain Titan: big shield and immune to control'); }
 { const { g, es } = ultG('KNIGHT', ['WATER', 'EARTH', 'WIND'], g => [foe(g, 260, 0)]); g.labFreezeAI = false; const d0 = Math.hypot(es[0].x - g.p.x, es[0].y - g.p.y); run(g, 1); ok(Math.hypot(es[0].x - g.p.x, es[0].y - g.p.y) < d0 - 30, 'Sunder Cyclone pulls foes in'); }
 // Ranger
-{ const { g, es } = ultG('RANGER', ['FIRE', 'EARTH', 'WIND'], g => [foe(g, 160, 40), foe(g, 800, 40)]); const mx = [0, 0]; for (let i = 0; i < 150; i++) { g.step(1 / 60, {}); g.events.length = 0; es.forEach((e, k) => { mx[k] = Math.max(mx[k], e.stun || 0); }); } ok(mx[1] > mx[0] + 0.3, 'Meteor Arrow: farther meteors stun longer (' + mx.map(v => v.toFixed(2)).join(' vs ') + ')'); }
-{ const { g, es } = ultG('RANGER', ['WATER', 'EARTH', 'WIND'], g => [foe(g, 200, 0)]); run(g, 1.3); ok(es[0].vulnUntil > g.t && es[0].vuln >= 0.2 && (es[0].root || 0) > 0, 'Pentagram fires by itself, roots and marks'); }
-{ const { g, es } = ultG('RANGER', ['FIRE', 'WATER', 'EARTH'], g => [foe(g, 66, 0)]); run(g, 1.2); ok(es[0].vulnUntil > g.t && es[0].slow > 0, 'Firestorm Barrage slows and shreds'); }
+{ const { g, sk } = ultG('RANGER', ['FIRE', 'EARTH', 'WIND'], g => [foe(g, 160, 40)]); ok(sk.big.dmg > 100 && !sk.meteor.stun, 'Meteor Arrow is damage + area: no stun'); }
+{ const { g, es } = ultG('RANGER', ['WATER', 'EARTH', 'WIND'], g => [foe(g, 200, 0)]); const h = es[0].hp; run(g, 1.3); ok((es[0].root || 0) > 0 && es[0].hp < h && !(es[0].vulnUntil > g.t), 'Pentagram fires by itself, hits inside the star and roots, no damage mark'); }
+{ const { g, es } = ultG('RANGER', ['FIRE', 'WATER', 'EARTH'], g => [foe(g, 66, 0)]); run(g, 1.2); ok(es[0].vulnUntil > g.t && !(es[0].slow > 0) && !(es[0].stun > 0), 'Firestorm Barrage is damage + area: shreds, no slow or stun'); }
 { const { g } = ultG('RANGER', ['FIRE', 'WATER', 'WIND'], g => [foe(g, 300, 0)]); run(g, 0.3); const n0 = g.shots.length; g.basicN = (g.basicN || 0) + 1; run(g, 1 / 60); ok(g.shots.length >= n0 + 3, 'Mirage decoys copy your basic attacks'); }
 // Mage
-{ const solo = ultG('MAGE', ['FIRE', 'WATER', 'EARTH'], g => [foe(g, 200, 0, 1e6)]); run(solo.g, 2.6);
-  const pack = ultG('MAGE', ['FIRE', 'WATER', 'EARTH'], g => [foe(g, 200, 0, 1e6), foe(g, 230, 30, 1e6), foe(g, 230, -30, 1e6), foe(g, 170, 30, 1e6), foe(g, 170, -30, 1e6)]); run(pack.g, 2.6);
-  ok(pack.es[0].max - pack.es[0].hp > (solo.es[0].max - solo.es[0].hp) * 1.2, 'Solar Flare hits harder the more foes it pulls in'); }
-{ const { g, es } = ultG('MAGE', ['WATER', 'EARTH', 'WIND'], g => [foe(g, 60, 0)]); g.p.energy = 10; run(g, 0.6); ok(es[0].vulnUntil > g.t && g.p.energy > 10, 'Abyssal Tide drowns foes and refunds energy'); }
+{ const { g, es, sk } = ultG('MAGE', ['FIRE', 'WATER', 'EARTH'], g => [foe(g, 330, 0, 1e6)]); g.labFreezeAI = false; const d0 = Math.hypot(es[0].x - g.p.x, es[0].y - g.p.y); run(g, 1.5); ok(Math.hypot(es[0].x - g.p.x, es[0].y - g.p.y) < d0 - 40 && !sk.packBonus && sk.nova.dmg < 80, 'Solar Flare is area + control: drags foes in, modest damage'); }
+{ const { g, es, sk } = ultG('MAGE', ['WATER', 'EARTH', 'WIND'], g => [foe(g, 60, 0)]); run(g, 0.6); ok(es[0].slow > 0 && !(es[0].vulnUntil > g.t) && !sk.refund, 'Abyssal Tide is area + control: slows, no damage mark or refund'); }
 { const { g } = ultG('MAGE', ['FIRE', 'EARTH', 'WIND'], g => [foe(g, 200, 0)]); run(g, 1); ok(g.walls.some(w => w.lava), 'Comet Trench leaves a wall'); }
-{ const { g, sk } = ultG('MAGE', ['FIRE', 'WATER', 'WIND'], g => [foe(g, 200, 0)]); run(g, 0.2); const s1 = g.coreSkill({ type: 'el', el: 'FIRE' }); g.p.energy = 500; g.p.gcd = 0; g.castNow(s1, g.p.x + 200, g.p.y); ok(g.p.storm > 0 && Math.abs(500 - g.p.energy - s1.cost * (1 - sk.stormRefund)) < 1, 'Thunderhead storm mode: single skills cost half'); }
+{ const { g, sk } = ultG('MAGE', ['FIRE', 'WATER', 'WIND'], g => [foe(g, 200, 0)]); run(g, 0.2); const s1 = g.coreSkill({ type: 'el', el: 'FIRE' }); g.p.energy = 150; g.p.gcd = 0; g.castNow(s1, g.p.x + 200, g.p.y); ok(g.p.storm > 0 && !sk.bolt.stun && Math.abs(150 - g.p.energy - s1.cost) < 1, 'Thunderhead is damage + area: no discount, no stun'); }
 
 // ---------- Boomerang Blade: tụ đầy vẫn giữ sóng đẩy lùi và các nâng cấp nhát tụ ----------
 { const { RELIC_BY_ID } = await import('../relics.js');
@@ -127,5 +125,11 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
   ok(!bad.length, 'repeatable upgrades only add percentages' + (bad.length ? ' (' + bad.join(', ') + ')' : ''));
   const g = new Game(1, 'MAGE', { element: 'FIRE' }), h = g.p.max, e = g.p.energyMax; for (const id of ['vital', 'reserve']) { MINOR_BY_ID[id].apply(g.p.mods, g); g.refreshStats(false); }
   ok(Math.abs(g.p.max - h * 1.12) <= 1 && Math.abs(g.p.energyMax - e * 1.15) <= 1, 'Vitality and Deep Reserves scale with the hero (' + g.p.max + ' HP, ' + g.p.energyMax + ' energy)'); }
+
+// ---------- tuyệt kỹ chỉ giữ hai đặc tính ----------
+{ const { ULT_TABLE } = await import('../kits.js'); const CONTROL = ['stun', 'freeze', 'root', 'blind', 'slow'];
+  const has = d => { const out = new Set(); const walk = o => { if (!o || typeof o !== 'object' || Array.isArray(o)) return; for (const [k, v] of Object.entries(o)) { if (CONTROL.includes(k) && v) out.add(k); walk(v); } }; walk(d); return [...out]; };
+  const bad = []; for (const [cls, set] of Object.entries(ULT_TABLE)) { if (cls === 'AXIOM') continue; const g = new Game(1, cls, { training: true, lab: true }); for (const d of Object.values(set)) { const tags = d.desc.split('.')[0]; const damageOnly = !tags.includes('CONTROL'); if (damageOnly && has(d).length) bad.push(d.name + ' ' + has(d)); if (!/^(DAMAGE|AREA|CONTROL|PROTECTION|MOBILITY) [+] (DAMAGE|AREA|CONTROL|PROTECTION|MOBILITY)$/.test(tags)) bad.push(d.name + ' tags'); } }
+  ok(!bad.length, 'every ultimate names two traits and only control ultimates control' + (bad.length ? ' (' + bad.join('; ') + ')' : '')); }
 
 if (fail) { console.log(fail + ' failed'); process.exit(1); } else console.log('all passed');
