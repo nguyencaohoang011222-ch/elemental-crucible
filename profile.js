@@ -21,7 +21,8 @@ export const TIERS = {
   boss: { name: 'Boss', color: '#d92638', glow: '#ff4a3a', cover: ['basic', 'move', 'single', 'duo', 'ult'] },
   heroes: { name: 'HEROES', color: '#ff5400', glow: '#ffb703', cover: ['basic', 'move', 'single', 'duo', 'ult'] }
 };
-export const PRICE = { common: 70, rare: 160, epic: 280, heroes: 480 };
+// skin bậc cao đắt hẳn (một ván thắng được khoảng 70–80 gem): muốn có sớm thì mở hòm
+export const PRICE = { common: 70, rare: 220, epic: 1200, heroes: 4800 };
 const SK = (id, name, tier, theme, pal, extra = {}) => ({ id, name, tier, theme, price: PRICE[tier] || 0, pal, ...extra });
 // skin boss: mỗi boss một bộ cho cả 3 tướng (ghép 6 mảnh rơi từ boss đó)
 export const BOSS_SKINS = {

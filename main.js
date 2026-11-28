@@ -1048,7 +1048,7 @@ function hud(dt) {
   $('bossbar').classList.toggle('hidden', !b);
   if (b) {
     $('bossname').textContent = b.def.name; $('bossep').textContent = b.def.epithet;
-    $('bosshp').style.width = Math.max(0, b.hp / b.max * 100) + '%'; $('bosspoise').style.width = Math.max(0, b.poise / b.poiseMax * 100) + '%';
+    $('bosshp').style.width = Math.max(0, b.hp / b.max * 100) + '%';
     const ph = b.def.phases; $('tick1').style.left = ph[1] ? ph[1].at * 100 + '%' : '-10px'; $('tick2').style.left = ph[2] ? ph[2].at * 100 + '%' : '-10px';
   }
   { const sh = game.labShards ? '∞' : String(p.shards || 0); if ($('shards').textContent !== sh) $('shards').textContent = sh; }

@@ -20,8 +20,8 @@ export function drawUlts(R, ctx, sim, t) {
       }
       case 'titan': { const p = sim.p; ctx.globalAlpha = 0.35; ringPix(ctx, p.x, p.y + 10, 46, WPP * 2, P[2], 6, tf); ctx.globalAlpha = 1; if (Math.random() < 0.3) R.parts.push({ x: p.x + (Math.random() - 0.5) * 50, y: p.y + 10, vx: 0, vy: -30, life: 0.6, max: 0.6, c: P[1], s: 5 }); break; }
       case 'pentagram': { // ngôi sao bẫy: đỉnh nhấp nháy + nét nối chấm
-        const arm = o.armed <= 0, pts = o.pts; ctx.globalAlpha = arm ? 0.85 : 0.4;
-        for (let i = 0; i < 5; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[(i + 2) % 5]; const L = Math.hypot(x2 - x1, y2 - y1), n = Math.floor(L / (WPP * 3)); for (let j = 0; j < n; j++) if ((j + tf) % 3) sq(ctx, x1 + (x2 - x1) * j / n, y1 + (y2 - y1) * j / n, WPP, P[2]); }
+        const arm = o.armed <= 0, pts = o.pts; ctx.globalAlpha = o.fired ? 0.45 : arm ? 1 : 0.7;   // sau khi nổ (bản rèn: kết giới) vẫn giữ hình ngôi sao mờ
+        for (let i = 0; i < 5; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[(i + 2) % 5]; line(ctx, x1, y1, x2, y2, WPP * 3, P[1], WPP * 2); if (!o.fired) line(ctx, x1, y1, x2, y2, WPP, arm && tf % 2 ? '#ffffff' : P[3], WPP); }
         ctx.globalAlpha = 1; for (const [x, y] of pts) { disc(ctx, x, y, 14, P[0]); disc(ctx, x, y, 10, arm && tf % 2 ? P[3] : P[1]); sq(ctx, x, y, WPP * 2, P[3]); } break;
       }
       case 'decoy': { // phân thân: bóng người mờ màu sương

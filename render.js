@@ -201,6 +201,7 @@ export class Renderer {
         case 'vortex': this.rings.push({ x: e.x, y: e.y, r: 300, R: 20, t: 0.6, T: 0.6, c: '#9a5aff', w: 6 }); this.addShake(6); break;
         case 'prison': this.rings.push({ x: e.x, y: e.y, r: 10, R: 175, t: 0.4, T: 0.4, c: '#bfe8ff', w: 6 }); this.burst(e.gx, e.gy, '#7aff8a', 16, 120, 4, 0.8); this.num(e.gx, e.gy - 20, 'EXIT', '#7aff8a', true); break;
         case 'bleed': this.burst(e.x, e.y - 20, '#e0142e', 14, 160, 3, 0.45); this.castText = { s: 'BLEEDING!', c: '#ff5a6a', t: 0.9, T: 0.9 }; break;
+        case 'immune': this.num(e.x, e.y - 20, 'IMMUNE', '#c8d8ff'); break;
         case 'rooted': this.burst(e.x, e.y, '#7ac040', 12, 140, 4, 0.4); break;
         case 'burrowDust': for (let i = 0; i < 3; i++) this.parts.push({ x: e.x + (Math.random() - 0.5) * 30, y: e.y + (Math.random() - 0.5) * 16, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 20, life: 0.5, max: 0.5, c: '#6a5436', s: 5 }); break;
         case 'lob': (this.lobs = this.lobs || []).push({ ...e, t: 0 }); break;

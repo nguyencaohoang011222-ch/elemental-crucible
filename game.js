@@ -4,7 +4,7 @@ import { mirrorDodge, mirrorBreak, confusedStep, axiomStop } from './axiom.js';
 import { Sim, ENEMIES, CLASSES, dist, angDiff } from './sim.js';
 import { EL, skillDef, coreDef, coreKey, coreEls, mergeResult, skillPower } from './kits.js';
 import { defaultMods, rollMinor, rollMajor, MINOR_BY_ID, POWER, dmgMul, elMul, costMul } from './upgrades.js';
-import { BOSS_DEFS, makeBoss, bossUpdate, updateHazards, poiseDamage, bossWinMul } from './boss.js';
+import { BOSS_DEFS, makeBoss, bossUpdate, updateHazards, bossWinMul } from './boss.js';
 import { themeForStage, SURF_FX } from './env.js';
 import { buildArena, teardownArena, ARENA_R } from './arena.js';
 import { ultOnCast, castUlt, updateUlts } from './ults.js';
@@ -277,14 +277,16 @@ export class Game extends Sim {
     tickRelics(this, dt);
     const w = this.p.slowmoT > 0 ? 0.35 : this.p.slowmo ? 0.55 : 1, wdt = dt * w; this.timeScale = w;
     this.updateShots(dt);
+    // đang đánh boss: slow motion không làm chậm boss, đạn và đòn của nó
+    this.realDt = dt; const bdt = this.boss && !this.boss.dead ? dt : wdt;
     this.updateEnemies(wdt);
-    this.updateFoeShots(wdt);
+    this.updateFoeShots(bdt);
     this.director(dt);
     if (this.over) return;
     this.updateSkills(dt);
     this.updatePickups(dt);
     envStep(this, dt);
-    updateHazards(this, wdt);
+    updateHazards(this, bdt);
     if (this.arena) { this.clampArena(this.p, this.p.r); if (this.boss && !this.boss.dead && !this.boss.leap) this.clampArena(this.boss, this.boss.r); }
   }
   tickPlayer(dt, it) {
@@ -530,7 +532,6 @@ export class Game extends Sim {
     if (eff.root) this.cc(e, 'root', eff.root);
     if (eff.blind) this.cc(e, 'blind', eff.blind);
     const kb = eff.push || (eff.stun ? 160 : 90);
-    if (e.boss && eff.push) poiseDamage(this, e, eff.push / 14);
     if (dmg > 0) {
       this.hurtEnemy(e, dmg, a, kb, 'skill');
       const echo = this.p.mods.aftershock;
@@ -540,7 +541,7 @@ export class Game extends Sim {
   cc(e, type, dur, amt) {
     if (e.dead) return;
     if (type === 'slow') { e.slow = Math.max(e.slow, dur); e.slowAmt = Math.max(e.slowAmt, amt); return; }
-    if (e.boss) { poiseDamage(this, e, ({ stun: 28, freeze: 32, root: 14, blind: 4 })[type] * dur); this.emit('cc', { x: e.x, y: e.y, type, boss: true }); return; }
+    if (e.boss) { if (!(this.t < (e.immuneT || 0))) { e.immuneT = this.t + 1.5; this.emit('immune', { x: e.x, y: e.y - e.r }); } return; }   // boss miễn mọi khống chế
     if (type === 'root' && e.rootImm > 0) return;
     e[type] = Math.max(e[type], dur);
     if (type === 'root') e.rootImm = dur + 1.5;
@@ -553,8 +554,7 @@ export class Game extends Sim {
     if (e.boss) {
       if (e.invuln > 0 || e.spawn > 0) return;
       if (e.stagger > 0) dmg *= 1.6;
-      if (kind === 'skill') poiseDamage(this, e, dmg * 0.08);
-      kb *= 0.15;
+        kb *= 0.15;
     }
     if (e.fMark > 0) dmg *= 1.15;
     if (e.vulnUntil > this.t) dmg *= 1 + (e.boss ? Math.min(ULTFX.bossVulnCap, e.vuln) : e.vuln);   // đánh dấu của tuyệt kỹ (Pentagram, Abyssal Tide, Firestorm); boss có trần
@@ -741,7 +741,7 @@ export class Game extends Sim {
     const confused = [];   // bị Nhiễu Thực Tại: không chạy AI thường
     for (const e of this.enemies) (e.type === 'DUMMY' ? dummies : e.boss ? bosses : e.confuse > 0 ? confused : minions).push(e);
     for (const e of dummies) { e.flash = Math.max(0, e.flash - dt); e.spawn = Math.max(0, e.spawn - dt); e.x += e.kx * dt; e.y += e.ky * dt; e.kx *= Math.exp(-14 * dt); e.ky *= Math.exp(-14 * dt); e.idle += dt; if (e.hp < e.max && e.idle > 3) e.hp = e.max; }
-    const n0 = this.enemies.length; for (const b of bosses) this.asTarget(b, () => withPhantom(this, this.hidePt, () => bossUpdate(this, b, dt)));
+    const n0 = this.enemies.length; for (const b of bosses) this.asTarget(b, () => withPhantom(this, this.hidePt, () => bossUpdate(this, b, this.realDt || dt)));
     minions.push(...this.enemies.slice(n0)); // quái do boss gọi ra trong lượt này (lính nấm, phân thân) — trước đây bị mất
     const frozen = new Map();
     for (const e of minions) {
@@ -986,15 +986,16 @@ export class Game extends Sim {
     }));
     const slow = P.some(q => !q.down && q.slowmoT > 0) ? 0.35 : P.some(q => !q.down && q.slowmo) ? 0.55 : 1, wdt = dt * slow; this.timeScale = slow;
     for (const q of P) this.ownRun(q, ['shots', 'relicFx'], () => this.updateShots(dt));
+    this.realDt = dt; const bdt = this.boss && !this.boss.dead ? dt : wdt;
     this.updateEnemies(wdt); this.tagOwned();
-    this.updateFoeShots(wdt);
+    this.updateFoeShots(bdt);
     const lead = this.targets()[0] || P[0];
     this.as(lead, () => this.director(dt)); this.tagOwned();
     if (this.over) return;
     for (const q of P) this.ownRun(q, ['zones', 'pending', 'traps', 'walls', 'ults'], () => this.updateSkills(dt));
     this.updatePickups(dt);
     this.as(lead, () => envStep(this, dt)); this.tagOwned();
-    this.as(this.boss && !this.boss.dead && this.boss.tgt && !this.boss.tgt.down ? this.boss.tgt : lead, () => updateHazards(this, wdt)); this.tagOwned();
+    this.as(this.boss && !this.boss.dead && this.boss.tgt && !this.boss.tgt.down ? this.boss.tgt : lead, () => updateHazards(this, bdt)); this.tagOwned();
     if (this.arena) { for (const q of P) this.clampArena(q, q.r); if (this.boss && !this.boss.dead && !this.boss.leap) this.clampArena(this.boss, this.boss.r); }
     // hồi sinh: đứng cạnh đồng đội đang gục
     for (const q of P) {

@@ -1,5 +1,5 @@
 // Boss lớn (stage 5/10/15/20): đòn có báo trước nhưng dồn dập, có đòn trễ nhịp kiểu Elden Ring,
-// đổi pha khi mất máu, và thanh THẾ ĐỨNG (poise): khống chế làm hao thế đứng, vỡ thì boss khuỵu.
+// đổi pha khi mất máu, boss miễn mọi khống chế.
 import { ENEMIES, dist, angDiff } from './sim.js';
 import { bleedPlayer } from './defense.js';
 const TAU = Math.PI * 2;
@@ -433,20 +433,14 @@ export function staggerBoss(g, b, t, why) {
   g.hitstop = Math.max(g.hitstop, 0.12);
   g.emit('bossStagger', { x: b.x, y: b.y, why });
 }
-export function poiseDamage(g, b, amt) {
-  if (g.brutal) return;
-  if (b.stagger > 0 || b.invuln > 0 || b.spawn > 0 || b.poiseImm > 0) return;
-  b.poise -= amt; b.poiseIdle = 0;
-  if (b.poise <= 0) staggerBoss(g, b, 2.6, 'break');
-}
 
 export function bossUpdate(g, b, dt) {
   if (b.dead) return;
   const p = g.p, ph = b.def.phases;
-  b.poiseImm = Math.max(0, b.poiseImm - dt); b.poiseIdle += dt; if (b.poiseIdle > 3) b.poise = Math.min(b.poiseMax, b.poise + b.poiseMax * 0.12 * dt);
   b.flash = Math.max(0, b.flash - dt); b.contactCd = Math.max(0, b.contactCd - dt); b.invuln = Math.max(0, b.invuln - dt); b.glow = Math.max(0, b.glow - dt);
-  if (b.anchor > 0) { b.anchor -= dt; b.kx = 0; b.ky = 0; } // đang niệm đòn lan từ thân: không bị đẩy lệch tâm
-  b.x += b.kx * dt; b.y += b.ky * dt; const kd = Math.exp(-10 * dt); b.kx *= kd; b.ky *= kd;
+  if (b.anchor > 0) b.anchor -= dt;   // đang niệm đòn lan từ thân
+  // boss miễn mọi khống chế: không bị đẩy, kéo, làm chậm, trói, choáng, đóng băng, làm mù từ bất kỳ chiêu nào (chỉ Colossus tự đâm vào đá mới choáng, ở Normal)
+  b.kx = 0; b.ky = 0; b.slow = 0; b.slowAmt = 0; b.root = 0; b.freeze = 0; b.stun = 0; b.blind = 0; b.airT = 0;
   // vận tốc người chơi (làm mượt) cho các đòn nhắm dự đoán
   if (!g.pv) g.pv = { x: 0, y: 0 }; { const k = Math.min(1, dt * 8); g.pv.x += ((p.vx || 0) - g.pv.x) * k; g.pv.y += ((p.vy || 0) - g.pv.y) * k; }
   if (b.emergeT > 0) { b.emergeT -= dt; b.alpha = b.emergeT > 0 ? 0 : 1; b.invuln = Math.max(b.invuln, 0.05); }
@@ -562,7 +556,7 @@ export function bossUpdate(g, b, dt) {
   if (b.busy > 0) { b.busy -= dt; return; }
   // tiến lại + chọn đòn
   const d = dist(b.x, b.y, p.x, p.y), toP = aimAt(b, p); b.face = toP;
-  const sp = b.def.speed * spd * (1 - (g.brutal ? 0 : b.slowAmt || 0) * 0.3);
+  const sp = b.def.speed * spd;
   // đi vòng vật cản: đường thẳng bị chặn thì lệch dần sang một bên (giữ phía đã chọn để không lắc qua lại); kẹt lâu thì ra đòn ngay thay vì đứng dí tường
   const bx0 = b.x, by0 = b.y, want = d > b.def.range ? toP : (b.def.range > 250 && d < 200) ? toP + Math.PI : null;
   if (want !== null) {

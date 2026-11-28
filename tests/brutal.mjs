@@ -1,6 +1,6 @@
 // Brutal (khoá 'HARD'): quái trâu và đông hơn, ra đòn nhanh hơn, bắn đạn đôi; boss không bị choáng.
 import { Game, BRUTAL } from '../game.js';
-import { poiseDamage, staggerBoss } from '../boss.js';
+import { staggerBoss } from '../boss.js';
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok  ', m); };
 
 const n = new Game(31, 'KNIGHT', { element: 'FIRE' }), b = new Game(31, 'KNIGHT', { element: 'FIRE', difficulty: 'HARD' });
@@ -14,10 +14,11 @@ const shots = g => { g.spawnQ = []; g.enemies = []; g.sigils = []; g.foes = []; 
 const sn = shots(new Game(32, 'KNIGHT', { element: 'FIRE' })), sb = shots(new Game(32, 'KNIGHT', { element: 'FIRE', difficulty: 'HARD' }));
 ok(sb >= sn * 1.8, 'Brutal shooters fire about twice as many bullets (' + sb + ' vs ' + sn + ')');
 
-// boss không bị choáng
-const g = new Game(33, 'KNIGHT', { element: 'FIRE', difficulty: 'HARD' }); g.startStage(5); const boss = g.boss; boss.spawn = 0; boss.poiseImm = 0;
-poiseDamage(g, boss, 99999); staggerBoss(g, boss, 3, 'test'); g.cc(boss, 'stun', 3);
-ok(!(boss.stagger > 0), 'Brutal bosses never stagger');
-const gn = new Game(33, 'KNIGHT', { element: 'FIRE' }); gn.startStage(5); gn.boss.spawn = 0; gn.boss.poiseImm = 0; poiseDamage(gn, gn.boss, 99999); ok(gn.boss.stagger > 0, 'normal bosses still stagger');
+// boss miễn mọi khống chế (cả hai độ khó); Brutal không choáng kể cả khi Colossus đâm đá
+for (const diff of ['NORMAL', 'HARD']) { const g = new Game(33, 'KNIGHT', { element: 'FIRE', difficulty: diff }); g.startStage(5); const boss = g.boss; boss.spawn = 0; boss.invuln = 0;
+  for (const t of ['stun', 'freeze', 'root', 'blind', 'slow']) g.cc(boss, t, 3); g.applyHit(boss, { dmg: 500, push: 900, stun: 2, slow: [0.5, 3] }, 0); const x = boss.x; boss.idle = 9; g.step(1 / 60, {});
+  ok(!(boss.stagger > 0) && !(boss.stun > 0) && !(boss.freeze > 0) && !(boss.root > 0) && !(boss.slowAmt > 0) && boss.kx === 0 && Math.abs(boss.x - x) < 6, diff + ': titans ignore stun, freeze, root, blind, slow and knockback'); }
+{ const g = new Game(33, 'KNIGHT', { element: 'FIRE', difficulty: 'HARD' }); g.startStage(5); staggerBoss(g, g.boss, 3, 'test'); ok(!(g.boss.stagger > 0), 'Brutal bosses never stagger'); }
+{ const g = new Game(33, 'MAGE', { element: 'FIRE' }); g.startStage(5); const b = g.boss; b.spawn = 0; g.p.slowmoT = 5; b.idle = 5; g.step(1 / 60, {}); ok(Math.abs(b.idle - (5 - 1 / 60)) < 1e-9, 'slow motion does not slow a titan'); }
 ok(BRUTAL.aggro > 1 && b.aggro === BRUTAL.aggro, 'Brutal enemies act faster');
 if (fail) { console.log(fail + ' failed'); process.exit(1); } else console.log('all passed');

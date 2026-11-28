@@ -58,7 +58,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bossbar{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(640px,60vw);text-align:center;text-shadow:0 2px 3px #000}
 #bossbar .bn{display:flex;justify-content:center;align-items:baseline;gap:10px;margin-bottom:4px}#bossbar b{font:800 20px 'Pixelify Sans',monospace;color:#ffd9c0;letter-spacing:1px}#bossbar span{font:italic 13px 'Pixelify Sans',monospace;color:var(--dim)}
 #bossbar .bar{width:100%;height:14px}#bossbar .bar.boss i{background:linear-gradient(#d8443a,#8a1f18)}#bossbar .tick{position:absolute;top:0;bottom:0;width:2px;background:#fff8}
-#bossbar .bar.poise{height:5px;margin-top:3px;border-width:1px}#bossbar .bar.poise i{background:#ffe27a}
 #skillbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:18px;align-items:flex-end}
 #qwer,#df{display:flex;gap:7px}
 .slot{pointer-events:auto;cursor:grab;position:relative;width:62px;height:62px;background:#0d1512e8;border:2px solid var(--c);border-radius:8px;overflow:hidden;box-shadow:0 0 10px #0008;transition:transform .08s}
@@ -670,7 +669,7 @@ body.touch #hint{bottom:auto;top:64px}
   <div id="tradep" class="hidden"><b>T</b> Trade with <span id="tradename"></span></div>
   <div id="stagebox"><b id="stage">Stage 1</b><span id="stagesub"></span></div>
   <button id="pausebtn" title="Pause (Esc)"><i data-px="pause" data-size="16"></i></button><button id="bagbtn" title="Bag (Tab)"><i data-px="bag" data-size="16"></i> Bag</button><button id="ctlhud" class="ctlbtn" aria-label="Switch between PC and mobile controls"></button><button id="audiobtn" title="Sound"><i data-px="sound" data-size="18"></i></button><div id="audiopop" class="audiopanel hidden"></div><div id="audiotoast"></div>
-  <div id="bossbar" class="hidden"><div class="bn"><b id="bossname"></b><span id="bossep"></span></div><div class="bar boss"><i id="bosshp"></i><em class="tick" id="tick1"></em><em class="tick" id="tick2"></em></div><div class="bar poise"><i id="bosspoise"></i></div></div>
+  <div id="bossbar" class="hidden"><div class="bn"><b id="bossname"></b><span id="bossep"></span></div><div class="bar boss"><i id="bosshp"></i><em class="tick" id="tick1"></em><em class="tick" id="tick2"></em></div></div>
   <div id="hint"></div>
   <div id="labstrip" class="hidden"></div>
   <div id="skillbar"><div id="qwer"></div><div id="df" style="display:none"></div></div>
