@@ -87,6 +87,8 @@ export const ULTFX = { bossVulnCap: 0.15, execAt: 0.3 };
 export const BURN = { mob: 3.3, boss: 10 };
 export const COST = { flat: 7, perCd: 3.4, tier: [1.15, 1, 1] };
 export const BRUTAL = { count: 1.35, aggro: 1.4, elite: 0.55, twinSpread: 0.2 };
+// máu boss theo stage (nhân thêm vào def.hp): boss sau trâu hơn theo sức người chơi; đo bằng tools/tune/bosstrial.mjs --strong
+export const BOSSHP = { 5: 1.3, 10: 1.02, 15: 1.2, 20: 1.1, 25: 0.85 };
 export const COOP = { hp: 0.5, boss: 0.7, count: 0.3, revive: 2, reviveR: 70, reviveHp: 0.4 };   // mỗi người thêm: máu quái +50%, máu boss +70%, số quái +30%
 export const MAP_HP = { forest: 1, dungeon: 1.2, frost: 1.4, volcano: 1.6, palace: 1.8 };   // máu gốc quái thường theo map
 export class Game extends Sim {
@@ -789,7 +791,7 @@ export class Game extends Sim {
       buildArena(this, BOSS_DEFS[bi].id, gate); this.portal = gate; p.energy = p.energyMax; // vào trận boss: nạp đầy năng lượng một lần
       let bx = p.x + 380, by = p.y;
       for (let k = 0; k < 24; k++) { const a = this.rand() * TAU; bx = p.x + Math.cos(a) * 380; by = p.y + Math.sin(a) * 380; if (!this.world.blocked(bx, by, BOSS_DEFS[bi].r)) break; }
-      this.bossDropNext = 0.875; this.boss = makeBoss(this, bi, bx, by); this.boss.hp = this.boss.max = this.boss.max * this.diff.hp * (1 + COOP.boss * (this.coopN - 1)); this.enemies.push(this.boss);
+      this.bossDropNext = 0.875; this.boss = makeBoss(this, bi, bx, by); this.boss.hp = this.boss.max = this.boss.max * this.diff.hp * (BOSSHP[this.stage] || 1) * (1 + COOP.boss * (this.coopN - 1)); this.enemies.push(this.boss);
       this.emit('bossIntro', { name: BOSS_DEFS[bi].name, epithet: BOSS_DEFS[bi].epithet, idx: bi });
     } else {
       if (this.arena) teardownArena(this, true); this.boss = null;

@@ -13,3 +13,4 @@ One line per `/tune` round (kept or reverted). Score = `node tools/tune/check.mj
 | 2026-11-28 | KNIGHT Flame Cleave `cd` tier (kits.js) | 4.6 → 5.0 | Flame Cleave 7.69 → 7.14 | 40.536 → 40.067 | kept |
 | 2026-11-28 | MAGE Meteor Shower `cd` (kits.js) | 8 → 7.2 | Meteor Shower 4.82 → 5.28 (worse) | 40.067 → 40.358 | reverted |
 | 2026-11-28 | `ELITE.hp` (env.js) | 1.6 → 1.45 | elite time to kill 13.17 → 10.73 s (target 6–12) | 40.851 → 39.798 | kept |
+| 2026-11-29 | `BOSSHP[10]` (game.js) | 1.2 → 1.02 | KNIGHT boss S10 257 → 185 s, RANGER 137 → 104, MAGE 100 → 80 | 48.388 → 45.87 | kept |

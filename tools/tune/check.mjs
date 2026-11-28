@@ -9,6 +9,17 @@ import { bench, CLASSES } from './bench.mjs';
 import { sweep } from './sweep.mjs';
 import { fightBench, tierMedians } from './fightbench.mjs';
 import { bossTrials, summarizeTrials } from './bosstrial.mjs';
+import { Game, BOSS_STAGES } from '../../game.js';
+
+// Brutal: đánh mỗi boss 40 s (bất tử), đo khoảng nghỉ trung bình giữa hai chiêu (giây không ra chiêu / số lần mở chiêu)
+export function brutalIdle() {
+  return Object.keys(BOSS_STAGES).map(Number).map(st => {
+    const g = new Game(8, 'MAGE', { element: 'FIRE', difficulty: 'HARD' }); g.stage = st - 1; g.enemies = []; g.spawnQ = []; g.startStage(st); g.infHp = true; const b = g.boss; b.spawn = 0; b.invuln = 0;
+    let idle = 0, starts = 0, was = false;
+    for (let i = 0; i < 2400; i++) { g.p.hp = g.p.max; g.step(1 / 60, { mx: Math.cos(i / 90), my: Math.sin(i / 90) }); g.events.length = 0; if (!b.casting && !(b.invuln > 0.1)) idle++; if (b.casting && !was) starts++; was = !!b.casting; }
+    return { stage: st, gap: idle / 60 / Math.max(1, starts) };
+  });
+}
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const mean = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
@@ -49,6 +60,13 @@ export async function check({ area = 'all', only = null, seeds = 3 } = {}) {
     if (ms && ss) add('strategy', 'spam / merge boss kill time', ss / ms, T.strategy.spamOverMerge, T.strategy.weight);
   }
 
+  // 2c. bộ đồ mạnh nhất (dồn một hướng): boss vẫn phải sống đủ lâu; Brutal gần như không nghỉ giữa chiêu
+  if (area !== 'skills' && T.strongBoss) {
+    const rowsS = await bossTrials({ heroes: classes.filter(c => c !== 'AXIOM'), strong: true });
+    for (const [st, band] of Object.entries(T.strongBoss.ttk)) { const v = rowsS.filter(r => r.stage === +st && r.ttk !== null).map(r => r.ttk); add('strongBoss', 'boss S' + st + ' kill time, max build (s)', v.length ? mean(v) : 999, band, T.strongBoss.weight); }
+    for (const r of brutalIdle()) add('brutalPace', 'Brutal S' + r.stage + ' idle gap between moves (s)', r.gap, [0, T.brutalPace.maxGap], T.brutalPace.weight);
+  }
+
   // 3. bot sống chết: Normal/Brutal × novice/good
   let runRes = null;
   if (area === 'all' || area === 'run') {
@@ -75,7 +93,7 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('tools/tune/
   if (a.includes('--json')) console.log(JSON.stringify(r, null, 1));
   else {
     const bad = r.items.filter(i => !i.ok).sort((x, y) => y.score - x.score);
-    for (const grp of ['merge', 'bossFloor', 'stagger', 'strategy', 'elite', 'bossTime', 'progress', 'brutal', 'skillGap']) for (const i of r.items.filter(i => i.group === grp)) console.log((i.ok ? ' ok ' : 'OFF ') + i.name.padEnd(40), String(i.value).padStart(7), ' target ' + i.band.join('–'), i.ok ? '' : ' +' + i.score);
+    for (const grp of ['merge', 'strongBoss', 'brutalPace', 'bossFloor', 'stagger', 'strategy', 'elite', 'bossTime', 'progress', 'brutal', 'skillGap']) for (const i of r.items.filter(i => i.group === grp)) console.log((i.ok ? ' ok ' : 'OFF ') + i.name.padEnd(40), String(i.value).padStart(7), ' target ' + i.band.join('–'), i.ok ? '' : ' +' + i.score);
     const sk = r.items.filter(i => i.group === 'skill'); console.log(' ' + sk.filter(i => i.ok).length + '/' + sk.length + ' skills within ' + JSON.stringify(sk[0]?.band) + ' x their tier median (fight value per energy)');
     for (const i of sk.filter(i => !i.ok).sort((x, y) => y.score - x.score)) console.log('OFF ' + i.name.padEnd(40), String(i.value).padStart(7), ' (value ' + i.raw + ', median ' + i.median + ', cost ' + i.cost + ')  +' + i.score);
     if (r.unmeasured.length) console.log(' not measurable in the fight bench (no damage, control or protection on their own, e.g. needs basic attacks): ' + r.unmeasured.join(', '));

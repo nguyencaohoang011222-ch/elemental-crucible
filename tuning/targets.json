@@ -94,6 +94,16 @@
     ],
     "weight": 3
   },
+  "strongBoss": {
+    "_why": "Max single-direction build (bosstrial --strong, immortal bot, Normal): boss 1 survives 35-60 s, bosses 3-5 survive 60-100 s. Approved by the user 2026-11-29.",
+    "ttk": { "5": [35, 60], "15": [60, 100], "20": [60, 100], "25": [60, 100] },
+    "weight": 3
+  },
+  "brutalPace": {
+    "_why": "Brutal bosses attack almost nonstop: average idle gap between moves. Approved by the user 2026-11-29.",
+    "maxGap": 0.3,
+    "weight": 2
+  },
   "elite": {
     "_why": "Elites (good bot, Normal): seconds from spawn to death, and share of non-boss damage taken while an elite is within 260px. Confirmed by the user 2026-11-28.",
     "ttk": [
