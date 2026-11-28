@@ -5,7 +5,7 @@ import { Sim, ENEMIES, CLASSES, dist, angDiff } from './sim.js';
 import { EL, skillDef, coreDef, coreKey, coreEls, mergeResult, skillPower } from './kits.js';
 import { defaultMods, rollMinor, rollMajor, MINOR_BY_ID } from './upgrades.js';
 import { BOSS_DEFS, makeBoss, bossUpdate, updateHazards, poiseDamage } from './boss.js';
-import { themeForStage } from './env.js';
+import { themeForStage, SURF_FX } from './env.js';
 import { buildArena, teardownArena, ARENA_R } from './arena.js';
 import { ultOnCast, castUlt, updateUlts } from './ults.js';
 import { tickDefense, withPhantom, dmgTakenMul, critMul, clearShots, heal, tickHeal } from './defense.js';
@@ -830,11 +830,16 @@ export class Game extends Sim {
     this.emit('burst', { n: this.waveN, of: this.waveOf });
   }
   // boss gục: hit-stop + chậm, đồ bung ra sàn, đi nhặt thoải mái; cổng ở vách trên mở ra, bước vào để sang biome kế
+  // hạ boss: xoá khe nứt / độc / dung nham / lửa boss để lại trong đấu trường (lúc dựng đấu trường sàn đã sạch nên mọi ô này là của boss)
+  clearBossFloor() {
+    const A = this.arena; if (!A || !this.surface) return; const R = A.rim || A.r;
+    for (const [k, c] of this.surface.cells) { if (!SURF_FX[c.type] || !SURF_FX[c.type].dps) continue; if (dist((c.i + 0.5) * 24, (c.j + 0.5) * 24, A.x, A.y) < R) this.surface.cells.delete(k); }
+  }
   bossVictory(dt) {
     const b = this.boss;
     if (!this.loot) {
       this.loot = { t: 0, x: b.x, y: b.y }; this.hazards = []; this.foes = []; this.enemies = this.enemies.filter(e => e.type === 'DUMMY'); this.sigils = []; this.pending = [];
-      this.stats.bossKills++; this.blizzard = null; this.p.bchill = 0; this.hitstop = 0.2; this.deathSlow = 1.5;
+      this.stats.bossKills++; this.blizzard = null; this.p.bchill = 0; this.clearBossFloor(); this.hitstop = 0.2; this.deathSlow = 1.5;
       for (const it of this.pickups) if (dist(it.x, it.y, b.x, b.y) < 60) this.arcLoot(it);   // vàng / máu / chỉ số boss rơi nảy ra quanh xác
       this.emit('bossDown', { x: b.x, y: b.y, name: b.def.name, gate: this.portal ? this.portal.theme : null });
       return;

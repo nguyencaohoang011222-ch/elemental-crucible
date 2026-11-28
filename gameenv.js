@@ -1,7 +1,8 @@
 // Nối môi trường vào trận đấu: mặt đất ảnh hưởng mọi sinh vật, chiêu tác động lên mặt đất,
 // năng lực riêng của quái từng vùng, nấm nổ, bẫy trần, mạch phun.
 import { ENEMIES, dist, angDiff } from './sim.js';
-import { Surface, SURF_FX, SURF_FX_E, ROSTER, ELITES, mapHazards, WARN, ELITE } from './env.js';
+import { Surface, SURF_FX, SURF_FX_E, ROSTER, ELITES, mapHazards, WARN, ELITE, ENVDOT, envPct } from './env.js';
+import { bleedPlayer } from './defense.js';
 import { foeAI, FOE_AIS, trackPV, splitFoe } from './foes.js';
 
 const PROJ = new Set(['arrow', 'pierce', 'orb', 'sbolt', 'sarrow', 'crescent', 'shard', 'cyclone']);
@@ -170,9 +171,9 @@ function assassin(g, e, d, dt) {
     if (e.st <= 0) {
       const a = p.aim + Math.PI; let x = p.x + Math.cos(a) * 85, y = p.y + Math.sin(a) * 85; if (g.world.blocked(x, y, d.r)) { x = p.x - Math.cos(a) * 85; y = p.y - Math.sin(a) * 85; }
       e.x = x; e.y = y; e.alpha = 1; e.state = 'windup'; e.st = 0.8; e.ta = Math.atan2(p.y - y, p.x - x);
-      if (d.elite || d.illusion) g.hazards.push({ kind: 'arc', x, y, a: e.ta, r: 100, arc: 2.2, t: 0.5, T: 0.5, hold: 0, dmg: d.dmg * g.dmgScale, color: '#b07aff', owner: null });
+      if (d.elite || d.illusion) g.hazards.push({ kind: 'arc', x, y, a: e.ta, r: 100, arc: 2.2, t: 0.5, T: 0.5, hold: 0, dmg: d.dmg * g.dmgScale, color: '#b07aff', owner: null, bleed: true });
       else { // nhát lưỡi liềm thứ nhất rồi nhát thứ hai chéo ngược, cách 0.18s
-        for (const [k, t] of [[-1, 0.45], [1, 0.63]]) g.hazards.push({ kind: 'arc', x, y, a: e.ta + k * 0.32, r: 125, arc: 2.1, t, T: t, hold: 0, dmg: d.dmg * 0.65 * g.dmgScale, color: '#ff2a4a', sty: 'blood', owner: null, slash: true, crescent: k });
+        for (const [k, t] of [[-1, 0.45], [1, 0.63]]) g.hazards.push({ kind: 'arc', x, y, a: e.ta + k * 0.32, r: 125, arc: 2.1, t, T: t, hold: 0, dmg: d.dmg * 0.65 * g.dmgScale, color: '#ff2a4a', sty: 'blood', owner: null, slash: true, crescent: k, bleed: true });
         g.emit('shadowSmoke', { x, y }); }
       g.emit('bossBlink', { x, y });
     }
@@ -246,11 +247,12 @@ export function envStep(g, dt) {
   // lạnh và đóng băng
   if (p.chillT > 0) { p.chillT -= dt; if (p.chillT <= 0) p.chill = 0; }
   if (p.frozen > 0) p.frozen -= dt; if (p.rooted > 0) p.rooted -= dt; if (p.slowT > 0) p.slowT -= dt;
-  if (p.burnT > 0) { p.burnT -= dt; p.burnTick = (p.burnTick || 0) - dt; if (p.burnTick <= 0) { p.burnTick = 0.5; dotPlayer(g, 5, 'burn'); } }
+  if (p.burnT > 0) { p.burnT -= dt; p.burnTick = (p.burnTick || 0) - dt; if (p.burnTick <= 0) { p.burnTick = 0.5; dotPlayer(g, envPct(g, 'burn') * p.max * 0.5, 'burn', true); } }
+  if (p.bleedT > 0) p.bleedT -= dt;
   // người chơi: vừa bước vào vùng gây hại thì mất máu ngay, sau đó theo nhịp
   const sp = g.surface.at(p.x, p.y), fx = SURF_FX[sp];
   const enter = fx && fx.dps && p.lastSurf !== sp; p.lastSurf = sp;
-  if (fx && fx.dps && (tick0 || enter) && !p.leap && !(p.z > 0)) dotPlayer(g, fx.dps * 0.35, sp);
+  if (fx && fx.dps && (tick0 || enter) && !p.leap && !(p.z > 0)) { const pc = ENVDOT[sp]; dotPlayer(g, pc ? envPct(g, sp) * p.max * 0.35 : fx.dps * 0.35, sp, !!pc); }
   if (sp === 'water') p.wet = 1;
   if (g.theme === 'dungeon' && p.dashT > 0) g.world.near(p.x, p.y, 80, o => { if (!o.dead && o.type === 'tree' && dist(o.x, o.y, p.x, p.y) < o.r + 22) sporeBurst(g, o); });
   });
@@ -280,7 +282,7 @@ export function envStep(g, dt) {
     g.hzPrev.set(h.id, ph);
     if (prev !== undefined && ph < prev) { // vừa hết chu kỳ: sập/phun
       g.emit(h.kind === 'vent' ? 'ventErupt' : 'trapCrash', { x: h.x, y: h.y, r: h.r });
-      each(p => { if (dist(p.x, p.y, h.x, h.y) < h.r + p.r * 0.5 && !(p.z > 0)) g.hurtPlayer(26 * g.dmgScale, Math.atan2(p.y - h.y, p.x - h.x), { boss: true }); });
+      each(p => { if (dist(p.x, p.y, h.x, h.y) < h.r + p.r * 0.5 && !(p.z > 0)) { const open = !(p.inv > 0) && !p.leap; g.hurtPlayer(26 * g.dmgScale, Math.atan2(p.y - h.y, p.x - h.x), { boss: true }); if (open && h.kind !== 'vent' && g.theme === 'palace') bleedPlayer(g, p); } });
       for (const e of g.enemies) if (!e.dead && !e.boss && dist(e.x, e.y, h.x, h.y) < h.r + e.r) g.hurtEnemy(e, 70, Math.atan2(e.y - h.y, e.x - h.x), 300, 'trap');
       if (h.kind === 'vent') applyEl(g, h.x, h.y, 44, 'BURN', { life: 2.5 }); else g.world.damageObstacles(h.x, h.y, h.r, 80);
     }
@@ -294,9 +296,9 @@ function bombBlast(g, o) {
   applyEl(g, o.x, o.y, 75, 'BURN', { life: 3 }); g.world.damageObstacles(o.x, o.y, R * 0.9, 60);
   g.emit('boom', { x: o.x, y: o.y, r: R, el: 'FIRE', big: true }); g.emit('bombBlast', { x: o.x, y: o.y, r: R }); g.hitstop = Math.max(g.hitstop, 0.06);
 }
-export function dotPlayer(g, dmg, kind) {
+export function dotPlayer(g, dmg, kind, pct) {   // pct: dmg đã tính theo % máu (đã gồm hệ số Brutal) nên không nhân diff.dmg
   const p = g.p; if (g.over || g.labGod) return;
-  let d = dmg * g.diff.dmg * (1 - p.mods.dr); if (g.infHp) { d = Math.min(d, Math.max(0, p.hp - 1)); p.hurtClock = 0; } p.hp -= d; p.hurtT = Math.max(p.hurtT || 0, 0.14); p.vy -= 40;
+  let d = dmg * (pct ? 1 : g.diff.dmg) * (1 - p.mods.dr) * (p.bleedT > 0 ? 1 + (p.bleedAmt || 0) : 1); if (g.infHp) { d = Math.min(d, Math.max(0, p.hp - 1)); p.hurtClock = 0; } p.hp -= d; p.hurtT = Math.max(p.hurtT || 0, 0.14); p.vy -= 40;
   g.emit('hurtDot', { x: p.x, y: p.y, dmg: Math.max(1, Math.round(d)), kind });
   if (p.hp <= 0) { p.hp = 0; if (g.downed) g.downed(p); else { g.over = true; g.emit('dead', {}); } }
 }

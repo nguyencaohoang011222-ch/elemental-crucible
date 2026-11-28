@@ -1,6 +1,7 @@
 // Boss lớn (stage 5/10/15/20): đòn có báo trước nhưng dồn dập, có đòn trễ nhịp kiểu Elden Ring,
 // đổi pha khi mất máu, và thanh THẾ ĐỨNG (poise): khống chế làm hao thế đứng, vỡ thì boss khuỵu.
 import { ENEMIES, dist, angDiff } from './sim.js';
+import { bleedPlayer } from './defense.js';
 const TAU = Math.PI * 2;
 
 export const BOSS_DEFS = [
@@ -602,7 +603,7 @@ export function updateHazards(g, dt) {
         if (h.kind === 'ring') { h.active = true; h.hitP0 = h.hitP1 = false; }
         else if (!h.visual) {
           smash(g, h);
-          g.forTargets(p => { if (hitsPlayer(h, p)) { g.hurtPlayer(h.dmg * (b && b.def ? b.def.dmg : 1), Math.atan2(p.y - h.y, p.x - h.x), { boss: true }); if (h.stunP) p.frozen = Math.max(p.frozen || 0, h.stunP); if (h.rootP) { p.rooted = Math.max(p.rooted || 0, h.rootP); g.emit('rooted', { x: p.x, y: p.y }); } if (h.push) { const pa = Math.atan2(p.y - h.y, p.x - h.x); p.vx += Math.cos(pa) * h.push; p.vy += Math.sin(pa) * h.push; } } });
+          g.forTargets(p => { if (hitsPlayer(h, p)) { g.hurtPlayer(h.dmg * (b && b.def ? b.def.dmg : 1), Math.atan2(p.y - h.y, p.x - h.x), { boss: true }); if (h.bleed) bleedPlayer(g, p); if (h.stunP) p.frozen = Math.max(p.frozen || 0, h.stunP); if (h.rootP) { p.rooted = Math.max(p.rooted || 0, h.rootP); g.emit('rooted', { x: p.x, y: p.y }); } if (h.push) { const pa = Math.atan2(p.y - h.y, p.x - h.x); p.vx += Math.cos(pa) * h.push; p.vy += Math.sin(pa) * h.push; } } });
           g.emit('bossHit', { x: h.x, y: h.y, kind: h.kind, r: h.r || 60, color: h.color, boss: b && b.type });
           if (h.shock) g.hazards.push({ kind: 'ring', x: h.x, y: h.y, rr: h.r * 0.4, speed: 300, max: Math.min(320, h.shock.max), thick: h.shock.thick, dmg: h.shock.dmg, owner: b, color: h.color, t: 0.35, T: 0.35, hold: 0, pre: true, shockPre: true });
           if (h.after) h.after();

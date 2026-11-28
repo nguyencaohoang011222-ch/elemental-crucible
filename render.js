@@ -200,6 +200,7 @@ export class Renderer {
         case 'dropMinion': for (let i = 0; i < 8; i++) { const k = i / 8; this.parts.push({ x: e.x1 + (e.x2 - e.x1) * k, y: e.y1 + (e.y2 - e.y1) * k - Math.sin(k * Math.PI) * 60, vx: 0, vy: 0, life: 0.4 + k * 0.2, max: 0.6, c: '#b8e070', s: 4 }); } break;
         case 'vortex': this.rings.push({ x: e.x, y: e.y, r: 300, R: 20, t: 0.6, T: 0.6, c: '#9a5aff', w: 6 }); this.addShake(6); break;
         case 'prison': this.rings.push({ x: e.x, y: e.y, r: 10, R: 175, t: 0.4, T: 0.4, c: '#bfe8ff', w: 6 }); this.burst(e.gx, e.gy, '#7aff8a', 16, 120, 4, 0.8); this.num(e.gx, e.gy - 20, 'EXIT', '#7aff8a', true); break;
+        case 'bleed': this.burst(e.x, e.y - 20, '#e0142e', 14, 160, 3, 0.45); this.castText = { s: 'BLEEDING!', c: '#ff5a6a', t: 0.9, T: 0.9 }; break;
         case 'rooted': this.burst(e.x, e.y, '#7ac040', 12, 140, 4, 0.4); break;
         case 'burrowDust': for (let i = 0; i < 3; i++) this.parts.push({ x: e.x + (Math.random() - 0.5) * 30, y: e.y + (Math.random() - 0.5) * 16, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 20, life: 0.5, max: 0.5, c: '#6a5436', s: 5 }); break;
         case 'lob': (this.lobs = this.lobs || []).push({ ...e, t: 0 }); break;
@@ -700,6 +701,9 @@ export class Renderer {
     if (p.shield > 0 && !(p.goldT > 0)) { ctx.strokeStyle = rgba('#e6d29a', 0.35 + 0.15 * Math.sin(t * 7)); ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y - 14 - z, 30, 33, 0, 0, 7); ctx.stroke(); }
     if (p.rooted > 0) { ctx.strokeStyle = '#5a8a2a'; ctx.lineWidth = 4; for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a) * 22, p.y + 10 + Math.sin(a) * 9); ctx.quadraticCurveTo(p.x + Math.cos(a) * 8, p.y - 6, p.x + Math.cos(a + 0.6) * 10, p.y - 22 + i % 3 * 6); ctx.stroke(); } this.wtext(p.x, p.y - 57, 'ROOTED — dash to break!', '#a8e070', 11); }
     if (p.frozen > 0) { ctx.fillStyle = 'rgba(170,225,255,.55)'; ctx.fillRect(sn(p.x) - 24, sn(p.y) - 48, 48, 60); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.strokeRect(sn(p.x) - 24, sn(p.y) - 48, 48, 60); ctx.fillStyle = '#ffffff'; ctx.fillRect(sn(p.x) - 18, sn(p.y) - 42, 6, 18); this.wtext(p.x, p.y - 57, 'FROZEN — dash to break!', '#bfe8ff', 11); }
+    // chảy máu: giọt máu pixel trên đầu + giọt nhỏ rơi theo nhịp (nhận thêm sát thương)
+    if (p.bleedT > 0) { const bx = sn(p.x) + 16, by = sn(p.y) - 62 - z, bl = p.bleedT < 1 ? (Math.floor(t * 8) % 2 ? 0.4 : 1) : 1; ctx.globalAlpha = bl; ctx.fillStyle = '#5a0010'; ctx.fillRect(bx - 1, by - 2, 4, 2); ctx.fillRect(bx - 3, by, 8, 6); ctx.fillRect(bx - 2, by + 6, 6, 2); ctx.fillStyle = '#e0142e'; ctx.fillRect(bx, by - 1, 2, 2); ctx.fillRect(bx - 2, by + 1, 6, 5); ctx.fillStyle = '#ff8a96'; ctx.fillRect(bx - 1, by + 2, 2, 2);
+      const dr = (t * 1.6) % 1; ctx.fillStyle = '#c8102a'; ctx.globalAlpha = bl * (1 - dr); ctx.fillRect(sn(p.x) - 6 + (Math.floor(t * 1.6) % 3) * 6, sn(p.y) - 20 + dr * 26, 3, 3); ctx.globalAlpha = 1; }
     if (p.chill > 0) for (let i = 0; i < 3; i++) { ctx.fillStyle = i < p.chill ? '#9fe6ff' : 'rgba(255,255,255,.25)'; ctx.fillRect(sn(p.x) - 12 + i * 9, sn(p.y) - 57, 6, 6); }
     // vũ khí: có lấy đà (khi tụ lực) và theo đà (vung quá rồi dừng)
     ctx.save(); ctx.translate(p.x, p.y + HAND_Y - z); ctx.rotate(p.aim);

@@ -69,4 +69,22 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
   ok(['clawcombo', 'emberrain', 'flamewall'].every(m => D.phases.some(ph => ph.moves.includes(m))), 'Ignivar has its new moves');
   ok(D.idleMul < 1 && S.idleMul < 1 && D.staggerMul < 1 && S.staggerMul < 1, 'bosses 4 and 5 rest less and stay staggered shorter'); }
 
+// ---------- môi trường: độc / dung nham / cháy theo % máu, chảy máu, dọn sàn boss ----------
+{ const { dotPlayer, envStep } = await import('../gameenv.js'); const { ENVDOT, envPct } = await import('../env.js'); const { bleedPlayer, dmgTakenMul } = await import('../defense.js');
+  const stand = (diff, cls, type, maxHp) => { const g = new Game(3, cls, { element: 'FIRE', difficulty: diff }); g.enemies = []; g.spawnQ = []; g.p.inv = 0; if (maxHp) g.p.max = g.p.hp = maxHp;
+    const i = Math.floor(g.p.x / 24), j = Math.floor(g.p.y / 24); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) g.surface.cells.set((i + a) + ',' + (j + b), { i: i + a, j: j + b, type, t: 99 });
+    const h0 = g.p.hp; for (let k = 0; k < 60; k++) envStep(g, 1 / 60); return (h0 - g.p.hp) / g.p.max; };
+
+  const p1 = stand('NORMAL', 'MAGE', 'poison'), p2 = stand('NORMAL', 'MAGE', 'poison', 400), pb = stand('HARD', 'MAGE', 'poison', 400);
+  ok(Math.abs(p1 - p2) < 0.02 && p1 > 0.04, 'poison takes the same share of max HP whatever the HP pool (' + (p1 * 100).toFixed(1) + '% vs ' + (p2 * 100).toFixed(1) + '% per second)');
+  ok(pb > p2 * 1.4, 'Brutal poison hurts more (' + (pb * 100).toFixed(1) + '%/s)');
+  const lv = stand('NORMAL', 'KNIGHT', 'lava', 500); ok(lv > 0.15, 'lava burns a big share of max HP (' + (lv * 100).toFixed(1) + '%/s)');
+  const g = new Game(3, 'MAGE', { element: 'FIRE' }); const base = dmgTakenMul(g, 10); bleedPlayer(g); ok(g.p.bleedT > 0 && Math.abs(dmgTakenMul(g, 10) / base - 1 - ENVDOT.bleed) < 1e-9, 'bleed makes every hit hurt more');
+  const h0 = g.p.hp; dotPlayer(g, 10, 'poison', true); ok(Math.abs((h0 - g.p.hp) - 10 * (1 + ENVDOT.bleed)) < 1e-6, 'bleed also boosts damage over time');
+  const gb = new Game(3, 'MAGE', { element: 'FIRE', difficulty: 'HARD' }); bleedPlayer(gb); ok(gb.p.bleedAmt === ENVDOT.bleedBrutal, 'Brutal bleed is stronger'); }
+{ const g = new Game(8, 'MAGE', { element: 'FIRE' }); g.stage = 4; g.enemies = []; g.spawnQ = []; g.startStage(5); const A = g.arena, b = g.boss;
+  for (const [x, y, type] of [[A.x + 40, A.y, 'fault'], [A.x - 60, A.y + 30, 'poison'], [A.x, A.y - 80, 'lava'], [A.x + 20, A.y + 90, 'water']]) g.surface.cells.set(Math.floor(x / 24) + ',' + Math.floor(y / 24), { i: Math.floor(x / 24), j: Math.floor(y / 24), type, t: 99 });
+  b.hp = 0; b.dead = true; g.bossVictory(1 / 60); const left = [...g.surface.cells.values()].map(c => c.type);
+  ok(!left.some(t => t === 'fault' || t === 'poison' || t === 'lava'), 'beating the boss clears its cracks, poison and lava'); ok(left.includes('water'), 'harmless ground stays'); }
+
 if (fail) { console.log(fail + ' failed'); process.exit(1); } else console.log('all passed');

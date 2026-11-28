@@ -1,6 +1,7 @@
 // Hệ phòng thủ dùng chung: slow motion, đồng hồ cát (hoá vàng → dịch chuyển chỗ an toàn), tàng hình / mồi nhử,
 // chí mạng sau khi hiện hình, xoá đạn, khiên/giảm sát thương ngắn hạn. Mọi bộ đếm nằm trên g.p.
 import { dist } from './sim.js';
+import { ENVDOT } from './env.js';
 
 const TAU = Math.PI * 2;
 export const CRIT_STEALTH = 2.5;
@@ -139,12 +140,19 @@ export function tickDefense(g, dt) {
   g.hidePt = hidePoint(g);
 }
 // hệ số giảm sát thương nhận (nhân vào trong hurtPlayer). Trả về 0 khi hoàn toàn miễn.
+// chảy máu (dinh thự): đèn chùm, sát thủ, Blade Dancer gây ra; làm mới thời gian, không cộng dồn
+export function bleedPlayer(g, p = g.p) {
+  if (g.labGod) return; const fresh = !(p.bleedT > 0);
+  p.bleedT = ENVDOT.bleedT; p.bleedAmt = g.brutal ? ENVDOT.bleedBrutal : ENVDOT.bleed;
+  if (fresh) g.emit('bleed', { x: p.x, y: p.y });
+}
 export function dmgTakenMul(g, dmg) {
   const p = g.p; if (p.goldT > 0) return 0;
   let m = 1;
   if (p.drT > 0) m *= 1 - (p.drAmt || 0);
   if (p.braceT > 0) { m *= 0.5; p.braceT = 0; g.emit('brace', { x: p.x, y: p.y }); }
   if (g.zoneDr) m *= 1 - g.zoneDr;
+  if (p.bleedT > 0) m *= 1 + (p.bleedAmt || 0);   // chảy máu: nhận thêm sát thương từ mọi nguồn
   return m;
 }
 // chí mạng khi gây sát thương; trả về hệ số nhân

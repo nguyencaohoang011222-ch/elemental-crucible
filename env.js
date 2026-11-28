@@ -53,6 +53,10 @@ export function tileType(tx, ty, seed) {
 export const SC = 24; // cạnh ô mặt đất (nửa ô nền)
 const MAX_CELLS = 520;
 const LIFE = { fire: 3.2, water: 10, ice: 14, obsidian: 22, poison: 6, scorched: 25, thorn: 7, lava: 9, fault: 9, mud: 8, rubble: 9, sand: 6, magma: 5 };
+// sát thương môi trường lên người chơi theo % máu tối đa mỗi giây (thay số cố định): máu càng cao vẫn đau như nhau.
+// Brutal nhân thêm (độc nặng hơn). Chảy máu (dinh thự): nhận thêm % sát thương từ mọi nguồn trong bleedT giây.
+export const ENVDOT = { poison: 0.06, fire: 0.07, lava: 0.2, fault: 0.2, burn: 0.08, brutal: 1.45, brutalPoison: 1.6, bleed: 0.2, bleedBrutal: 0.3, bleedT: 4 };
+export const envPct = (g, kind) => (ENVDOT[kind] || 0) * (g.brutal ? (kind === 'poison' ? ENVDOT.brutalPoison : ENVDOT.brutal) : 1);
 export const SURF_FX = { // ảnh hưởng tới ai đứng trên: tốc độ, độ bám, sát thương/giây
   water: { spd: 0.65, grip: 1 }, ice: { spd: 1.05, grip: 0.16 }, fire: { spd: 1, grip: 1, dps: 9, burn: true }, lava: { spd: 0.7, grip: 1, dps: 26, burn: true }, fault: { spd: 0.7, grip: 1, dps: 26 },
   poison: { spd: 0.9, grip: 1, dps: 8 }, thorn: { spd: 0.55, grip: 1, dps: 2 }, obsidian: { spd: 1, grip: 1 }, scorched: { spd: 1, grip: 1 },
