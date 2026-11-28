@@ -1,9 +1,19 @@
 // Nâng cấp sau mỗi wave (chọn 1 trong 3) + nâng cấp lớn ở đầu stage 3, 7, 12, 18.
 import { EL, EL_INFO } from './kits.js';
 
+// Sức mạnh cộng trong nhóm (không nhân chồng): mọi nguồn "+x% sát thương chiêu" cộng vào dmgAdd, mastery nguyên tố cộng vào elAdd[el],
+// mọi nguồn "giảm giá" cộng vào cut / elCut / ultCut rồi mới trừ, có sàn floor. Relic và rèn vẫn nhân (m.dmg, m.cd) vì mỗi thứ chỉ một lần và có giá.
+export const POWER = { arcane: 0.1, mastery: 0.1, ascend: 0.15, ascendMax: 2, ascendCut: 0.05, shop: 0.04, drop: 0.02, focus: 0.06, elCut: 0.08, ultCut: 0.15, shopCut: 0.05, floor: 0.6 };
+export const dmgMul = m => m.dmg * (1 + (m.dmgAdd || 0));
+export const elMul = (m, el) => (m.elDmg[el] || 1) * (1 + ((m.elAdd || {})[el] || 0));
+export function costMul(m, els = [], ult = false) {
+  let cut = m.cut || 0, k = m.cd; for (const e of els) { cut += (m.elCut || {})[e] || 0; k *= m.elCd[e] || 1; }
+  if (ult) { cut += m.ultCut || 0; k *= m.ultCd || 1; }
+  return k * Math.max(POWER.floor, 1 - cut);
+}
 export function defaultMods() {
   return { speed: 1, hpMax: 0, basic: 1, dashCd: 1, atkSpeed: 1, regen: 0, dr: 0, lifesteal: 0,
-    cd: 1, dmg: 1, elDmg: {}, elCd: {}, radius: 1, earthRadius: 1, burn: 1, freeze: 1, stun: 1, push: 1,
+    cd: 1, dmg: 1, elDmg: {}, elCd: {}, dmgAdd: 0, elAdd: {}, cut: 0, elCut: {}, ultCut: 0, radius: 1, earthRadius: 1, burn: 1, freeze: 1, stun: 1, push: 1,
     projExtra: 0, pierce: 0, zoneLife: 1, aftershock: 0, ultCd: 1, comboFlow: 0, energyMax: 0, energyRegen: 0, energyGain: 1,
     chargeSpd: 1, atkSize: 1, atkExtra: 0, ricochet: 0, chainExtra: 0, swordWave: 0, cleaveEcho: 0, volleyCharge: 0, orbBurst: 0 };
 }
@@ -15,19 +25,19 @@ export const MINOR = [
   { id: 'edge',    name: 'Honed Weapon',     color: '#e6c36a', max: 5, text: '+20% basic attack damage.', apply: m => { m.basic *= 1.2; } },
   { id: 'step',    name: 'Quick Step',       color: '#cfe8ff', max: 4, text: 'Dash cooldown -15%.', apply: m => { m.dashCd *= 0.85; } },
   { id: 'regen',   name: 'Regeneration',     color: '#8de28a', max: 4, text: 'Regenerate 1.5 HP per second.', apply: m => { m.regen += 1.5; } },
-  { id: 'focus',   name: 'Elemental Focus',  color: '#f0a8ff', max: 5, text: 'All skills cost 8% less energy.', apply: m => { m.cd *= 0.92; } },
-  { id: 'power',   name: 'Arcane Power',     color: '#f0a8ff', max: 5, text: 'All skill damage +12%.', apply: m => { m.dmg *= 1.12; } },
-  { id: 'fire',    name: 'Fire Mastery',     el: 'FIRE',  max: 5, text: 'Fire skills +20% damage. Burns last 30% longer.', apply: m => { m.elDmg.FIRE = (m.elDmg.FIRE || 1) * 1.2; m.burn *= 1.3; } },
-  { id: 'water',   name: 'Water Mastery',    el: 'WATER', max: 5, text: 'Water skills cost 12% less energy. Freeze, slow and root +25%.', apply: m => { m.elCd.WATER = (m.elCd.WATER || 1) * 0.88; m.freeze *= 1.25; } },
+  { id: 'focus',   name: 'Elemental Focus',  color: '#f0a8ff', max: 5, text: 'All skills cost 6% less energy.', apply: m => { m.cut = (m.cut || 0) + POWER.focus; } },
+  { id: 'power',   name: 'Arcane Power',     color: '#f0a8ff', max: 5, text: 'All skill damage +10%.', apply: m => { m.dmgAdd = (m.dmgAdd || 0) + POWER.arcane; } },
+  { id: 'fire',    name: 'Fire Mastery',     el: 'FIRE',  max: 5, text: 'Fire skills +10% damage. Burns last 30% longer.', apply: m => { addEl(m, 'elAdd', 'FIRE', POWER.mastery); m.burn *= 1.3; } },
+  { id: 'water',   name: 'Water Mastery',    el: 'WATER', max: 5, text: 'Water skills cost 8% less energy. Freeze, slow and root +25%.', apply: m => { addEl(m, 'elCut', 'WATER', POWER.elCut); m.freeze *= 1.25; } },
   { id: 'earth',   name: 'Earth Mastery',    el: 'EARTH', max: 5, text: 'Earth skills +15% area. Stuns +25%.', apply: m => { m.earthRadius *= 1.15; m.stun *= 1.25; } },
-  { id: 'wind',    name: 'Wind Mastery',     el: 'WIND',  max: 5, text: 'Wind skills cost 12% less energy. Knockback +25%.', apply: m => { m.elCd.WIND = (m.elCd.WIND || 1) * 0.88; m.push *= 1.25; } },
+  { id: 'wind',    name: 'Wind Mastery',     el: 'WIND',  max: 5, text: 'Wind skills cost 8% less energy. Knockback +25%.', apply: m => { addEl(m, 'elCut', 'WIND', POWER.elCut); m.push *= 1.25; } },
   { id: 'split',   name: 'Split Shot',       tag: 'projectile', max: 3, color: '#ffd36b', text: 'Projectile skills fire extra projectiles (35% damage each). Those skills cost 10% more energy.', apply: m => { m.projExtra++; } },
   { id: 'pierce',  name: 'Piercing',         tag: 'projectile', max: 3, color: '#ffd36b', text: 'Skill projectiles pierce +1 enemy.', apply: m => { m.pierce++; } },
   { id: 'wide',    name: 'Wide Reach',       tag: 'area|melee', max: 4, color: '#ff9a4a', text: 'Area and melee skills +15% radius.', apply: m => { m.radius *= 1.15; } },
   { id: 'linger',  name: 'Lingering Magic',  tag: 'zone|trap', max: 4, color: '#9ac060', text: 'Zones and traps last 35% longer.', apply: m => { m.zoneLife *= 1.35; } },
   { id: 'echo',    name: 'Aftershock',       tag: 'area|melee|beam', max: 3, color: '#ff9a4a', text: 'Area, melee and beam hits echo 0.4s later for +35% damage.', apply: m => { m.aftershock += 0.35; } },
   { id: 'flow',    name: 'Combo Flow',       needPairs: true, max: 3, color: '#a6ebcb', text: 'Casting a merged skill refunds 6 energy.', apply: m => { m.comboFlow += 6; } },
-  { id: 'ult',     name: 'Ultimate Charge',  needForge: true, max: 3, color: '#f0a8ff', text: 'Three-element skills cost 15% less energy.', apply: m => { m.ultCd *= 0.85; } },
+  { id: 'ult',     name: 'Ultimate Charge',  needForge: true, max: 3, color: '#f0a8ff', text: 'Three-element skills cost 15% less energy.', apply: m => { m.ultCut = (m.ultCut || 0) + POWER.ultCut; } },
   { id: 'reserve', name: 'Deep Reserves', color: '#7fb0ff', max: 4, text: '+20 max energy.', apply: (m, g) => { m.energyMax += 20; } },
   { id: 'surge', name: 'Mana Surge', color: '#7fb0ff', max: 4, text: 'Kills give +2 energy and all energy gains are 25% larger.', apply: m => { m.energyKill = (m.energyKill || 0) + 2; m.energyGain *= 1.25; } },
   // ---------- nâng cấp đánh thường ----------
@@ -49,6 +59,7 @@ export const MINOR = [
   { id: 'quick',   name: 'Quickdraw',        cls: 'RANGER', max: 3, color: '#7fd18b', text: 'Basic attacks are 15% faster.', apply: m => { m.atkSpeed *= 1.15; } },
   { id: 'leech',   name: 'Soul Leech',       cls: 'MAGE',   max: 3, color: '#9b8cff', text: 'Heal 2% of skill damage you deal.', apply: m => { m.lifesteal += 0.02; } }
 ];
+function addEl(m, key, el, v) { m[key] = m[key] || {}; m[key][el] = (m[key][el] || 0) + v; }
 export const MINOR_BY_ID = Object.fromEntries(MINOR.map(u => [u.id, u]));
 
 function shuffle(a, rand) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -84,6 +95,8 @@ export function rollMajor(g) {
     for (const el of [...missing, ...rest].slice(0, 2)) cards.push({ type: 'awaken', el, name: (p.owned.has(el) ? '' : 'Awaken ') + EL_INFO[el].name + ' Core', color: EL_INFO[el].color,
       text: p.owned.has(el) ? `Another ${EL_INFO[el].name} core: merge material or a second copy of its skill.` : `A new element. Cast it alone, or open your bag (Tab) to merge it with your other cores.` });
   }
-  cards.push({ type: 'ascend', name: 'Elemental Ascension', color: '#ffd36b', text: 'All skills +20% damage and cost 10% less energy.' });
+  const asc = (g.upgradeLog || []).filter(s => s === 'Ascension').length;   // tối đa POWER.ascendMax lần mỗi ván; hết lượt thì đổi sang máu + năng lượng
+  if (asc < POWER.ascendMax) cards.push({ type: 'ascend', name: 'Elemental Ascension', color: '#ffd36b', text: 'All skills +15% damage and cost 5% less energy. (' + (POWER.ascendMax - asc) + ' left this run)' });
+  else cards.push({ type: 'vigor', name: 'Elemental Vigor', color: '#ff9a7a', text: '+25 max HP and +20 max energy.' });
   return cards;
 }

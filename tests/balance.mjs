@@ -87,4 +87,14 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
   b.hp = 0; b.dead = true; g.bossVictory(1 / 60); const left = [...g.surface.cells.values()].map(c => c.type);
   ok(!left.some(t => t === 'fault' || t === 'poison' || t === 'lava'), 'beating the boss clears its cracks, poison and lava'); ok(left.includes('water'), 'harmless ground stays'); }
 
+// ---------- sức mạnh cộng trong nhóm, sàn giá mana, trần Ascension ----------
+{ const { MINOR_BY_ID, POWER, rollMajor } = await import('../upgrades.js'); const g = new Game(7, 'MAGE', { element: 'FIRE' }); g.enemies = []; g.spawnQ = [];
+  const core = { type: 'el', el: 'FIRE' }, d0 = g.coreSkill(core).dmg, c0 = g.coreSkill(core).cost;
+  for (let i = 0; i < 5; i++) MINOR_BY_ID.power.apply(g.p.mods, g); g.skillCache.clear();
+  ok(Math.abs(g.coreSkill(core).dmg / d0 - (1 + 5 * POWER.arcane)) < 0.02, 'five Arcane Power add up instead of multiplying (x' + (g.coreSkill(core).dmg / d0).toFixed(2) + ')');
+  for (let i = 0; i < 5; i++) MINOR_BY_ID.focus.apply(g.p.mods, g); g.p.mods.cut += 0.5; g.skillCache.clear();
+  ok(g.coreSkill(core).cost >= Math.floor(c0 * POWER.floor), 'skill cost never drops below the floor (' + g.coreSkill(core).cost + ' of ' + c0 + ')');
+  for (let i = 0; i < 4; i++) { const c = rollMajor(g).find(c => c.type === 'ascend' || c.type === 'vigor'); g.pickMajor(c); g.state = 'fight'; }
+  ok(g.upgradeLog.filter(x => x === 'Ascension').length === POWER.ascendMax && g.upgradeLog.includes('Vigor'), 'Ascension is capped per run, then Vigor is offered'); }
+
 if (fail) { console.log(fail + ' failed'); process.exit(1); } else console.log('all passed');

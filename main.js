@@ -25,7 +25,7 @@ import * as ON from './online.js';
 import * as TM from './mobile.js';
 import { startTrailer, stopTrailer, trailerFrame, toggleCaptions, trailerTime, renderTrailerAudio, renderTrailerMusic, trailerClipList } from './trailer.js';
 import { forgeInfo } from './forgeups.js';
-import { MINOR_BY_ID } from './upgrades.js';
+import { MINOR_BY_ID, dmgMul, costMul } from './upgrades.js';
 import { STAT_DROPS } from './game.js';
 import { coreDef } from './kits.js';
 import { smithSprite } from './gfx/forge.js';
@@ -753,7 +753,7 @@ function openReward() {
       const b = document.createElement('button'); b.className = 'card'; b.style.setProperty('--c', c.color);
       let extra = '';
       if (c.type === 'awaken') { const s = skillDef(game.p.cls, c.el, c.el); extra = `<small style="margin-top:6px">Casts: <span style="color:${GROUP_COLOR[s.group]}">${s.name}</span></small>`; }
-      b.innerHTML = `<img class="cico" src="${c.type === 'awaken' ? iconElement(c.el) : iconUpgrade(c.type, c.color)}"><b>${c.name}</b><small>${c.text}</small>${extra}<span class="key">${i + 1}</span>`;
+      b.innerHTML = `<img class="cico" src="${c.type === 'awaken' ? iconElement(c.el) : iconUpgrade(c.type === 'vigor' ? 'vital' : c.type, c.color)}"><b>${c.name}</b><small>${c.text}</small>${extra}<span class="key">${i + 1}</span>`;
       b.onclick = () => pickReward(i); C.appendChild(b);
     });
     $('mjreroll').innerHTML = rerollLabel(); openModal('major');
@@ -823,7 +823,7 @@ function renderBuild() {
   B.insertAdjacentHTML('beforeend', '<div class="bres"><span>' + PXI('heart', 16) + Math.round(p.hp) + '/' + p.max + '</span><span>' + PXI('coin', 16) + p.gold + '</span><span>' + PXI('gem', 16) + (g.labShards ? '∞' : p.shards || 0) + '</span><span>' + PXI('potion', 16) + p.potions.hp + ' · ' + p.potions.en + '</span></div>');
   // chỉ số thưởng: chỉ hiện khi khác 0
   const bd = [], add = (v, name, inv) => { const n = Math.round((v - 1) * 100); if (n) bd.push('<i class="' + ((n > 0) !== !!inv ? '' : 'dn') + '">' + (n > 0 ? '+' : '') + n + '% ' + name + '</i>'); };
-  add(m.dmg || 1, 'Skill Dmg'); add(p.basicMul / (C0.basicDmg || 1) || 1, 'Attack Dmg'); add(m.cd || 1, 'Skill Cost', true); add(p.atkSpeed || 1, 'Atk Speed'); add(p.speedMul || 1, 'Move'); add((1 - (m.dr || 0)) * (m.takenMul || 1), 'Dmg Taken', true); add(p.dashCdMul || 1, 'Dash CD', true);
+  add(dmgMul(m), 'Skill Dmg'); add(p.basicMul / (C0.basicDmg || 1) || 1, 'Attack Dmg'); add(costMul(m), 'Skill Cost', true); add(p.atkSpeed || 1, 'Atk Speed'); add(p.speedMul || 1, 'Move'); add((1 - (m.dr || 0)) * (m.takenMul || 1), 'Dmg Taken', true); add(p.dashCdMul || 1, 'Dash CD', true);
   const de = p.energyMax - (C0.energy || 100); if (de) bd.push('<i class="' + (de > 0 ? '' : 'dn') + '">' + (de > 0 ? '+' : '') + de + ' Energy</i>');
   if (bd.length) B.insertAdjacentHTML('beforeend', '<div class="bbadges">' + bd.join('') + '</div>');
   const sec = (ic, t, count) => { const d = document.createElement('div'); d.className = 'bsec2'; d.innerHTML = '<h5>' + PXI(ic, 16) + t + (count !== undefined ? '<em>' + count + '</em>' : '') + '</h5>'; B.appendChild(d); return d; };

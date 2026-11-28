@@ -3,7 +3,7 @@
 import { mirrorDodge, mirrorBreak, confusedStep, axiomStop } from './axiom.js';
 import { Sim, ENEMIES, CLASSES, dist, angDiff } from './sim.js';
 import { EL, skillDef, coreDef, coreKey, coreEls, mergeResult, skillPower } from './kits.js';
-import { defaultMods, rollMinor, rollMajor, MINOR_BY_ID } from './upgrades.js';
+import { defaultMods, rollMinor, rollMajor, MINOR_BY_ID, POWER, dmgMul, elMul, costMul } from './upgrades.js';
 import { BOSS_DEFS, makeBoss, bossUpdate, updateHazards, poiseDamage } from './boss.js';
 import { themeForStage, SURF_FX } from './env.js';
 import { buildArena, teardownArena, ARENA_R } from './arena.js';
@@ -33,7 +33,7 @@ export const DROPS = {
   tree: { e: 0.03, h: 0.01, s: 0 }, crystal: { e: 1, h: 0.2, s: 0.1, shard: 0.25 }, elite: { e: 1, h: 0.8, s: 0.35, shard: 0.55 }, rock: { e: 0.03, h: 0.01, s: 0.01 }, pillar: { e: 0.05, h: 0.02, s: 0.02 }
 };
 export const STAT_DROPS = [
-  { id: 'dmg', name: '+3% skill damage', apply: m => { m.dmg *= 1.03; } },
+  { id: 'dmg', name: '+2% skill damage', apply: m => { m.dmgAdd = (m.dmgAdd || 0) + POWER.drop; } },
   { id: 'hp', name: '+6 max HP', apply: (m, g) => { m.hpMax += 6; g.p.hp += 6; } },
   { id: 'spd', name: '+2% speed', apply: m => { m.speed *= 1.02; } },
   { id: 'en', name: '+5 max energy', apply: m => { m.energyMax += 5; } },
@@ -132,11 +132,11 @@ export class Game extends Sim {
   }
   applyMods(def) {
     const m = this.p.mods, els = def.els;
-    let dmg = m.dmg * (CLASSES[this.p.cls].skillDmg || 1), cd = m.cd, rad = 1;
-    for (const e of els) { dmg *= m.elDmg[e] || 1; cd *= m.elCd[e] || 1; }
+    let dmg = dmgMul(m) * (CLASSES[this.p.cls].skillDmg || 1), rad = 1;
+    for (const e of els) dmg *= elMul(m, e);
+    const cd = costMul(m, els, def.group === 'ULTIMATE');   // giảm giá cộng dồn, sàn POWER.floor
     if (els.includes('EARTH')) rad *= m.earthRadius;
     if (def.tags.some(t => t === 'area' || t === 'melee')) rad *= m.radius;
-    if (def.group === 'ULTIMATE') cd *= m.ultCd;
     const out = scaleDef(def, { dmg, rad, burn: m.burn, freeze: m.freeze, stun: m.stun, life: m.zoneLife, push: m.push });
     // chiêu 3 nguyên tố: giá theo sức mạnh thật (thang log): yếu ~35, mạnh nhất ~90
     const tier = def.ultCost || def.tier === 3 ? 2 : els.length === 1 ? 0 : 1;
@@ -620,8 +620,8 @@ export class Game extends Sim {
         const ang = Math.atan2(e.y - z.y, e.x - z.x);
         if (z.kind === 'swamp') { this.cc(e, 'slow', 0.4, 0.55); if (!z.hit.has(e)) { z.hit.add(e); this.cc(e, 'root', 1.2); e.wet = Math.max(e.wet, 2); } }
         else if (z.kind === 'steam') { this.cc(e, 'blind', 0.3); this.cc(e, 'slow', 0.4, 0.3); if (tick) this.applyHit(e, { dmg: 4 }, ang); }
-        else if (z.kind === 'lava' && tick) this.applyHit(e, { dmg: 9 * p.mods.dmg, burn: 2 }, ang);
-        else if (z.kind === 'fire' && tick) this.applyHit(e, { dmg: 6 * p.mods.dmg, burn: 2 }, ang);
+        else if (z.kind === 'lava' && tick) this.applyHit(e, { dmg: 9 * dmgMul(p.mods), burn: 2 }, ang);
+        else if (z.kind === 'fire' && tick) this.applyHit(e, { dmg: 6 * dmgMul(p.mods), burn: 2 }, ang);
         else if ((z.kind === 'spin' || z.kind === 'storm') && tick) this.applyHit(e, { dmg: z.eff.dmg, burn: z.eff.burn, wet: z.eff.wet, slow: z.eff.slow, blind: z.eff.blind, push: z.eff.push, stun: z.eff.stun }, ang, z.sk);
         else if (z.kind === 'well' && d > 10) { const m = e.boss ? 40 : ENEMIES[e.type].mass; e.kx -= Math.cos(ang) * z.sk.pull * dt * 8 / m; e.ky -= Math.sin(ang) * z.sk.pull * dt * 8 / m; }
       }
@@ -729,7 +729,7 @@ export class Game extends Sim {
       e.burn = Math.max(0, e.burn - dt); e.wet = Math.max(0, e.wet - dt); e.slow = Math.max(0, e.slow - dt); if (e.slow <= 0) e.slowAmt = 0;
       if (e.frozeHit > 0) e.frozeHit -= dt;
       e.root = Math.max(0, e.root - dt); e.freeze = Math.max(0, e.freeze - dt); e.stun = Math.max(0, e.stun - dt); e.blind = Math.max(0, e.blind - dt); e.rootImm = Math.max(0, e.rootImm - dt);
-      if (e.burn > 0) { e.burnTick -= dt; if (e.burnTick <= 0) { e.burnTick = 0.5; this.hurtEnemy(e, (e.boss ? BURN.boss : BURN.mob) * this.p.mods.dmg * (this.p.mods.elDmg.FIRE || 1), 0, 0, 'burn'); } }
+      if (e.burn > 0) { e.burnTick -= dt; if (e.burnTick <= 0) { e.burnTick = 0.5; this.hurtEnemy(e, (e.boss ? BURN.boss : BURN.mob) * dmgMul(this.p.mods) * elMul(this.p.mods, 'FIRE'), 0, 0, 'burn'); } }
       if (!e.boss) for (const w of this.walls) { const s = segDist(e.x, e.y, w), r = e.r + 8; if (s.d < r) { e.x += s.nx * (r - s.d); e.y += s.ny * (r - s.d); } }
     }
     const dummies = [], bosses = [], minions = [];
@@ -1016,7 +1016,8 @@ export class Game extends Sim {
   pickMajor(card) {
     const p = this.p;
     if (card.type === 'awaken') { this.addCore({ type: 'el', el: card.el }); this.upgradeLog.push('Core ' + card.el); }
-    else if (card.type === 'ascend') { p.mods.dmg *= 1.2; p.mods.cd *= 0.9; this.upgradeLog.push('Ascension'); }
+    else if (card.type === 'ascend') { p.mods.dmgAdd = (p.mods.dmgAdd || 0) + POWER.ascend; p.mods.cut = (p.mods.cut || 0) + POWER.ascendCut; this.upgradeLog.push('Ascension'); }
+    else if (card.type === 'vigor') { p.mods.hpMax += 25; p.hp += 25; p.mods.energyMax += 20; this.upgradeLog.push('Vigor'); }
     this.refreshStats(false);
     this.finishReward();
   }

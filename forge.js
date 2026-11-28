@@ -5,6 +5,7 @@ import { coreDef } from './kits.js';
 import { hasForgeUp } from './forgeups.js';
 import { rollRelics } from './relics.js';
 import { healMul } from './relics.js';
+import { POWER } from './upgrades.js';
 
 // ---------- nguồn vàng ----------
 // [xác suất rơi, ít nhất, nhiều nhất] — quái thường không phải con nào cũng rơi vàng; boss rơi mưa vàng
@@ -56,9 +57,9 @@ export function sellShard(g) {
 // ---------- chỉ số ----------
 export const STAT_SHOP = [
   { id: 'hp',  name: '+10% max HP',      base: 90, apply: (m, g) => { const v = Math.round(CLASSES[g.p.cls].hp * 0.1); m.hpMax += v; g.p.hp += v; } },
-  { id: 'dmg', name: '+8% damage',       base: 120, apply: m => { m.dmg *= 1.08; m.basic *= 1.08; } },
+  { id: 'dmg', name: '+4% damage',       base: 120, apply: m => { m.dmgAdd = (m.dmgAdd || 0) + POWER.shop; m.basic *= 1.04; } },
   { id: 'en',  name: '+10 max energy',   base: 80, apply: m => { m.energyMax += 10; } },
-  { id: 'cd',  name: '-8% skill cost',   base: 130, apply: m => { m.cd *= 0.92; } },
+  { id: 'cd',  name: '-5% skill cost',   base: 130, apply: m => { m.cut = (m.cut || 0) + POWER.shopCut; } },
   { id: 'spd', name: '+6% move speed',   base: 80, apply: m => { m.speed *= 1.06; } },
   { id: 'dr',  name: '-6% damage taken', base: 130, apply: m => { m.dr = 1 - (1 - m.dr) * 0.94; } }
 ];
