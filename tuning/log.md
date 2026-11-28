@@ -14,3 +14,4 @@ One line per `/tune` round (kept or reverted). Score = `node tools/tune/check.mj
 | 2026-11-28 | MAGE Meteor Shower `cd` (kits.js) | 8 → 7.2 | Meteor Shower 4.82 → 5.28 (worse) | 40.067 → 40.358 | reverted |
 | 2026-11-28 | `ELITE.hp` (env.js) | 1.6 → 1.45 | elite time to kill 13.17 → 10.73 s (target 6–12) | 40.851 → 39.798 | kept |
 | 2026-11-29 | `BOSSHP[10]` (game.js) | 1.2 → 1.02 | KNIGHT boss S10 257 → 185 s, RANGER 137 → 104, MAGE 100 → 80 | 48.388 → 45.87 | kept |
+| 2026-11-29 | `BOSSHP[5]` (game.js) | 1.3 → 1.15 | Normal progress 5.8 → 6.1, but max-build boss S5 41.8 → 32.5 s (target 35–60) | 45.87 → 45.132 | reverted (breaks the approved strong-build floor) |
