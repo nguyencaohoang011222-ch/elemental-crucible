@@ -139,4 +139,11 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
   const bad = []; for (const cls of ['KNIGHT', 'RANGER', 'MAGE']) for (const a of EL) for (const b of EL) { const d = skillDef(cls, a, b); if (d.group !== 'CONTROL' && has(d)) bad.push(d.name); }
   ok(!bad.length, 'only control skills control (single and two-element)' + (bad.length ? ': ' + bad.join(', ') : '')); }
 
+// ---------- hiệu ứng mặt đất mang nhãn loại chiêu (để skin vẽ theo chủ đề); Flame Cleave không đốt dưới chân ----------
+{ const g = lab('RANGER'); g.labFreezeAI = true; g.castNow(g.coreSkill({ type: 'duo', els: ['EARTH', 'FIRE'] }), g.p.x + 220, g.p.y); run(g, 1.2);
+  ok(g.zones.some(z => z.fx === 'duo') && [...g.surface.cells.values()].some(c => c.fx === 'duo') && g.world.temp.some(o => o.fx === 'duo'), 'Fire Rain zones, burnt ground and mounds remember the skill type');
+  const k = lab('KNIGHT'); k.labFreezeAI = true; k.p.aim = 0; k.castNow(k.coreSkill({ type: 'el', el: 'FIRE' }), k.p.x + 200, k.p.y); run(k, 0.2);
+  const near = [...k.surface.cells.values()].filter(c => c.type === 'fire' && Math.hypot((c.i + 0.5) * 24 - k.p.x, (c.j + 0.5) * 24 - k.p.y) < 70);
+  ok(!near.length, 'Flame Cleave leaves its fire at the end of the slash, not under your feet'); }
+
 if (fail) { console.log(fail + ' failed'); process.exit(1); } else console.log('all passed');

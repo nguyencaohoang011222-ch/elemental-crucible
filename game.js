@@ -356,7 +356,7 @@ export class Game extends Sim {
   // ---------- công cụ đánh ----------
   hitCircle(x, y, r, eff, sk) { envHit(this, x, y, r, sk, eff); this.world.damageObstacles(x, y, r * 0.8, eff.dmg || 0); let n = 0; for (const e of this.enemies) if (!e.dead && dist(x, y, e.x, e.y) < r + e.r) { this.applyHit(e, eff, Math.atan2(e.y - y, e.x - x), sk); n++; } return n; }
   hitArc(x, y, a, range, arc, eff, sk) {
-    if (arc >= 6.2) envHit(this, x, y, range, sk, eff); else envHit(this, x + Math.cos(a) * range * 0.55, y + Math.sin(a) * range * 0.55, range * 0.5, sk, eff);
+    if (arc >= 6.2) envHit(this, x, y, range, sk, eff); else envHit(this, x + Math.cos(a) * range, y + Math.sin(a) * range, range * 0.32, sk, eff);   // lửa / nước ở cuối nhát chém, không dưới chân
     let n = 0; if (arc >= 6.2) this.world.damageObstacles(x, y, range * 0.8, eff.dmg || 0); else this.world.damageObstacles(x + Math.cos(a) * range * 0.6, y + Math.sin(a) * range * 0.6, range * 0.45, eff.dmg || 0);
     for (const e of this.enemies) {
       if (e.dead) continue; const d = dist(x, y, e.x, e.y); if (d > range + e.r) continue;
@@ -372,8 +372,8 @@ export class Game extends Sim {
     for (const e of this.enemies) if (!e.dead && segDist(e.x, e.y, w).d < half + e.r) { this.applyHit(e, eff, Math.atan2(y2 - y1, x2 - x1), sk); n++; }
     return n;
   }
-  addZone(kind, x, y, r, life, extra = {}) { this.zones.push({ kind, x, y, r, life, T: life, tickT: 0, hit: new Set(), fsk: this._fsk || null, ...extra }); this.emit('zone', { x, y, kind }); }
-  pend(t, fn, tele) { const fx = this._fx, fs = this._fsk; this.pending.push({ t, T: t, fn: fx || fs ? () => { const o = this._fx, os = this._fsk; this._fx = fx; this._fsk = fs; try { fn(); } finally { this._fx = o; this._fsk = os; } } : fn, tele }); }
+  addZone(kind, x, y, r, life, extra = {}) { this.zones.push({ kind, x, y, r, life, T: life, tickT: 0, hit: new Set(), fsk: this._fsk || null, fx: this._fx || null, ...extra }); this.emit('zone', { x, y, kind }); }
+  pend(t, fn, tele) { const fx = this._fx, fs = this._fsk; this.pending.push({ fx: fx || null, t, T: t, fn: fx || fs ? () => { const o = this._fx, os = this._fsk; this._fx = fx; this._fsk = fs; try { fn(); } finally { this._fx = o; this._fsk = os; } } : fn, tele }); }
   emit(ev, d) { super.emit(ev, this._fx && d ? { ...d, fx: this._fx } : d); }
   fxCat(sk) { if (sk.group === 'ULTIMATE' || sk.tier === 3) return 'ult'; if (sk.dual) return 'duo'; const c = sk.combo || sk.els || []; return c.length >= 2 && c[0] !== c[1] ? 'duo' : 'single'; }
   proj(kind, x, y, a, o, sk) {

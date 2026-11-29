@@ -24,6 +24,10 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 - No O(n²) loops over enemies, tufts or props: use a coarse grid (`nearPairs` in `sim.js`, the enemy grid that tufts query in `render.js`).
 - Graphics quality: `SET.gfx` is `auto` / `high` / `low`; `R.lowQ` turns off coloured light glows, ambient motes and tuft sway, and caps lights (24) and particles (260). Auto switches to low after 3 s under ~45 FPS.
 
+## Skin ground effects
+
+- Ground left by a skill (zones, surface cells, cast warning rings, raised earth, walls) carries the cast category in `fx` (`g._fx`, set in `castNow` and kept through `pend`; `Surface.tagFn`). When the player's skin covers that category, `gfx/skinground.js` tints it into the skin palette (`tint`, `tintCtx`) and raised earth uses the theme material (`SKIN_EARTH`, sprite theme `sk:<theme>`). New ground effects must keep the `fx` tag.
+
 ## Trailer Director
 
 - `trailer.js`: press **T** on the title screen for a 32 s scripted trailer (Esc exits, H hides letterbox + captions). Each shot builds a real `Game` (god mode, infinite energy) driven by a bot; the camera uses `R.camZoom` / `R.camTarget` (renderer) for zooms, boss pans and slow-motion punches.

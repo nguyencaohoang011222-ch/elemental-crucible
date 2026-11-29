@@ -79,7 +79,8 @@ export class Surface {
     const k = this.key(i, j);
     if (!type) { this.cells.delete(k); return; }
     if (!this.cells.has(k) && this.cells.size >= MAX_CELLS) return;
-    this.cells.set(k, { i, j, type, t: life ?? LIFE[type] ?? 6 });
+    const cell = { i, j, type, t: life ?? LIFE[type] ?? 6 }, fx = this._tag !== undefined ? this._tag : this.tagFn ? this.tagFn() : null; if (fx) cell.fx = fx;
+    this.cells.set(k, cell);
   }
   setAt(x, y, type, life) { this.set(Math.floor(x / SC), Math.floor(y / SC), type, life); }
   // áp nguyên tố lên một vùng; trả về danh sách phản ứng để game xử lý (nổ, hơi nước…)
@@ -134,9 +135,11 @@ export class Surface {
     for (const c of [...this.cells.values()]) {
       c.t -= step;
       if (c.type === 'fire') {
+        this._tag = c.fx || null;   // lửa lan giữ nhãn của ô gốc
         if (fires < 140 && rand() < 0.16) { const d = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(rand() * 4)], ni = c.i + d[0], nj = c.j + d[1]; if (!this.cells.has(this.key(ni, nj)) && this.flammable(ni, nj)) { this.set(ni, nj, 'fire', 2.2 + rand() * 1.5); fires++; } }
         if (rand() < 0.05) this.w.near((c.i + 0.5) * SC, (c.j + 0.5) * SC, 40, o => { if ((o.type === 'tree' || o.type === 'crate') && dist(o.x, o.y, (c.i + 0.5) * SC, (c.j + 0.5) * SC) < o.r + 20) this.ignite(o); });
         if (c.t <= 0) this.set(c.i, c.j, 'scorched');
+        this._tag = undefined;
       } else if (c.t <= 0) {
         if (c.type === 'ice' && this.base(c.i, c.j) !== 'ice') this.set(c.i, c.j, 'water', 4);
         else this.set(c.i, c.j, null);

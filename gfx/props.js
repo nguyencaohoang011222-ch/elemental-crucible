@@ -150,11 +150,15 @@ function crate(rW, v, kind) {
 }
 
 // ---------- địa hình đất lồi (gờ / gò / đá nhọn) ----------
+import { SKIN_EARTH } from './skinground.js';
 const EARTHPAL = {
   forest: ['#2e2016', '#4e3822', '#765630', '#a07c4a'], frost: ['#2a384a', '#46607a', '#7490aa', '#aec8dc'], dungeon: ['#1c1726', '#332a46', '#50426a', '#74648e'],
   palace: ['#43342a', '#6e5a46', '#9a8262', '#c4aa84'], volcano: ['#100b10', '#241a22', '#3c2c38', '#5a4454']
 };
 const CAP = { forest: ['#255e33', '#367e3e', '#58a64e'], frost: ['#a8c0d4', '#d4e4f0', '#f4fafe'], volcano: ['#a02a0c', '#ff6a1e', '#ffc04a'] };
+// đất lồi do chiêu có skin tạo ra: vật liệu theo chủ đề ('sk:<theme>')
+for (const [k, m] of Object.entries(SKIN_EARTH)) { EARTHPAL['sk:' + k] = m.rock; CAP['sk:' + k] = m.cap; }
+const snowy = theme => theme === 'frost' || !!(SKIN_EARTH[theme.slice(3)] || {}).snow;
 function bump(r, v, theme, kind) {
   const P = EARTHPAL[theme] || EARTHPAL.forest, C = CAP[theme] || null, w = Math.round(r * (kind === 'ridge' ? 3.0 : 2.5) / WPP) + 2, h = Math.round(r * (kind === 'ridge' ? 1.5 : 1.7) / WPP) + 2, cx = (w - 1) / 2;
   const seed = Math.round(v * 97);
@@ -163,14 +167,14 @@ function bump(r, v, theme, kind) {
     if (y >= h - 1) return Math.abs(x - cx) < cx - 1 ? P[0] : null;
     const ty = top(x); if (y < ty) return null;
     const dd = y - ty, lum = 0.62 - (x - cx) / w * 0.8 + (dd < 2 ? 0.18 : 0) - dd / h * 0.25;
-    if (C && dd < (theme === 'frost' ? 3 : 2) && hash2(x, y, seed) > 0.12) return shade4(C, 0.7 - (x - cx) / w * 0.6, x, y);
+    if (C && dd < (snowy(theme) ? 3 : 2) && hash2(x, y, seed) > 0.12) return shade4(C, 0.7 - (x - cx) / w * 0.6, x, y);
     if (theme === 'volcano' && hash2(x >> 1, y >> 1, seed + 5) < 0.07 && dd > 2) return shade4(CAP.volcano, 0.8, x, y);
     return hash2(x, y, seed + 9) < 0.05 ? P[3] : shade4(P, lum, x, y);
   });
   return { img, ax: w / 2, ay: h - 1.5 };
 }
 function shardSprite(r, v, theme) {
-  const P = theme === 'frost' ? ['#3a74a0', '#6cb4e0', '#a8e0ff', '#eaffff'] : theme === 'volcano' ? ['#100b10', '#2c2030', '#4a3848', '#ff7a2a'] : theme === 'dungeon' ? ['#3a2870', '#6a48b8', '#a47af0', '#d8c4ff'] : theme === 'palace' ? ['#6a5a3a', '#9a8458', '#c8b27c', '#eadcaa'] : ['#4a3c2a', '#7a644a', '#a8906e', '#d0bc98'];
+  const P = theme.startsWith('sk:') && SKIN_EARTH[theme.slice(3)] ? SKIN_EARTH[theme.slice(3)].shard : theme === 'frost' ? ['#3a74a0', '#6cb4e0', '#a8e0ff', '#eaffff'] : theme === 'volcano' ? ['#100b10', '#2c2030', '#4a3848', '#ff7a2a'] : theme === 'dungeon' ? ['#3a2870', '#6a48b8', '#a47af0', '#d8c4ff'] : theme === 'palace' ? ['#6a5a3a', '#9a8458', '#c8b27c', '#eadcaa'] : ['#4a3c2a', '#7a644a', '#a8906e', '#d0bc98'];
   const w = Math.round(r * 1.7 / WPP) + 2, h = Math.round(r * 3.4 / WPP) + 2, cx = (w - 1) / 2, lean = (v - 0.5) * 3, seed = Math.round(v * 61);
   const img = pix(w, h, (x, y) => {
     const t = y / (h - 1), tipx = cx + lean * (1 - t), hw = (w / 2 - 0.5) * Math.pow(t, 0.75) + 0.4; if (Math.abs(x - tipx) > hw) return null;

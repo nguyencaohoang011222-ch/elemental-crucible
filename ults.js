@@ -125,7 +125,7 @@ const U = {
       fx(g, sk, 'cometFall', { x: cx, y: cy, a, d });
       g.pend(d, () => { const L = 320 * s, x1 = cx - Math.cos(a) * L, y1 = cy - Math.sin(a) * L, x2 = cx + Math.cos(a) * L, y2 = cy + Math.sin(a) * L;
         g.hitLine(x1, y1, x2, y2, 62 * s, sk.trench, sk); hit(g, sk, cx, cy, 170 * s, s < 1 ? { ...sk.impact, dmg: sk.impact.dmg * 0.5 } : sk.impact); fx(g, sk, 'supernova', { x: cx, y: cy, r: 170 * s }); fx(g, sk, 'trench', { x: x1, y: y1, x2, y2 }); g.hitstop = Math.max(g.hitstop, s < 1 ? 0.05 : 0.12);
-        if (s >= 1 && sk.wallT) g.walls.push({ x1, y1, x2, y2, life: sk.wallT, stone: true, lava: true });
+        if (s >= 1 && sk.wallT) g.walls.push({ x1, y1, x2, y2, life: sk.wallT, stone: true, lava: true, fx: g._fx || null });
         for (let k = 0; k <= 10; k++) g.addZone('fire', x1 + (x2 - x1) * k / 10, y1 + (y2 - y1) * k / 10, 36 * s, F ? 5 : 3.5); });
     };
     comet(tx, ty, 1, 0.8);

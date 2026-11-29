@@ -8,7 +8,7 @@ import { foeAI, FOE_AIS, trackPV, splitFoe } from './foes.js';
 const PROJ = new Set(['arrow', 'pierce', 'orb', 'sbolt', 'sarrow', 'crescent', 'shard', 'cyclone']);
 
 export function initEnv(g, opts) {
-  g.surface = new Surface(g.world); g.world.surface = g.surface;
+  g.surface = new Surface(g.world); g.world.surface = g.surface; g.surface.tagFn = () => g._fx || null;   // ô mặt đất nhớ loại chiêu đã tạo ra nó (để skin nhuộm màu)
   g.theme = 'forest'; g.mapHz = []; g.hzPrev = new Map(); g.envT = 0;
   g.surfFx = (x, y) => SURF_FX[g.surface.at(x, y)] || null;
   g.surfFxE = (x, y) => SURF_FX_E[g.surface.at(x, y)] || null;
@@ -58,7 +58,7 @@ const TAU2 = Math.PI * 2;
 function raise(g, type, x, y, r, life, hp, delay = 0) {
   const place = () => {
     const p = g.p; if (dist(x, y, p.x, p.y) < r + p.r + 3 || g.world.blocked(x, y, r * 0.6)) return;
-    const o = g.world.addTemp(type, x, y, r, life, hp); o.v = g.rand(); o.rise = 0.28; o.earth = true;
+    const o = g.world.addTemp(type, x, y, r, life, hp); o.v = g.rand(); o.rise = 0.28; o.earth = true; o.fx = g._fx || null;
   };
   if (delay > 0) g.pend(delay, place); else place();
 }
@@ -270,8 +270,10 @@ export function envStep(g, dt) {
   }
   // vùng lửa/đầm lầy của chiêu tác động lên mặt đất
   for (const z of g.zones) {
+    const fx0 = g._fx; g._fx = z.fx || null;   // lửa lan từ vùng giữ nhãn skin của vùng
     if ((z.kind === 'fire' || z.kind === 'lava') && g.rand() < dt * 3) applyEl(g, z.x + (g.rand() - 0.5) * z.r, z.y + (g.rand() - 0.5) * z.r, 26, 'FIRE', { chance: 0.7 });
     if (z.kind === 'swamp' && g.rand() < dt * 2) applyEl(g, z.x, z.y, z.r * 0.6, 'WATER', { puddle: true });
+    g._fx = fx0;
   }
   // bẫy trần (dinh thự) / mạch phun (núi lửa)
   // danh sách bẫy chỉ tính lại khi người chơi sang ô 256 đơn vị khác (trước đây quét ~1000 ô mỗi bước); bán kính nới thêm 256 để vẫn phủ đủ

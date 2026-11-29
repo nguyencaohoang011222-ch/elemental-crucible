@@ -19,6 +19,7 @@ import { Ambient } from './gfx/ambient.js';
 import { pickupSprite } from './gfx/icons.js';
 import { gateLayers, GATE, GATE_LIGHTS, GATE_INFO } from './gfx/gates.js';
 import { drawSurface, drawMapHazards } from './gfx/surface.js';
+import { groundTheme, groundPal, tintCtx } from './gfx/skinground.js';
 import { WARN } from './env.js';
 import { bossAnimState, animFrame, squash, HEAVY } from './gfx/bosspix.js';
 import { tintOf } from './gfx/pixel.js';
@@ -288,7 +289,7 @@ export class Renderer {
     ctx.globalAlpha = 1; this.decals = this.decals.filter(d => d.t > 0).slice(-80);
     for (const c of this.cracks) { c.t -= dt; ctx.globalAlpha = Math.min(1, c.t / 1.2) * 0.8; ctx.fillStyle = '#1a1410'; for (let k = 0; k < 7; k++) { let x = c.x, y = c.y, a = k * 0.9 + hash2(k, 1, c.seed | 0) * 0.6; const n = (c.r / 9) | 0; for (let i = 0; i < n; i++) { a += (hash2(k, i, c.seed | 0) - 0.5) * 0.9; x += Math.cos(a) * 9; y += Math.sin(a) * 4.5; ctx.fillRect(sn(x), sn(y), 3, 3); } } }
     ctx.globalAlpha = 1; this.cracks = this.cracks.filter(c => c.t > 0).slice(-10);
-    drawSurface(ctx, sim.surface, view, this.time, lights);
+    drawSurface(ctx, sim.surface, view, this.time, lights, fx => { const th = groundTheme(sim, fx); return th ? groundPal(th) : null; });
     for (const [lx2, ly2] of this.lavaPts) { const hh = hash2(lx2 | 0, ly2 | 0, 3), b = (this.time * 0.9 + hh * 7) % 1; if (b < 0.25) { ctx.fillStyle = b < 0.12 ? '#ffe27a' : '#ff8a2a'; ctx.fillRect(sn(lx2 - 12 + hh * 24), sn(ly2 - 9 + hh * 12) - sn(b * 30), 6, 6); } if (hh < 0.35) lights.push({ x: lx2, y: ly2, r: 70, i: 0.65, c: '#ff5a1a', glow: 0.12 }); }
     this.under(ctx, sim, false);
     // vật thể + nhân vật + cỏ theo trục y
@@ -297,7 +298,7 @@ export class Renderer {
     const vx0 = view.ox - 140, vx1 = view.ox + view.w + 140, vy0 = view.oy - 30, vy1 = view.oy + view.h + 280;
     sim.world.near(this.camX, this.camY, RR, o => {
       if (o.hidden || o.x < vx0 || o.x > vx1 || o.y < vy0 || o.y > vy1) return;
-      const spr = this.props.get(tk, T, o);
+      const sth = o.fx && o.temp ? groundTheme(sim, o.fx) : null, spr = this.props.get(sth ? 'sk:' + sth : tk, T, o);   // đất lồi do chiêu có skin: vật liệu theo skin
       if (o.fuse > 0) lights.push({ x: o.x, y: o.y - o.r, r: 90, i: 0.9, c: '#ff5a1a', glow: 0.25 });
       if (o.burning > 0) lights.push({ x: o.x, y: o.y - o.r, r: 110, i: 0.9, c: '#ff7a3c', glow: 0.22 });
       if (spr.glow) lights.push({ x: o.x, y: o.y + spr.glow.dy * WPP, r: spr.glow.r, c: spr.glow.c, i: 0.9 + Math.sin(this.time * 9 + o.x) * 0.08, glow: 0.2 });
@@ -591,9 +592,10 @@ export class Renderer {
     for (let i = 0; i < 48; i++) { const a = i * Math.PI * 2 / 48 + t * 0.15, x = A.x + Math.cos(a) * A.r, y = A.y + Math.sin(a) * A.r; ctx.globalAlpha = 0.15 + 0.15 * Math.sin(t * 3 + i); ctx.fillRect(x - 3, y - 3, 6, 6); }
     ctx.restore();
   }
-  under(ctx, sim, post) {
-    const t = this.time;
-    if (!post) for (const z of sim.zones) {
+  under(ctx0, sim, post) {
+    const t = this.time; let ctx = ctx0;
+    const skin = o => { const th = groundTheme(sim, o.fx); return th ? tintCtx(ctx0, groundPal(th)) : ctx0; };
+    if (!post) for (const z of sim.zones) { ctx = skin(z);
       const k = Math.max(0, Math.min(1, z.life / 0.4, (z.T - z.life) / 0.15 + 0.2));
       ctx.save(); ctx.globalAlpha = k;
       if (z.kind === 'swamp') { ctx.fillStyle = 'rgba(74,92,40,.7)'; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 7); ctx.fill(); ctx.fillStyle = '#5a7a30'; for (let i = 0; i < 9; i++) { const a = i * 0.7 + t * 0.4, r = z.r * (0.2 + (i % 4) * 0.2); ctx.fillRect(z.x + Math.cos(a) * r - 3, z.y + Math.sin(a) * r - 2, 6, 4); } ctx.strokeStyle = '#9ac060'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 7); ctx.stroke(); }
@@ -606,6 +608,7 @@ export class Renderer {
       else if (z.kind === 'well') { ctx.fillStyle = 'rgba(40,30,20,.45)'; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 7); ctx.fill(); ctx.strokeStyle = '#c8b08a'; ctx.lineWidth = 3; for (let i = 0; i < 4; i++) { const rr = z.r * (1 - ((t * 0.8 + i * 0.25) % 1)); ctx.beginPath(); ctx.arc(z.x, z.y, rr, 0, 7); ctx.stroke(); } }
       ctx.restore();
     }
+    ctx = ctx0;
     if (post) for (const tr of sim.traps) {
       if (SKV.persist(sim, 'trap', ctx, tr, t)) continue;
       const c = ELC(tr.el), armed = tr.arm <= 0;
@@ -613,19 +616,21 @@ export class Renderer {
       ctx.globalAlpha = 1; ctx.fillStyle = '#1a1a22'; ctx.fillRect(tr.x - 9, tr.y - 9, 18, 18); ctx.fillStyle = c; ctx.fillRect(tr.x - 6, tr.y - 6, 12, 12); ctx.fillStyle = '#fff'; ctx.fillRect(tr.x - 2, tr.y - 2, 4, 4); ctx.restore();
     }
     if (post) for (const q of sim.pending) if (q.tele) {
-      const T = q.tele, pr = 1 - q.t / q.T, c = ELC(T.el);
+      const T = q.tele, pr = 1 - q.t / q.T, c = ELC(T.el); ctx = skin(q);   // vòng báo trước của chiêu (mưa tên, thiên thạch…) theo skin
       if (SKV.persist(sim, 'tele', ctx, T, t, pr)) continue;
       ctx.fillStyle = rgba(c, 0.1 + pr * 0.22); ctx.beginPath(); ctx.arc(T.x, T.y, T.r, 0, 7); ctx.fill();
       ctx.strokeStyle = rgba(c, 0.9); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(T.x, T.y, T.r, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(T.x, T.y, Math.max(0, T.r * pr), 0, 7); ctx.stroke();
       if (T.fall) { const h = (1 - pr) * 280; if (T.r > 60) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(T.x + h * 0.4, T.y - h, 10 + pr * 8, 0, 7); ctx.fill(); ctx.fillStyle = '#fff6c0'; ctx.beginPath(); ctx.arc(T.x + h * 0.4, T.y - h, 5, 0, 7); ctx.fill(); } else { ctx.strokeStyle = '#f0e8d0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(T.x + h * 0.2, T.y - h); ctx.lineTo(T.x + h * 0.2 - 4, T.y - h + 16); ctx.stroke(); } }
     }
-    if (!post) for (const w of sim.walls) {
+    ctx = ctx0;
+    if (!post) for (const w of sim.walls) { ctx = skin(w);
       ctx.save(); ctx.globalAlpha = Math.min(1, w.life / 0.5); ctx.lineCap = 'round';
       if (w.lava) { ctx.strokeStyle = '#3a1a10'; ctx.lineWidth = 20; ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke(); ctx.strokeStyle = '#ff7a2a'; ctx.lineWidth = 8; ctx.stroke(); }
       else if (w.stone) { ctx.strokeStyle = '#3a3026'; ctx.lineWidth = 18; ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke(); ctx.strokeStyle = '#a08a66'; ctx.lineWidth = 12; ctx.stroke(); }
       else { ctx.strokeStyle = 'rgba(210,255,240,.85)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke(); }
       ctx.restore();
     }
+    ctx = ctx0;
   }
   // vòng cảnh báo đòn boss. top=false: phần nền; top=true: sóng đang lan và tia sáng
   hazards(ctx, sim, top) {
