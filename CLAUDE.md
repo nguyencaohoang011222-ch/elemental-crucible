@@ -75,7 +75,7 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 
 - **Additive power:** damage and cost bonuses add up within their group (`m.dmgAdd`, `m.elAdd`, `m.cut`, `m.elCut`, `m.ultCut`; `POWER` in `upgrades.js`, read through `dmgMul` / `elMul` / `costMul`), cost floor 0.6, Ascension at most twice per run. Only relics and the forge multiply. `node tools/tune/powercurve.mjs` keeps the max build at about x5.
 - **Scarce healing:** nothing drops healing (potions come from the smith; the Scavenger upgrade lets crates drop some).
-- **Boss windows:** `BOSSWIN` (`boss.js`): half damage while casting, +30% in the OPEN window after a move.
+- **Boss windows:** `BOSSWIN` (`boss.js`): half damage while casting, +30% in the OPEN window after a move.  Only the OPEN text is drawn; never draw rings around bosses (user request).
 - **Environment damage:** poison, fire and lava take a share of max HP (`ENVDOT` in `env.js`); palace chandeliers and assassins cause bleed (more damage taken); boss hazards are cleared on victory (`clearBossFloor`).
 - **Per-skill cooldowns:** `applyMods` sets `cd = def.cd × CD.scale × CD.tier[single, duo, three]` (`game.js`); cost cuts shorten cooldowns only by half (floor 0.75). `castNow` writes `p.cds[key]`, `tryCast` blocks with a `notReady` event. Free copies (Echo, Wild, forge recasts) ignore cooldowns and do not count toward forging. The HUD ring is `coolMark` (`mobile.js`) on `.slot` and `.tsk`.
 - **Skill cost:** `COST` (flat + perCd × cd, × `tier[single, duo, ult]`); ultimates keep `ultCost` (% of the class energy bar).
@@ -86,7 +86,7 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 - **Two traits per ultimate:** each three-element ultimate names exactly two of damage / area / control / protection / mobility at the start of its description (`ULTS` in `kits.js`, behaviour in `ults.js`, forge versions in `TRI_UP`). Do not add a third trait (no stun on damage ultimates, no big damage on control ultimates). Element riders apply to infused skills only. Test: `tests/balance.mjs`.
 - **Titans ignore crowd control:** no stun, freeze, root, blind, slow, knockback, pull or slow motion on bosses (`bossUpdate`, `Game.cc`, `realDt`). Only the Colossus crashing into rock staggers it, on Normal.
 - **Upgrades:** a repeatable upgrade only adds a percentage; flat or count bonuses have `max: 1`.
-- **Forging** needs practice and titan kills as well as gold (`FORGE_NEED`, `p.castN`).
+- **Forging** needs hero level, gold and skill mastery (`FORGE_NEED` casts per run, `p.castN`, `mastery()` in `forge.js`; no titan requirement). Mastery shows as a tube bar on the smith card and under each skill slot (`masterMark` in `mobile.js`).
 - **Skin prices:** high tiers are deliberately expensive (`PRICE`), chests are the cheaper road.
 
 ## Hero levels

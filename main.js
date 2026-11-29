@@ -921,7 +921,7 @@ function renderSmith() {
       if (c.type === 'inf') body = '<p class="tw">Forges both halves: each gets its own forge upgrade, +15% damage.</p>';
       else { const info = forgeInfo(p.cls, coreDef(p.cls, c)); if (!info) return; body = info.kind === 'tri' ? '<p class="tri">' + info.text + '</p>' : (info.perk ? '<p class="perk">▸ ' + info.perk + '</p>' : '') + '<p class="tw">✦ ' + info.twist + '</p><p>+15% damage.</p>'; }
       const price = done ? 'Forged ✦' : GOLDI + cost + (c.type === 'tri' ? ' + ◆1' : '');
-      if (!done) { const pr = FG.forgeProgress(g, c), part = (have, n, what) => n ? '<i class="' + (have >= n ? 'ok' : '') + '">' + what + ' ' + Math.min(have, n) + '/' + n + '</i>' : ''; body += '<p class="freq">' + part(pr.level, pr.needLv, 'Hero Lv') + part(pr.casts, pr.need.casts, 'Casts') + part(pr.titans, pr.need.titans, 'Titans') + '</p>'; }
+      if (!done) { const pr = FG.forgeProgress(g, c), M = pr.mastery; body += '<div class="mast' + (M.full ? ' full' : '') + '"><span>Mastery</span><i class="tube"><b style="width:' + Math.round(M.pct * 100) + '%"></b></i><em>' + (M.full ? 'MASTERED' : M.have + ' / ' + M.need) + '</em></div><p class="freq"><i class="' + (pr.level >= pr.needLv ? 'ok' : '') + '">Hero level ' + Math.min(pr.level, pr.needLv) + ' / ' + pr.needLv + '</i></p>'; }
       const d = card('<span class="tag">' + ({ el: 'single', duo: 'two-element', inf: 'infused', tri: 'merge 3' })[c.type] + (i < BAR_SIZE ? ' · ' + slotLabel(i) : '') + '</span><img class="ico" src="' + iconSkill(s) + '"><div class="st"><h4>' + s.name + '</h4>' + body + '<button class="buy2"' + (done || !chk.ok ? ' disabled' : '') + '>' + price + '</button></div>', done ? 'done' : '');
       const bt = d.querySelector('.buy2'); if (!done && chk.ok) bt.onclick = () => smithAct('forge', [i], 'Forged: ' + g.coreSkill(c).name + '!', 'forged'); else if (!done) bt.title = chk.error;
     });
@@ -938,7 +938,7 @@ function renderSmith() {
       const bt = d.querySelector('.buy2'); if (!own && !done && p.gold >= r.price) bt.onclick = () => smithAct('buyRelic', [id], 'Relic taken: ' + r.name + '. Mind the price…', 'forged'); }
     if (p.relics.size) card('<div class="st"><h4>Your relics</h4><p>' + [...p.relics].map(id => RL.RELIC_BY_ID[id].name).join(' · ') + '</p></div>', 'relicown');
   } else if (smithTab === 'pots') {
-    for (const k of ['hp', 'en']) { const P = FG.POTIONS[k], n = p.potions[k]; const d = card('<span class="tag">' + n + ' / ' + FG.POTION_MAX + '</span><div class="pot ' + k + '" style="width:48px;height:48px;flex:none"><i></i></div><div class="st"><h4>' + P.name + '</h4><p>' + P.text + ' Press <b>' + (k === 'hp' ? 1 : 2) + '</b> in battle to drink it.</p><button class="buy2"' + (p.gold < P.price || n >= FG.POTION_MAX ? ' disabled' : '') + '>' + GOLDI + P.price + '</button></div>'); d.querySelector('.buy2').onclick = () => smithAct('pot', [k], P.name + ' bought.', 'bought'); }
+    for (const k of ['hp', 'en']) { const P = FG.POTIONS[k], n = p.potions[k]; const d = card('<span class="tag">' + n + ' / ' + FG.POTION_MAX + '</span><div class="pot ' + k + '" style="width:48px;height:48px;flex:none">' + PXI(k === 'hp' ? 'potionHp' : 'potionEn', 32) + '</div><div class="st"><h4>' + P.name + '</h4><p>' + P.text + ' Press <b>' + (k === 'hp' ? 1 : 2) + '</b> in battle to drink it.</p><button class="buy2"' + (p.gold < P.price || n >= FG.POTION_MAX ? ' disabled' : '') + '>' + GOLDI + P.price + '</button></div>'); d.querySelector('.buy2').onclick = () => smithAct('pot', [k], P.name + ' bought.', 'bought'); }
   } else {
     p.cores.forEach((c, i) => { if (!c) return; const s = g.coreSkill(c), v = FG.sellPrice(c), conf = smithConfirm === i, bar = i < BAR_SIZE;
       const d = card('<span class="tag">' + (bar ? 'on bar · ' + slotLabel(i) : 'bag') + '</span><img class="ico" src="' + iconSkill(s) + '"><div class="st"><h4>' + s.name + '</h4><p>' + (conf ? '<b style="color:#ff8a5a">Click again to sell a core from your skill bar.</b>' : 'Sell this core.') + '</p><button class="buy2">+' + GOLDI + v + '</button></div>', 'sellc' + (conf ? ' confirm' : ''));
@@ -1059,7 +1059,7 @@ function hud(dt) {
   const bsig = SET.control + p.cores.slice(0, BAR_SIZE).map(c => c ? JSON.stringify(c) : '-').join('|');
   if (qw.dataset.sig !== bsig) { qw.dataset.sig = bsig; buildBar(); }
   TM.syncTouch(g, iconSkill);
-  for (let i = 0; i < BAR_SIZE; i++) { const d = qw.children[i], c = p.cores[i]; if (d && c) { const sk = g.coreSkill(c); d.classList.toggle('poor', p.energy < sk.cost); d.classList.toggle('forged', !!sk.forged); TM.coolMark(d, p.cds[sk.key] || 0, sk.cd); } }
+  for (let i = 0; i < BAR_SIZE; i++) { const d = qw.children[i], c = p.cores[i]; if (d && c) { const sk = g.coreSkill(c); d.classList.toggle('poor', p.energy < sk.cost); d.classList.toggle('forged', !!sk.forged); TM.coolMark(d, p.cds[sk.key] || 0, sk.cd); TM.masterMark(d, g.training || sk.forged ? null : FG.mastery(g, sk)); } }
   let h = autoHint(); const H = $('hint');
   if (h && !hintState.forced) { if (hintState.gone.has(h)) h = ''; else { if (h !== hintState.cur) { hintState.cur = h; hintState.seen = 0; } hintState.seen += dt; if (hintState.seen > 8) { hintState.gone.add(h); h = ''; } } } if (H.dataset.t !== h) { H.dataset.t = h; H.innerHTML = pxText(h); } H.style.opacity = h ? 1 : 0;
 }

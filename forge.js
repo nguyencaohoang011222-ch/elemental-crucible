@@ -76,12 +76,18 @@ export function drinkPotion(g, k) {
 
 // ---------- rèn chiêu ----------
 export const FORGE_COST = { el: 220, duo: 380, inf: 450, tri: 850 };
-// muốn rèn phải thuần thục chiêu đó (số lần tự tung, bản sao miễn phí không tính) và đã hạ đủ số boss
-export const FORGE_NEED = { el: { casts: 25, titans: 0 }, duo: { casts: 30, titans: 1 }, inf: { casts: 30, titans: 2 }, tri: { casts: 12, titans: 2 } };
+// muốn rèn phải thuần thục (mastery) chiêu đó trong ván: số lần tự tung, bản sao miễn phí không tính. Không đòi hạ boss.
+export const FORGE_NEED = { el: { casts: 25 }, duo: { casts: 30 }, inf: { casts: 30 }, tri: { casts: 12 } };
+export const skillType = sk => sk.key.includes(':INF:') ? 'inf' : sk.key.includes(':TRI:') ? 'tri' : sk.els.length === 1 ? 'el' : 'duo';
+// mức thuần thục của một chiêu trong ván hiện tại (cho thanh tiến trình)
+export function mastery(g, sk, type = skillType(sk)) {
+  const need = FORGE_NEED[type].casts, have = Math.min(need, (g.p.castN || {})[sk.key] || 0);
+  return { have, need, pct: have / need, full: have >= need };
+}
 export function forgeProgress(g, core) {
-  const need = FORGE_NEED[core.type], casts = (g.p.castN || {})[g.coreSkill(core).key] || 0, titans = (g.stats && g.stats.bossKills) || 0;
+  const M = mastery(g, g.coreSkill(core), core.type);
   const level = g.p.perks ? g.p.perks.level : MAX_LEVEL, needLv = FORGE_LEVEL[core.type];
-  return { casts, titans, level, needLv, need, ok: !!g.lab || (level >= needLv && casts >= need.casts && titans >= need.titans) };
+  return { mastery: M, level, needLv, ok: !!g.lab || (level >= needLv && M.full) };
 }
 export function forgeKeyOf(g, core) { return core.type === 'inf' ? 'INF:' + core.els.join('>') + '+' + core.add : coreDef(g.p.cls, core).key; }
 export function canForge(g, core) {
@@ -90,7 +96,7 @@ export function canForge(g, core) {
   if (g.p.forged.has(k)) return { error: 'Already forged.' };
   if (core.type !== 'inf' && !hasForgeUp(coreDef(g.p.cls, core))) return { error: 'This skill cannot be forged.' };
   const cost = FORGE_COST[core.type], pr = forgeProgress(g, core);
-  if (!pr.ok) return { error: pr.level < pr.needLv ? 'Needs hero level ' + pr.needLv + ' (upgrade it at hero select).' : pr.titans < pr.need.titans ? 'Defeat ' + pr.need.titans + ' titan' + (pr.need.titans > 1 ? 's' : '') + ' first (' + pr.titans + '/' + pr.need.titans + ').' : 'Cast it ' + pr.need.casts + ' times first (' + pr.casts + '/' + pr.need.casts + ').', cost, locked: true };
+  if (!pr.ok) return { error: pr.level < pr.needLv ? 'Needs hero level ' + pr.needLv + ' (upgrade it at hero select).' : 'Master this skill first: use it ' + (pr.mastery.need - pr.mastery.have) + ' more times.', cost, locked: true };
   if (g.p.gold < cost) return { error: 'Not enough gold.', cost };
   if (core.type === 'tri' && !g.labShards && !(g.p.shards > 0)) return { error: 'Needs 1 Fusion Shard.', cost };
   return { ok: true, cost, key: k };

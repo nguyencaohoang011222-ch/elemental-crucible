@@ -12,7 +12,7 @@ import { ultOnCast, castUlt, updateUlts } from './ults.js';
 import { tickDefense, withPhantom, dmgTakenMul, critMul, clearShots, heal, tickHeal } from './defense.js';
 import { forgeDef, onCast, onHit, onTrap, onKill as onKillF, onDashEnd, onZone, onShot, onShotEnd } from './forgeups.js';
 import { relicBasic, relicHit, relicKill, relicCastAim, relicAfterCast, relicBlocksEnergy, healMul, tickRelics, relicShots, relicExplode, canBloodPay, bloodPay } from './relics.js';
-import { GOLD, BOSS_GOLD, goldRoll, enterForge, stageGold, rollForge, inForge, FORGE_R, FORGE_CALM, FORGE_NOSPAWN, smithOf, drinkPotion } from './forge.js';
+import { GOLD, BOSS_GOLD, goldRoll, enterForge, stageGold, rollForge, inForge, FORGE_R, FORGE_CALM, FORGE_NOSPAWN, smithOf, drinkPotion, mastery } from './forge.js';
 import { placeForge, removeForge, eliteSteer } from './gameenv.js';
 import { isRanged, steerFoe } from './foes.js';
 import { initEnv, setTheme, rosterType, eliteFor, terraform, envHit, frontGuard, onDeath, foeLand, enemiesExtra, envStep, frozenInput } from './gameenv.js';
@@ -335,7 +335,7 @@ export class Game extends Sim {
     if (!free && p.energy < sk.cost && !canBloodPay(this, sk.cost)) { this.emit('noEnergy', { name: sk.name, cost: sk.cost }); return; }
     if (free) { p.freeCast = null; p.freeCastT = 0; this.emit('freeCast', { x: p.x, y: p.y }); } else if (p.energy >= sk.cost) p.energy -= sk.cost; else bloodPay(this, sk.cost);   // Blood Magic: phần thiếu trả bằng máu
     if (!free && sk.cd > 0) p.cds[sk.key] = sk.cd;
-    if (!free) { p.castN = p.castN || {}; p.castN[sk.key] = (p.castN[sk.key] || 0) + 1; }   // thuần thục: điều kiện rèn
+    if (!free) { p.castN = p.castN || {}; p.castN[sk.key] = (p.castN[sk.key] || 0) + 1; if (!this.training && !p.forged.has(sk.key)) { const M = mastery(this, sk); if (p.castN[sk.key] === M.need) this.emit('mastered', { x: p.x, y: p.y, name: sk.name }); } }   // thuần thục: điều kiện rèn
     if (!free && sk.group === 'ULTIMATE' && sk.els && sk.els.length >= 3) this.resonate(sk.els);   // bản sao miễn phí (Echo, Wild, tung lại) không tính hồi chiêu
     this._castCost = free ? 0 : sk.cost; p.gcd = 0.25; p.castAnim = 0.25; this.casts++;
     const first = !this.discovered.has(sk.key); this.discovered.add(sk.key);

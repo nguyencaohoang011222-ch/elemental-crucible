@@ -19,6 +19,19 @@ const pct = v => Math.round(v * 100) + '%';
 const C = (icon, title, text, from, to, kind = 'new') => ({ icon, title, text, from, to, kind });
 
 export const RELEASES = [{
+  id: '0.3', name: 'The Mastery Update', date: 'November 2026',
+  lead: 'Forging is now about mastering a skill: use it, watch the bar fill, then take it to the smith.',
+  tabs: [
+    { id: 'mastery', name: 'Mastery', icon: 'anvil', cards: [
+      C('anvil', 'Skill Mastery', 'Every time you cast a skill yourself it gains mastery for this run. A full bar means the smith can forge it.', 'Cast counts', 'Mastery bar', 'new'),
+      C('sparkle', 'Always visible', 'A small bar sits under each skill slot and a large one on the smith card. It turns gold when mastered.', null, 'New', 'new'),
+      C('skull', 'No titan requirement', 'Forging no longer asks you to defeat titans first. Hero level and gold still apply.', 'Titans needed', 'Removed', 'buff'),
+      C('potionHp', 'Smith potion icons', 'The potion pictures at the smith are back.', null, 'Fixed', 'fix'),
+      C('shield', 'Cleaner titan fights', 'The dashed rings around titans are gone. Watch for the OPEN text to strike.', null, 'Removed', 'fix'),
+      C('star', 'Casts to master', 'Single ' + FORGE_NEED.el.casts + ', two elements ' + FORGE_NEED.duo.casts + ', ultimates ' + FORGE_NEED.tri.casts + '.', null, 'Per skill', 'new')
+    ] }
+  ]
+}, {
   id: '0.2', name: 'The Titan Update', date: 'November 2026',
   lead: 'Titans must be fought, not locked down. Power grows slower, healing is rare, and every skill now has a clear job.',
   tabs: [
@@ -62,8 +75,8 @@ export const RELEASES = [{
       C('lock', 'No stat shop', 'The smith no longer sells stat upgrades. Spend gold on forging, relics and potions.', 'Buy stats', 'Removed', 'nerf'),
       C('anvil', 'Forging needs mastery', 'Cast a skill enough times and defeat titans before the smith will forge it.', 'Gold only', 'Practice + titans', 'nerf'),
       C('coin', 'Single skill', FORGE_NEED.el.casts + ' casts.', null, FORGE_COST.el + ' gold', 'nerf'),
-      C('coin', 'Two elements', FORGE_NEED.duo.casts + ' casts, ' + FORGE_NEED.duo.titans + ' titan.', null, FORGE_COST.duo + ' gold', 'nerf'),
-      C('coin', 'Three elements', FORGE_NEED.tri.casts + ' casts, ' + FORGE_NEED.tri.titans + ' titans, 1 shard.', null, FORGE_COST.tri + ' gold', 'nerf'),
+      C('coin', 'Two elements', FORGE_NEED.duo.casts + ' casts.', null, FORGE_COST.duo + ' gold', 'nerf'),
+      C('coin', 'Three elements', FORGE_NEED.tri.casts + ' casts and 1 shard.', null, FORGE_COST.tri + ' gold', 'nerf'),
       C('gem', 'Prestige skins', 'High-tier skins are far rarer purchases. Chests are the cheaper road.', 'Heroes 480', 'Heroes ' + PR.PRICE.heroes, 'nerf'),
       C('star', 'Pentagram star', 'The star is always drawn in full and hits everything inside it.', null, 'Fixed', 'fix')
     ] }
@@ -95,6 +108,8 @@ let rel = RELEASES[0], tab = rel.tabs[0].id;
 function render() {
   $('nwtitle').innerHTML = '<span class="nwver">v' + rel.id + '</span>' + rel.name;
   $('nwlead').textContent = rel.lead;
+  $('nwvers').innerHTML = RELEASES.map(r => '<button data-v="' + r.id + '" class="' + (r === rel ? 'on' : '') + '">v' + r.id + '</button>').join('');
+  for (const b of $('nwvers').children) b.onclick = () => { rel = RELEASES.find(r => r.id === b.dataset.v); tab = rel.tabs[0].id; render(); };
   $('nwtabs').innerHTML = rel.tabs.map(t => '<button data-t="' + t.id + '" class="' + (t.id === tab ? 'on' : '') + '">' + PXI(t.icon, 14) + '<span>' + t.name + '</span></button>').join('');
   for (const b of $('nwtabs').children) b.onclick = () => { tab = b.dataset.t; render(); };
   const t = rel.tabs.find(q => q.id === tab) || rel.tabs[0], B = $('nwbody');
@@ -104,6 +119,6 @@ function render() {
 export const newsUnseen = () => PR.P.news !== RELEASES[0].id;
 export function updateNewsDot() { const d = $('newsdot'); if (d) d.classList.toggle('on', newsUnseen()); }
 export function openNews(openModal) {
-  tab = rel.tabs[0].id; render(); openModal('news');
+  rel = RELEASES[0]; tab = rel.tabs[0].id; render(); openModal('news');
   if (newsUnseen()) { PR.P.news = RELEASES[0].id; PR.save(); } updateNewsDot();
 }

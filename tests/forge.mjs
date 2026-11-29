@@ -71,16 +71,17 @@ const forgeGame = (seed = 3, cls = 'KNIGHT') => { const g = new Game(seed, cls);
 // ---------- rèn chiêu ----------
 { const g = forgeGame(); const p = g.p; p.cores[0] = { type: 'el', el: 'WIND' }; p.cores[1] = { type: 'tri', els: ['FIRE', 'WATER', 'WIND'] }; g.skillCache.clear();
   const C = FG.FORGE_COST, N = FG.FORGE_NEED, k0 = g.coreSkill(p.cores[0]).key, k1 = g.coreSkill(p.cores[1]).key; p.gold = 1e6; p.shards = 1; g.stats.bossKills = 0;
-  ok(/Cast it/.test(FG.forgeCore(g, 0).error || ''), 'forging needs practice with the skill first');
+  ok(/Master this skill/.test(FG.forgeCore(g, 0).error || ''), 'forging needs mastery of the skill first');
   p.castN = { [k0]: N.el.casts, [k1]: N.tri.casts };
-  ok(/titan/.test(FG.forgeCore(g, 1).error || ''), 'a merge-3 skill also needs titan kills'); g.stats.bossKills = N.tri.titans;
+  { const m = FG.mastery(g, g.coreSkill(p.cores[1])); ok(m.full && m.need === N.tri.casts && g.stats.bossKills === 0, 'mastery fills from casts and no titan kill is needed'); }
   p.gold = C.el - 1; ok(!!FG.forgeCore(g, 0).error, 'forging a single skill costs ' + C.el + ' gold');
   p.gold = C.el + C.tri; const r = FG.forgeCore(g, 0); const s = g.coreSkill(p.cores[0]);
   ok(!r.error && p.gold === C.tri && s.forged && /^Forged/.test(s.name), 'forged: ' + s.name);
   ok(!!FG.forgeCore(g, 0).error, 'each skill can be forged only once');
   p.shards = 0; ok(/Shard/.test(FG.forgeCore(g, 1).error || ''), 'forging a merge-3 skill needs a Fusion Shard');
   p.shards = 1; const r2 = FG.forgeCore(g, 1); ok(!r2.error && p.shards === 0 && p.gold === 0 && g.coreSkill(p.cores[1]).forged, 'merge-3 forge: ' + C.tri + ' gold + 1 shard'); }
-{ const g = new Game(4, 'MAGE', { element: 'FIRE' }); g.enemies = []; g.spawnQ = []; const sk = g.coreSkill(g.p.cores[0]); g.p.energy = 999; g.castNow(sk, g.p.x + 100, g.p.y); ok(g.p.castN[sk.key] === 1, 'your own casts count toward forging'); }
+{ const g = new Game(4, 'MAGE', { element: 'FIRE' }); g.enemies = []; g.spawnQ = []; const sk = g.coreSkill(g.p.cores[0]); g.p.energy = 999; g.castNow(sk, g.p.x + 100, g.p.y); ok(g.p.castN[sk.key] === 1 && FG.mastery(g, sk).have === 1, 'your own casts count toward mastery');
+  g.p.castN[sk.key] = FG.FORGE_NEED.el.casts - 1; g.p.energy = 999; g.p.gcd = 0; g.events = []; g.castNow(sk, g.p.x + 100, g.p.y); ok(g.events.some(e => e.ev === 'mastered'), 'reaching mastery announces it'); }
 
 // ---------- 60 nâng cấp ----------
 ok(FORGE_KEYS.length === 48 && Object.keys(TRI_UP).length === 12, `every skill has a forge upgrade (48 regular + 12 merge-3)`);

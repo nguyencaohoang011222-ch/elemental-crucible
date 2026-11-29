@@ -662,7 +662,7 @@ body.touch #hint{bottom:auto;top:64px}
   .tmenu{display:grid;grid-template-columns:1fr 1fr 1fr;width:min(660px,94vw);gap:7px}.tmenu .tbtn{height:38px;font-size:12px;padding:0 14px}.tmenu .tbtn.hero{grid-column:1/-1}
   .topr{top:8px;right:calc(10px + env(safe-area-inset-right))}.topr .ibtn{width:32px;height:32px}}
 /* bảng thông báo cập nhật */
-.nwbox{width:min(880px,96vw);font-variant-ligatures:none}.nwver{font:700 15px system-ui,sans-serif;color:var(--dim);margin-right:8px;vertical-align:middle}.nwbox .sub,.nwc p,.nwd,.nwnote{font-family:system-ui,sans-serif!important}.nwbox .sub{margin-bottom:10px}#nwtabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}#nwtabs button{display:flex;align-items:center;gap:5px}
+.nwbox{width:min(880px,96vw);font-variant-ligatures:none}.nwhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}#nwvers{display:flex;gap:4px}#nwvers button{font:700 11px system-ui,sans-serif;padding:3px 8px;background:#16211d;border:1px solid var(--line);color:var(--dim);cursor:pointer}#nwvers button.on{border-color:var(--gold);color:var(--gold)}.nwver{font:700 15px system-ui,sans-serif;color:var(--dim);margin-right:8px;vertical-align:middle}.nwbox .sub,.nwc p,.nwd,.nwnote{font-family:system-ui,sans-serif!important}.nwbox .sub{margin-bottom:10px}#nwtabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}#nwtabs button{display:flex;align-items:center;gap:5px}
 #nwbody{height:min(380px,50vh);overflow:auto;padding-right:4px}.nwgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .nwc{display:flex;gap:10px;align-items:flex-start;background:#0d1512;border:1px solid var(--line);border-left:4px solid var(--k,#7fb0ff);padding:8px 10px;clip-path:var(--px-step2)}.nwc.nerf{--k:#ff9a4a}.nwc.new{--k:#7fe0ff}.nwc.fix{--k:#8de28a}.nwc.buff{--k:#ffd36b}
 .nwc .nwi{flex:none;width:34px;height:34px;display:grid;place-items:center;background:#16211d}.nwc h4{margin:0;font:700 15px 'Pixelify Sans',monospace;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.nwc h4 em{font:700 10px 'Pixelify Sans',monospace;font-style:normal;text-transform:uppercase;color:#0a0f0d;background:var(--k);padding:1px 5px}
@@ -706,6 +706,8 @@ body.touch #hint{bottom:auto;top:64px}
 @media (max-width:640px){.hvmain{grid-template-columns:1fr}.hvstage{display:none}}
 @media (max-height:500px){.hupg{margin:2px 0;padding:3px;font-size:11px}.hvbox{padding:8px 12px;height:97vh;max-height:97vh;display:flex;flex-direction:column;overflow:hidden}.hvbox h2{font-size:16px;margin:0}#hvtabs{margin:3px 0 6px}#hvtabs button{padding:4px 10px;font-size:11px}.hvmain{flex:1;min-height:0;grid-template-columns:180px minmax(0,1fr);gap:8px}.hvright{gap:6px;min-height:0}#hvside{padding:5px 7px;gap:2px;overflow:hidden}.hvstage{height:54px}.hvart canvas{width:64px;height:48px}.hvbanner{font-size:14px}.hvlv{font-size:13px}.hvstat{font-size:11px;gap:5px}.hvinnate{padding-top:3px}.hvinnate span{display:none}.hvtrackwrap{padding:2px 4px}.hvpath{padding:2px 24px 0}.hvarrow{width:22px}#hvcard{flex:1;min-height:0;padding:5px 8px;gap:8px;overflow:hidden}.hvcicon{width:36px;height:36px}.hvcicon img{width:24px;height:24px}#hvcard h4{font-size:13px;gap:6px}#hvcard p{font-size:11px;margin-top:2px;line-height:1.25}.hvslot em{margin-top:1px}.hvslot small{min-height:22px;font-size:9px}.hvmsg{display:none}.hvbox .row{margin-top:4px}.hvbox .row .btn{padding:5px 12px}}
 @media (max-height:500px){#newrun .box{padding:8px 14px;max-height:97vh}#newrun .steps{margin:0 0 2px}#newrun .nrtitle{margin:2px 0 4px;font-size:15px}#newrun .hcard .art{height:92px!important;min-height:0!important;aspect-ratio:auto!important}#newrun .hcard .art canvas{object-position:center 35%}#newrun .hcard .info{padding:4px 8px}#newrun .hcard .ha{display:none}#newrun .hcard .hn{font-size:14px;margin:0}#newrun .hcard .hstat{height:12px;margin:1px 0;font-size:9px}#newrun .hcard .hstat svg{width:10px;height:10px}#newrun .hcard .hlvl{margin:0;font-size:10px}#newrun .hcard,#newrun .hcards{min-height:0!important}#newrun .row{margin-top:4px}#newrun .row .btn{padding:5px 14px}}
+.sitem2 .mast{display:flex;align-items:center;gap:8px;margin:5px 0 2px;font:700 11px system-ui,sans-serif;color:#c9b67a}.sitem2 .mast .tube{flex:1;height:12px;background:#070a09;border:2px solid #4a3a14;border-radius:7px;overflow:hidden;box-shadow:inset 0 2px 0 #000a}.sitem2 .mast .tube b{display:block;height:100%;background:linear-gradient(#7ef0ff 0 40%,#2a9ac0 40% 100%);border-radius:5px;transition:width .3s}.sitem2 .mast em{font-style:normal;min-width:52px;text-align:right;color:#e8ece9}.sitem2 .mast.full .tube{border-color:#c9a640}.sitem2 .mast.full .tube b{background:linear-gradient(#fff3b0 0 40%,#e0a82a 40% 100%)}.sitem2 .mast.full em{color:#ffe27a}
+.mbar{position:absolute;left:5px;right:5px;bottom:3px;height:6px;background:#050807e6;border:1px solid #000;border-radius:4px;overflow:hidden;pointer-events:none;z-index:2}.mbar b{display:block;height:100%;width:0;background:linear-gradient(#7ef0ff 0 50%,#2a9ac0 50% 100%)}.mbar.full{box-shadow:0 0 5px #ffd36b}.mbar.full b{background:linear-gradient(#fff3b0 0 50%,#e0a82a 50% 100%)}.tsk .mbar{left:22%;right:22%;bottom:7%}
 </style></head><body>
 <canvas id="c"></canvas>
 
@@ -752,7 +754,7 @@ body.touch #hint{bottom:auto;top:64px}
   <button class="ibtn" data-act="fullscreen" data-tip="Fullscreen" aria-label="Fullscreen"><i data-px="expand" data-size="18"></i></button>
   <div class="gempill" id="titlegems"></div>
 </div>
-<div class="ver">v0.2 · T: trailer</div>
+<div class="ver">v0.3 · T: trailer</div>
 <button class="redeemlink" id="redeembtn">Redeem code</button>
 <button class="newsbtn" data-act="news" data-tip="What's New" aria-label="What's New"><i data-px="megaphone" data-size="30"></i><i class="ndot" id="newsdot"></i></button></div>
 
@@ -846,7 +848,7 @@ body.touch #hint{bottom:auto;top:64px}
   <div class="row"><span id="hvnext"></span><button class="btn go" id="hvbuy"></button><button class="btn" data-close>Close</button></div>
 </div></div>
 <div id="news" class="screen modal"><div class="box nwbox">
-  <h2 id="nwtitle">What's New</h2><p class="sub" id="nwlead"></p>
+  <div class="nwhead"><h2 id="nwtitle">What's New</h2><div id="nwvers"></div></div><p class="sub" id="nwlead"></p>
   <div class="tabs seg" id="nwtabs"></div><div id="nwbody"></div>
   <div class="row"><button class="btn go" data-close>Got it</button></div>
 </div></div>
