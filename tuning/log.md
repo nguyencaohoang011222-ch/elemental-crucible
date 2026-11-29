@@ -19,3 +19,5 @@ One line per `/tune` round (kept or reverted). Score = `node tools/tune/check.mj
 | 2026-11-29 | 39 skill knobs (kits.js), automated loop of single-knob steps, each at most 15%, totals clamped (dmg x0.55-1.6, burn x0.5-1.4, cd x0.85-1.6) | see commit | skill rows off 39 of 57; worst Meteor Shower 5.9 -> 3.5 | 38.044 → 22.562 | kept (74 of 400 steps) |
 | 2026-11-29 | `BOSSHP` 5/10/15/25 (game.js) | 1.3/0.88/1/0.78 → 1.15/0.76/0.87/0.7 | strong S15 119 → 88 s, boss S10 -20% | 28.814 → 25.772 | kept |
 | 2026-11-29 | Colossus `dmg` (boss.js), `BOSSHP` 5/10/25 | 0.8 → 0.68; 1.15/0.76/0.7 → 1/0.65/0.68 | Normal progress 5.5 → 6.0, Brutal ratio 0.64 → 0.61 | 25.772 → 24.663 | kept |
+| 2026-11-29 | Colossus `dmg`, `BOSSHP` 5/10/15/20/25 | 0.68 → 0.58; 1/0.65/0.87/1/0.68 → 0.9/0.57/0.87/0.87/0.65 | progress 6.0 → 6.2 but boss time spread 1.25 → 1.69 | 24.663 → 24.684 | reverted |
+| 2026-11-29 | `BOSSHP` 10/15/20/25 | 0.65/0.87/1/0.68 → 0.57/0.87/0.87/0.65 | boss S10 times now all under 100 s | 24.663 → 23.486 | kept |

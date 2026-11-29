@@ -89,7 +89,7 @@ export const BURN = { mob: 3.3, boss: 10 };
 export const COST = { flat: 7, perCd: 3.4, tier: [1.15, 1, 1] };
 export const BRUTAL = { count: 1.35, aggro: 1.4, elite: 0.55, twinSpread: 0.2 };
 // máu boss theo stage (nhân thêm vào def.hp): boss sau trâu hơn theo sức người chơi; đo bằng tools/tune/bosstrial.mjs --strong
-export const BOSSHP = { 5: 1, 10: 0.65, 15: 0.87, 20: 1, 25: 0.68 };
+export const BOSSHP = { 5: 1, 10: 0.57, 15: 0.87, 20: 0.87, 25: 0.65 };
 export const COOP = { hp: 0.5, boss: 0.7, count: 0.3, revive: 2, reviveR: 70, reviveHp: 0.4 };   // mỗi người thêm: máu quái +50%, máu boss +70%, số quái +30%
 export const MAP_HP = { forest: 1, dungeon: 1.2, frost: 1.4, volcano: 1.6, palace: 1.8 };   // máu gốc quái thường theo map
 export class Game extends Sim {
