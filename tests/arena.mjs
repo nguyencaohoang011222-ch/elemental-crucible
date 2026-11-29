@@ -8,7 +8,7 @@ for (const [st, [id, key, crates]] of Object.entries(EXPECT)) {
   const x0 = g.p.x, y0 = g.p.y; g.startStage(+st);
   const T = g.world.temp.filter(o => o.arena), solid = T.filter(o => o.solid), box = T.filter(o => o.supply), rim = T.filter(o => o.type === 'rimrock');
   ok(g.boss && g.boss.type === id && g.p.x === x0 && g.p.y === y0, `S${st} ${id}: arena built where the player stands (no teleport)`);
-  ok(solid.some(o => o.type === key) && rim.length > 60 && box.length === crates, `S${st}: ${solid.length} solid pieces (${key}), rim ${rim.length}, ${box.length} supply crates`);
+  ok(solid.some(o => o.type === key) && rim.length > 60 && box.length <= crates && box.length >= crates - 1,   /* thùng trùng khe cổng bị bỏ (tuỳ góc xoay ngẫu nhiên) */ `S${st}: ${solid.length} solid pieces (${key}), rim ${rim.length}, ${box.length} supply crates`);
   ok(T.every(o => dist(o.x, o.y, g.p.x, g.p.y) > o.r + g.p.r), `S${st}: nothing spawns on top of the player`);
   ok(!g.world.blocked(g.boss.x, g.boss.y, g.boss.r * 0.55), `S${st}: boss stands on free ground`);
   const one = solid.find(o => o.type === key); g.world.damageObstacles(one.x, one.y, 10, 99999);

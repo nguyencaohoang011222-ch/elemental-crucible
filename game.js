@@ -21,7 +21,9 @@ const TAU = Math.PI * 2;
 export const MAJOR_STAGES = [3, 7, 12, 18, 22];
 export const BOSS_STAGES = { 5: 0, 10: 2, 15: 1, 20: 4, 25: 3 }; // Storm Sovereign là boss cuối
 export const LAST_STAGE = 25;
-export const WAVE_REST = 1.75, STAGE_REST = 2.5, GATE_TRAVEL = 0.75;   // nghỉ giữa wave / dọn stage / bước qua cổng (tối dần)
+export const WAVE_REST = 1.75, STAGE_REST = 2.5, GATE_TRAVEL = 0.75;
+// stage thường: đợt nhỏ (4 → 6 con), 2–3 đợt; đợt sau chỉ ra khi đợt trước còn ≤ left con, hoặc còn ≤ late con sau lateT giây (không dồn đám đông)
+export const WAVES = { size: n => n <= 5 ? 4 : n <= 11 ? 5 : 6, count: n => n <= 5 ? 2 : 3, left: 1, late: 2, lateT: 14, hpStep: 0.10 };   // nghỉ giữa wave / dọn stage / bước qua cổng (tối dần)
 export const BAR_SIZE = 4, BAG_SIZE = 6, INV_SIZE = BAR_SIZE + BAG_SIZE;
 export const MAX_BAR = BAR_SIZE;
 const BASIC_KINDS = new Set(['slash', 'wave']);
@@ -201,11 +203,11 @@ export class Game extends Sim {
   hasUlt() { return this.p.cores.some(c => c && (c.type === 'tri' || c.type === 'inf')); }
   swapInv(i, j) { const v = this.p.cores; if (i === j || i < 0 || j < 0 || i >= INV_SIZE || j >= INV_SIZE) return; [v[i], v[j]] = [v[j], v[i]]; this.p.queued = null; }
   swapBar(i, j) { this.swapInv(i, j); }
-  onKill(e) { onDeath(this, e); relicKill(this, e, this._lastKind); const ed = ENEMIES[e.type] || {}; if (e._lastSk) onKillF(this, e, e._lastSk); if (ed.illusion || ed.mini) return; if (!this.training || this.labGold) { if (e.boss) { this.dropGold(BOSS_GOLD(this.bossGoldN || 0), e.x, e.y); this.bossGoldN = (this.bossGoldN || 0) + 1; } else if (e.type !== 'DUMMY') { const v = goldRoll(this, ed.elite ? 'ELITE' : ed.tier === 2 ? 'CHARGER' : 'GRUNT'); if (v) this.dropGold(v, e.x, e.y); } } if (!e.boss && e.type !== 'DUMMY') { const ai = ed.ai, base = ed.elite ? KILL_ENERGY.ELITE : ed.tier === 2 ? KILL_ENERGY.CHARGER : KILL_ENERGY.GRUNT; this.gainEnergy(base + (this.p.mods.energyKill || 0) + (this.p.mods.energyKillPct || 0) * this.p.energyMax); this.emit('killEnergy', { x: e.x, y: e.y, v: base }); } if (ed.elite) { this.rollDrop('elite', e.x, e.y); this.dropAt('energy', e.x, e.y); return; } if (!e.boss) { const ai = ed.ai; this.rollDrop(ed.tier !== 2 ? 'GRUNT' : isRanged(ed) ? 'SHOOTER' : 'CHARGER', e.x, e.y); return; } if (e.boss) { this.dropAt('heal', e.x, e.y); this.dropAt('energy', e.x + 20, e.y); this.dropAt('stat', e.x - 20, e.y); this.dropAt('stat', e.x, e.y + 20); } else this.rollDrop(e.type, e.x, e.y); }
+  onKill(e) { onDeath(this, e); relicKill(this, e, this._lastKind); const ed = ENEMIES[e.type] || {}; if (e._lastSk) onKillF(this, e, e._lastSk); if (ed.illusion || ed.mini) return; if (!this.training || this.labGold) { if (e.boss) { this.dropGold(BOSS_GOLD(this.bossGoldN || 0), e.x, e.y); this.bossGoldN = (this.bossGoldN || 0) + 1; } else if (e.type !== 'DUMMY') { const v = Math.round(goldRoll(this, ed.elite ? 'ELITE' : ed.tier === 2 ? 'CHARGER' : 'GRUNT') * (this.lootMul || 1)); if (v) this.dropGold(v, e.x, e.y); } } if (!e.boss && e.type !== 'DUMMY') { const ai = ed.ai, base = (ed.elite ? KILL_ENERGY.ELITE : ed.tier === 2 ? KILL_ENERGY.CHARGER : KILL_ENERGY.GRUNT) * (this.lootMul || 1); this.gainEnergy(base + (this.p.mods.energyKill || 0) + (this.p.mods.energyKillPct || 0) * this.p.energyMax); this.emit('killEnergy', { x: e.x, y: e.y, v: base }); } if (ed.elite) { this.rollDrop('elite', e.x, e.y); this.dropAt('energy', e.x, e.y); return; } if (!e.boss) { const ai = ed.ai; this.rollDrop(ed.tier !== 2 ? 'GRUNT' : isRanged(ed) ? 'SHOOTER' : 'CHARGER', e.x, e.y); return; } if (e.boss) { this.dropAt('heal', e.x, e.y); this.dropAt('energy', e.x + 20, e.y); this.dropAt('stat', e.x - 20, e.y); this.dropAt('stat', e.x, e.y + 20); } else this.rollDrop(e.type, e.x, e.y); }
   rollDrop(src, x, y) {
     const d = DROPS[src]; if (!d) return;
     if (src === 'supply') this.dropAt('energy', x, y); // thùng đấu trường: 2 viên năng lượng
-    if (this.rand() < d.e) this.dropAt('energy', x, y);
+    if (this.rand() < d.e * (this.lootMul || 1)) this.dropAt('energy', x, y);
     const sc = this.p.mods.scav || 0; if (sc && SCAVENGE.src.includes(src) && this.rand() < SCAVENGE.chance[Math.min(sc, SCAVENGE.chance.length) - 1]) this.dropAt('heal', x, y);
     if (d.shard && this.rand() < d.shard) this.dropAt('shard', x, y);
     if (GOLD[src] && (!this.training || this.labGold)) { const v = goldRoll(this, src); if (v) this.dropGold(v, x, y); }
@@ -719,8 +721,8 @@ export class Game extends Sim {
 
   // ---------- kẻ địch ----------
   spawnAt(type, x, y) {
-    // máu: +13% mỗi stage; quái thường của map sau có máu gốc cao hơn (áp dụng cả trong phòng tập)
-    const d = ENEMIES[type], inBoss = !!(this.boss && !this.boss.dead), mapMul = d.elite || d.illusion || d.mini || inBoss || type === 'DUMMY' ? 1 : (MAP_HP[this.theme] || 1), s = type === 'DUMMY' ? 1 : (this.training ? 1 : (1 + (inBoss ? 0.09 : 0.13) * Math.max(0, this.stage - 1)) * this.diff.hp) * mapMul;   // lính boss gọi ra giữ thang máu cũ
+    // máu: +10% mỗi stage (WAVES.hpStep); quái thường của map sau có máu gốc cao hơn (áp dụng cả trong phòng tập)
+    const d = ENEMIES[type], inBoss = !!(this.boss && !this.boss.dead), mapMul = d.elite || d.illusion || d.mini || inBoss || type === 'DUMMY' ? 1 : (MAP_HP[this.theme] || 1), s = type === 'DUMMY' ? 1 : (this.training ? 1 : (1 + (inBoss ? 0.09 : WAVES.hpStep) * Math.max(0, this.stage - 1)) * this.diff.hp) * mapMul;   // lính boss gọi ra giữ thang máu cũ
     const cm = type === 'DUMMY' ? 1 : 1 + COOP.hp * (this.coopN - 1);
     const e = { id: this.nextId++, type, x, y, r: d.r, hp: d.hp * s * cm, max: d.hp * s * cm, kx: 0, ky: 0, flash: 0, state: 'move', st: 0.8 + this.rand() * 1.1, atkCd: 0.4 + this.rand() * 0.7, dead: false, ta: 0, spawn: 0.4, flank: (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 0.8),
       burn: 0, burnTick: 0, wet: 0, slow: 0, slowAmt: 0, root: 0, freeze: 0, stun: 0, blind: 0, rootImm: 0, idle: 0 };
@@ -786,22 +788,25 @@ export class Game extends Sim {
       this.enemies = this.enemies.filter(e => e.type === 'DUMMY');
       this.hazards = []; this.foes = []; this.blizzard = null; p.bchill = 0;
       const gate = n < LAST_STAGE && !this.lab ? { x: p.x, y: p.y - ARENA_R + 70, theme: themeForStage(n + 1), state: 'sealed', t: 0 } : null;   // cổng sang biome kế: nằm giữa vách trên của đấu trường
-      buildArena(this, BOSS_DEFS[bi].id, gate); this.portal = gate; p.energy = p.energyMax; // vào trận boss: nạp đầy năng lượng một lần
+      this.lootMul = 1; buildArena(this, BOSS_DEFS[bi].id, gate); this.portal = gate; p.energy = p.energyMax; // vào trận boss: nạp đầy năng lượng một lần
       let bx = p.x + 380, by = p.y;
       for (let k = 0; k < 24; k++) { const a = this.rand() * TAU; bx = p.x + Math.cos(a) * 380; by = p.y + Math.sin(a) * 380; if (!this.world.blocked(bx, by, BOSS_DEFS[bi].r)) break; }
       this.bossDropNext = 0.875; this.boss = makeBoss(this, bi, bx, by); this.boss.hp = this.boss.max = this.boss.max * this.diff.hp * (BOSSHP[this.stage] || 1) * (1 + COOP.boss * (this.coopN - 1)); this.enemies.push(this.boss);
       this.emit('bossIntro', { name: BOSS_DEFS[bi].name, epithet: BOSS_DEFS[bi].epithet, idx: bi });
     } else {
       if (this.arena) teardownArena(this, true); this.boss = null;
-      const total = Math.round((5 + n * 1.2) * (1 + COOP.count * (this.coopN - 1)) * (this.brutal ? BRUTAL.count : 1)), list = [];   // ít quái hơn nhưng trâu hơn
-      for (let i = 0; i < total; i++) {
-        const r = this.rand(), wc = n >= 2 ? 0.25 + n * 0.015 : 0, ws = n >= 3 ? 0.22 + n * 0.012 : 0;
-        const ty = rosterType(this, r < ws ? 'SHOOTER' : r < ws + wc ? 'CHARGER' : 'GRUNT'); list.push(ty);
-        if (ENEMIES[ty].pack && i < total - 1) { list.push(ty); i++; } // bầy (Cinder Imp) ra theo cặp
+      const waves = WAVES.count(n), per = Math.round(WAVES.size(n) * (1 + COOP.count * (this.coopN - 1)) * (this.brutal ? BRUTAL.count : 1)), total = per * waves, list = [];   // đợt nhỏ: từng con có đất diễn
+      // thành phần cố định mỗi đợt: 1/3 hạng nặng (từ stage 2), 1/3 tầm xa (từ stage 3), còn lại quái thường — không còn đợt toàn tanker
+      for (let w = 0; w < waves; w++) {
+        const heavy = n >= 2 ? Math.max(1, Math.floor(per / 3)) : 0, ranged = n >= 3 ? Math.max(1, Math.floor(per / 3)) : 0, wave = [];
+        for (let i = 0; i < per; i++) wave.push(rosterType(this, i < heavy ? 'CHARGER' : i < heavy + ranged ? 'SHOOTER' : 'GRUNT'));
+        for (let i = wave.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [wave[i], wave[j]] = [wave[j], wave[i]]; }
+        list.push(...wave);
       }
+      this.lootMul = Math.min(2, Math.max(1, (5 + 1.2 * n) / (WAVES.size(n) * waves)));   // ít quái hơn trước: mỗi con rơi nhiều vàng / năng lượng hơn để tổng mỗi stage giữ như cũ
       this.sinceElite = (this.sinceElite || 0) + 1;
       if (n >= 2 && (this.rand() < (this.brutal ? BRUTAL.elite : 0.35) || this.sinceElite >= (this.brutal ? 2 : 3))) { list.splice(Math.floor(list.length * 0.55), 0, eliteFor(this.theme)); this.sinceElite = 0; }
-      this.spawnQ = list; this.stageTotal = total; this.waveOf = Math.ceil(list.length / Math.ceil(total / 3));
+      this.spawnQ = list; this.stageTotal = total; this.wavesLeft = waves; this.waveOf = waves;
       if (!this.training && rollForge(this, n, false)) { placeForge(this, FORGE_R); this.emit('forgeNear', { name: smithOf(this.theme).name, theme: this.theme }); }
     }
     this.emit('stageStart', { n, boss: bi !== undefined });
@@ -818,7 +823,7 @@ export class Game extends Sim {
     if (this.spawnQ.length) {
       if (this.waveRest > 0) { this.waveRest -= dt; if (this.waveRest <= 0) this.nextWave(); }
       else if (alive === 0 && this.waveN > 0) { this.waveRest = WAVE_REST; this.emit('waveClear', { n: this.waveN, of: this.waveOf }); }   // dọn sạch wave: thở một nhịp
-      else if (this.burstT <= 0 || this.waveN === 0) this.nextWave();   // wave đầu ra ngay khi vào stage
+      else if (this.waveN === 0 || alive <= WAVES.left || (this.burstT <= 0 && alive <= WAVES.late)) this.nextWave();   // wave đầu ra ngay; sau đó chờ đợt trước gần hết
       return;
     }
     if (alive === 0 && this.forge && this.holdForge && !this.forgeHold) { this.forgeHold = true; this.foes = []; this.emit('forgeHold', { n: this.stage, name: smithOf(this.forge.theme).name }); return; }   // còn thợ rèn: chờ người chơi mua xong rồi tự bấm qua
@@ -827,9 +832,9 @@ export class Game extends Sim {
   }
   nextWave() {
     this.waveRest = 0;
-    const n = Math.min(this.spawnQ.length, Math.ceil(this.stageTotal / 3));
+    const n = Math.min(this.spawnQ.length, Math.ceil(this.spawnQ.length / Math.max(1, this.wavesLeft || 3))); this.wavesLeft = Math.max(1, (this.wavesLeft || 3) - 1);
     this.spawnWave(this.spawnQ.splice(0, n)); this.waveN++;
-    this.burstT = 9;
+    this.burstT = WAVES.lateT;
     this.emit('burst', { n: this.waveN, of: this.waveOf });
   }
   // boss gục: hit-stop + chậm, đồ bung ra sàn, đi nhặt thoải mái; cổng ở vách trên mở ra, bước vào để sang biome kế

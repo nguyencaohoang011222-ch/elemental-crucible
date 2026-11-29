@@ -128,15 +128,19 @@ export function envHit(g, x, y, r, sk, eff) {
   else applyEl(g, x, y, r * 0.8, el);
 }
 
-// lá chắn/giáp phía trước của quái
+// lá chắn/giáp phía trước của quái: phần sát thương còn lại khi trúng mặt trước; khiên xoay theo hướng đi với tốc độ turn (rad/s)
+export const FRONT = { shot: 0.5, melee: 0.7, armor: 0.4, turn: 2 };
+// khiên hướng về người chơi nhưng xoay chậm: vòng ra sườn / sau lưng là đánh trúng thân
+export function turnShield(g, e, dt) { const want = Math.atan2(g.p.y - e.y, g.p.x - e.x); if (e.shieldA === undefined) e.shieldA = want; const dA = angDiff(want, e.shieldA), m = FRONT.turn * dt; e.shieldA += Math.max(-m, Math.min(m, dA)); }
 export function frontGuard(g, e, dmg, a, kind) {
   const d = ENEMIES[e.type]; if (!d || !d.front || kind === 'burn' || kind === 'env') return dmg;
-  const face = e.state === 'move' || d.front === 'shield' ? Math.atan2(g.p.y - e.y, g.p.x - e.x) : e.ta;
+  if (d.front === 'shield' && e.state !== 'move') return dmg;   // đang ra chiêu: khiên hạ xuống, cửa sổ phản đòn
+  const face = d.front === 'shield' ? (e.shieldA ?? Math.atan2(g.p.y - e.y, g.p.x - e.x)) : e.state === 'move' ? Math.atan2(g.p.y - e.y, g.p.x - e.x) : e.ta;
   if (Math.abs(angDiff(a + Math.PI, face)) > 1.1) return dmg;
-  if (d.front === 'armor') { g.emit('block', { x: e.x, y: e.y }); return dmg * 0.3; }
+  if (d.front === 'armor') { g.emit('block', { x: e.x, y: e.y }); return dmg * FRONT.armor; }
   e.blockT = 0.35;
-  if (PROJ.has(kind)) { g.emit('block', { x: e.x, y: e.y }); return dmg * 0.1; }
-  return dmg * 0.6;
+  if (PROJ.has(kind)) { g.emit('block', { x: e.x, y: e.y }); return dmg * FRONT.shot; }
+  return dmg * FRONT.melee;
 }
 export function onDeath(g, e) {
   const d = ENEMIES[e.type]; if (!d) return;

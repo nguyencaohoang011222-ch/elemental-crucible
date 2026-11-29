@@ -71,6 +71,8 @@ export const RELEASES = [{
       C('trophy', 'Boss shard alert', 'Picking up a boss skin shard shows a big announcement with your progress.', null, 'New', 'new'),
       C('gem', 'Shared gift codes', 'Gift codes from the developer work for everyone, even without signing in. Press Redeem code on the title screen.', null, 'New', 'new'),
       C('trophy', 'Fresh leaderboard', 'Each game version has its own ranking. v0.2 starts empty; old records stay on the v0.1 board.', null, 'New', 'new'),
+      C('swords', 'Smaller, sharper waves', 'Stages send waves of 4 to 6 enemies with a fixed mix (a third heavy, a third ranged) and the next wave waits until you nearly clear the last one. Enemies have less health and each one drops more gold and energy.', 'Up to 34 at once', '5–6 per wave', 'nerf'),
+      C('lock', 'Glacial Sentinel', 'Its shield now turns slowly and drops while it attacks: flank it or hit it after a slam. It blocks half of a frontal shot instead of nine tenths, and has less health.', 'Shot ×0.1', 'Shot ×0.5', 'buff'),
       C('flame', 'Ignivar takes flight', 'The dragon now flies over rocks, swoops down on you when you keep your distance, chains a claw combo after a dive and its sweeping breath follows you.', 'Walks around rocks', 'Flies, swoops', 'nerf'),
       C('swords', 'Titanslayer is a Brutal prize', 'Win on Brutal to earn that hero’s Titanslayer skin. Your first victory ever still gives the Crown Lightning dash. Skins you already own stay yours.', 'Any win', 'Brutal win', 'nerf'),
       C('hourglass', 'Brutal season paused', 'The season ranking and its rewards are put away for now.', null, 'Paused', 'nerf'),

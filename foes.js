@@ -2,7 +2,7 @@
 // Rừng giữ bộ quái gốc (melee / charger / shooter trong sim.js). Mỗi quái ở đây có khuôn hành vi riêng,
 // chạy trong enemiesExtra (sau AI gốc). Mọi đòn mở đầu đi qua cổng tấn công g.gate(e) để không bao giờ đánh cùng nhịp.
 import { ENEMIES, dist, angDiff } from './sim.js';
-import { applyEl, chill } from './gameenv.js';
+import { applyEl, chill, turnShield } from './gameenv.js';
 
 const TAU = Math.PI * 2;
 const add = (k, o) => { ENEMIES[k] = { mass: 1, gold: 1, tier: 1, ...o }; };
@@ -12,7 +12,7 @@ add('WEAVER',       { name: 'Mycelium Weaver',   ai: 'weaver',    hp: 55,  speed
 add('HUSK',         { name: 'Brute Stalker',     ai: 'husk',      hp: 120, speed: 72,  r: 18, dmg: 15, color: '#a8e05a', mass: 2.2, tier: 2, trail: 'poison', immune: 'poison' });
 add('FROSTSTALKER', { name: 'Frost Stalker',     ai: 'stalker',   hp: 70,  speed: 150, r: 15, dmg: 20, color: '#bfe8ff', mass: 1.0 });
 add('CRYOMAGE',     { name: 'Cryo Conjurer',     ai: 'conjurer',  hp: 52,  speed: 80,  r: 14, dmg: 14, color: '#9fe6ff', mass: 0.8, tier: 2, ranged: true });
-add('SENTINEL',     { name: 'Glacial Sentinel',  ai: 'sentinel',  hp: 150, speed: 58,  r: 19, dmg: 16, color: '#7fd0ff', mass: 2.6, tier: 2, front: 'shield' });
+add('SENTINEL',     { name: 'Glacial Sentinel',  ai: 'sentinel',  hp: 120, speed: 58,  r: 19, dmg: 16, color: '#7fd0ff', mass: 2.6, tier: 2, front: 'shield' });
 add('CINDERIMP',    { name: 'Cinder Imp',        ai: 'swarm',     hp: 30,  speed: 150, r: 11, dmg: 9,  color: '#ff8a3a', mass: 0.6, death: 'explode', pack: 2 });
 add('BOMBARDIER',   { name: 'Pyro Bombardier',   ai: 'mortar',    hp: 60,  speed: 70,  r: 16, dmg: 22, color: '#ff7a2a', mass: 1.2, tier: 2, ranged: true });
 add('JUGGERNAUT',   { name: 'Obsidian Juggernaut', ai: 'jugg',    hp: 170, speed: 55,  r: 20, dmg: 18, color: '#9a6aff', mass: 3.0, tier: 2, front: 'armor' });
@@ -49,6 +49,7 @@ const die = (g, e) => { e.dead = true; e.hp = 0; g.emit('kill', { x: e.x, y: e.y
 
 export function foeAI(g, e, d, dt) {
   if (e.blockT > 0) e.blockT -= dt;
+  if (d.front === 'shield' && !(e.freeze > 0 || e.stun > 0)) turnShield(g, e, dt);   // khiên xoay chậm theo người chơi
   if (e.spawn > 0) return;
   if (e.freeze > 0 || e.stun > 0) { if (e.state === 'pounce' || e.state === 'lunge') { e.state = 'stagger'; e.st = 0.6; } return; }
   const p = g.p, dp = dist(e.x, e.y, p.x, p.y), toP = Math.atan2(p.y - e.y, p.x - e.x), ds = g.dmgScale || 1, blind = e.blind > 0;
