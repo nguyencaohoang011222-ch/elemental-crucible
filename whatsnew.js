@@ -42,7 +42,7 @@ export const RELEASES = [{
     ] },
     { id: 'survive', name: 'Survival', icon: 'heart', cards: [
       C('potionHp', 'No more healing drops', 'Monsters, crates and titans no longer drop health. Buy potions from the smith.', 'Drops everywhere', 'Potions only', 'nerf'),
-      C('lock', 'No more stat pickups', 'Breaking crates, chests and monsters never grants stats. Stats come from upgrade cards and the smith. Treasure chests hold more gold.', 'Stats from loot', 'Removed', 'nerf'),
+      C('lock', 'No more stat pickups', 'Breaking crates, chests and monsters never grants stats. Stats come from upgrade cards. Treasure chests hold more gold.', 'Stats from loot', 'Removed', 'nerf'),
       C('bag', 'New upgrade: Scavenger', 'Breaking crates and chests can drop a small heal.', null, '12 / 20 / 28%', 'new'),
       C('skull', 'Poison hurts by health', 'Poison drains a share of your max health each second, more on Brutal.', 'Flat', pct(ENVDOT.poison) + ' / s', 'nerf'),
       C('flame', 'Fire and lava', 'Fire and lava also take a share of your max health.', 'Flat', 'Lava ' + pct(ENVDOT.lava) + ' / s', 'nerf'),
@@ -59,6 +59,7 @@ export const RELEASES = [{
     { id: 'ult', name: 'Ultimates', icon: 'swords', extra: 'roles' },
     { id: 'skills', name: 'Skills', icon: 'flame', extra: 'balance' },
     { id: 'forge', name: 'Forge & Shop', icon: 'anvil', cards: [
+      C('lock', 'No stat shop', 'The smith no longer sells stat upgrades. Spend gold on forging, relics and potions.', 'Buy stats', 'Removed', 'nerf'),
       C('anvil', 'Forging needs mastery', 'Cast a skill enough times and defeat titans before the smith will forge it.', 'Gold only', 'Practice + titans', 'nerf'),
       C('coin', 'Single skill', FORGE_NEED.el.casts + ' casts.', null, FORGE_COST.el + ' gold', 'nerf'),
       C('coin', 'Two elements', FORGE_NEED.duo.casts + ' casts, ' + FORGE_NEED.duo.titans + ' titan.', null, FORGE_COST.duo + ' gold', 'nerf'),

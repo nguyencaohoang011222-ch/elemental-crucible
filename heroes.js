@@ -9,10 +9,10 @@ export const FORGE_LEVEL = { el: 3, duo: 10, inf: 10, tri: 15 };
 export const POTION_LV = 8, REROLL_LV = 12;
 
 export const INNATE = {
-  KNIGHT: { name: 'Shockwave Sweep', text: 'A full charge releases a shockwave all around you.', icon: 'swords' },
-  RANGER: { name: 'Focus', text: 'Time slows while you draw a charged shot.', icon: 'hourglass' },
-  MAGE: { name: 'Storm Orb', text: 'Charged orbs refill energy on hit; a full charge chains lightning.', icon: 'bolt' },
-  AXIOM: { name: 'Axiom', text: '', icon: 'star' }
+  KNIGHT: { name: 'Shockwave Sweep', text: 'A full charge releases a shockwave all around you.', icon: 'swords', art: 'shockwave' },
+  RANGER: { name: 'Focus', text: 'Time slows while you draw a charged shot.', icon: 'hourglass', art: 'focuseye' },
+  MAGE: { name: 'Storm Orb', text: 'Charged orbs refill energy on hit; a full charge chains lightning.', icon: 'bolt', art: 'stormorb' },
+  AXIOM: { name: 'Axiom', text: '', icon: 'star', art: 'star' }
 };
 // đường cấp: mỗi cấp một phần thưởng
 export const TRACK = [
@@ -32,6 +32,10 @@ export const TRACK = [
   { lv: 14, kind: 'dmg', title: '+3% damage', icon: 'swords' },
   { lv: 15, kind: 'forge', title: 'Forge ultimates · Master', icon: 'trophy' }
 ];
+// đường cấp: chỉ lộ REVEAL_AHEAD cấp phía trước, xa hơn bị che; mốc lớn (nhận việc, rèn, nội tại) vẽ huy chương to
+export const REVEAL_AHEAD = 4;
+export const revealed = (level, node) => node <= level + REVEAL_AHEAD;
+export const isKeystone = t => t.kind === 'start' || t.kind === 'forge' || t.kind === 'innate';
 const count = (lv, kind) => TRACK.filter(t => t.kind === kind && t.lv <= lv).length;
 export function heroPerks(level) {
   if (level === undefined || level === null) return { level: MAX_LEVEL, innate: true, hp: 0, dmg: 0, potion: false, reroll: false };

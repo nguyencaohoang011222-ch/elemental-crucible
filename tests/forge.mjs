@@ -60,11 +60,7 @@ const forgeGame = (seed = 3, cls = 'KNIGHT') => { const g = new Game(seed, cls);
   r = FG.sellShard(g); ok(r.gold === 70 && p.shards === 1 && p.gold === 160, 'selling a Fusion Shard gives 70 gold');
   ok(!('buyShard' in FG), 'the smith never sells shards');
   const only = p.cores.findIndex(Boolean); ok(!!FG.sellCore(g, only).error, 'you cannot sell your last core');
-  p.gold = 1000; const c1 = FG.statPrice(g, 'hp'), m0 = p.max; FG.buyStat(g, 'hp'); const c2 = FG.statPrice(g, 'hp');
-  ok(p.max > m0 && c2 === Math.round(c1 * 1.25), `stat: +max HP (${m0} → ${p.max}), price ${c1} → ${c2}`);
-  const s0 = p.speedMul; FG.buyStat(g, 'spd'); ok(p.speedMul > s0, 'stat: move speed goes up');
-  ok(FG.buyStat(g, 'hp').error === 'Sold out this visit.', 'each stat can be bought once per smith visit'); FG.enterForge(g); ok(!FG.buyStat(g, 'hp').error, 'a new visit re-opens the stat');
-  p.gold = 0; ok(!!FG.buyStat(g, 'dmg').error, 'cannot buy without gold'); }
+  ok(!('buyStat' in FG) && !('STAT_SHOP' in FG), 'the smith sells no stat upgrades'); }
 { const g = new Game(3, 'KNIGHT'); let tot = 0; for (let i = 0; i < 100; i++) tot += FG.goldRoll(g, 'GRUNT'); ok(tot > 180 && tot < 330, 'grunts drop gold by chance (100 kills → ' + tot + ')'); ok(FG.BOSS_GOLD(0) >= 300 && FG.FORGE_COST.tri === 850, 'boss gold 300+, merge-3 forge costs 850'); }
 { const g = forgeGame(); const p = g.p; p.gold = 1000; g.director = () => {}; // giữ stage đang đánh
   for (let i = 0; i < 4; i++) FG.buyPotion(g, 'hp'); ok(p.potions.hp === 3 && p.gold === 1000 - 3 * 40, 'carry at most 3 health potions (40 gold each)');

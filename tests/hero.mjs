@@ -3,7 +3,7 @@ import { Game } from '../game.js';
 import * as FG from '../forge.js';
 import { rollMinor } from '../upgrades.js';
 import { rollRelics } from '../relics.js';
-import { heroPerks, levelCost, MAX_LEVEL, FORGE_LEVEL, INNATE_LV, TRACK } from '../heroes.js';
+import { heroPerks, levelCost, MAX_LEVEL, FORGE_LEVEL, INNATE_LV, TRACK, revealed, isKeystone, REVEAL_AHEAD } from '../heroes.js';
 import { snapshotRun, restoreRun } from '../runsave.js';
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const mk = (cls, lv, extra = {}) => { const g = new Game(5, cls, { element: 'FIRE', heroLevel: lv, ...extra }); g.enemies = []; g.spawnQ = []; g.sigils = []; return g; };
@@ -11,6 +11,9 @@ const mk = (cls, lv, extra = {}) => { const g = new Game(5, cls, { element: 'FIR
 ok(TRACK.length === MAX_LEVEL && TRACK.every((t, i) => t.lv === i + 1), 'one reward per level');
 const total = Array.from({ length: MAX_LEVEL - 1 }, (_, i) => levelCost(i + 1)).reduce((a, b) => a + b, 0);
 ok(total >= 1800 && total <= 2600, 'maxing a hero costs about 27 wins (' + total + ' gems)');
+
+ok(revealed(1, 1 + REVEAL_AHEAD) && !revealed(1, 2 + REVEAL_AHEAD) && revealed(15, 15), 'the path shows only the next ' + REVEAL_AHEAD + ' levels');
+ok(TRACK.filter(isKeystone).map(t => t.lv).join() === '1,3,6,10,15', 'keystones: recruit, forging tiers and the signature ability');
 
 // chỉ số
 { const a = mk('MAGE', 1), b = mk('MAGE', MAX_LEVEL), free = mk('MAGE');

@@ -5,7 +5,6 @@ import { coreDef } from './kits.js';
 import { hasForgeUp } from './forgeups.js';
 import { rollRelics } from './relics.js';
 import { healMul } from './relics.js';
-import { POWER } from './upgrades.js';
 import { FORGE_LEVEL, MAX_LEVEL } from './heroes.js';
 
 // ---------- nguồn vàng ----------
@@ -14,8 +13,8 @@ export const GOLD = { GRUNT: [0.75, 2, 5], CHARGER: [0.85, 3, 8], SHOOTER: [0.85
 export const BOSS_GOLD = n => 300 + 60 * n;          // n = số boss đã hạ trước đó trong lượt
 export const goldRoll = (g, src) => { const G = GOLD[src]; if (!G || g.rand() >= G[0]) return 0; return G[1] + Math.floor(g.rand() * (G[2] - G[1] + 1)); };
 export const stageGold = n => 25 + 4 * n;
-// lượt ghé thợ rèn: mỗi chỉ số chỉ mua được 1 lần trong một lần vào nhà
-export function enterForge(g) { g.visitBuys = {}; g.forgeVisits = (g.forgeVisits || 0) + 1; g.visitRelics = 0; g.relicRerolls = 0; rollRelics(g); }
+// lượt ghé thợ rèn: thợ rèn không bán chỉ số (chỉ rèn chiêu, relic, bình, thu mua)
+export function enterForge(g) { g.forgeVisits = (g.forgeVisits || 0) + 1; g.visitRelics = 0; g.relicRerolls = 0; rollRelics(g); }
 
 // ---------- thợ rèn theo map ----------
 export const SMITHS = {
@@ -55,23 +54,6 @@ export function sellShard(g) {
   p.shards--; g.addGold(SELL.shard, 'sell'); g.emit('sold', { v: SELL.shard }); return { gold: SELL.shard };
 }
 
-// ---------- chỉ số ----------
-export const STAT_SHOP = [
-  { id: 'hp',  name: '+10% max HP',      base: 90, apply: (m, g) => { const v = Math.round(CLASSES[g.p.cls].hp * 0.1); m.hpMax += v; g.p.hp += v; } },
-  { id: 'dmg', name: '+4% damage',       base: 120, apply: m => { m.dmgAdd = (m.dmgAdd || 0) + POWER.shop; m.basic *= 1.04; } },
-  { id: 'en',  name: '+8% max energy',   base: 80, apply: m => { m.enPct = (m.enPct || 0) + 0.08; } },
-  { id: 'cd',  name: '-5% skill cost',   base: 130, apply: m => { m.cut = (m.cut || 0) + POWER.shopCut; } },
-  { id: 'spd', name: '+6% move speed',   base: 80, apply: m => { m.speed *= 1.06; } },
-  { id: 'dr',  name: '-6% damage taken', base: 130, apply: m => { m.dr = 1 - (1 - m.dr) * 0.94; } }
-];
-export const statPrice = (g, id) => { const s = STAT_SHOP.find(q => q.id === id); return Math.round(s.base * Math.pow(1.25, (g.shopBuys[id] || 0))); };
-export function buyStat(g, id) {
-  const s = STAT_SHOP.find(q => q.id === id); if (!s) return { error: 'Unknown item.' };
-  if ((g.visitBuys || {})[id]) return { error: 'Sold out this visit.' };
-  const c = statPrice(g, id); if (g.p.gold < c) return { error: 'Not enough gold.' };
-  g.p.gold -= c; g.shopBuys[id] = (g.shopBuys[id] || 0) + 1; (g.visitBuys = g.visitBuys || {})[id] = true; s.apply(g.p.mods, g); g.upgradeLog.push('Forge: ' + s.name); g.refreshStats(false);
-  g.emit('bought', { id }); return { cost: c };
-}
 
 // ---------- bình thuốc ----------
 export const POTIONS = { hp: { name: 'Health Potion', price: 40, text: 'Restores 40% HP.' }, en: { name: 'Energy Potion', price: 35, text: 'Restores 60 energy.' } };

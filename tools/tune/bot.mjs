@@ -18,7 +18,6 @@ export function shop(g) {
   for (const i of [0, 1, 2, 3].sort((a, b) => rank(p.cores[b]) - rank(p.cores[a]))) if (p.cores[i] && FG.canForge(g, p.cores[i]).ok) FG.forgeCore(g, i);
   while (p.potions.hp < 2 && !FG.buyPotion(g, 'hp').error);
   while (p.potions.en < 1 && !FG.buyPotion(g, 'en').error);
-  for (const id of ['dmg', 'hp', 'dr']) if (p.gold > FG.statPrice(g, id) + 150) FG.buyStat(g, id);
 }
 
 // bộ sinh số riêng của bot (không đụng g.rand, để bot novice/good không làm lệch dòng ngẫu nhiên của game)

@@ -3,7 +3,7 @@
 import { Game } from './game.js';
 
 export const RUN_VER = 1;
-const G_KEYS = ['shopBuys', 'bossGoldN', 'upgrades', 'upgradeLog', 'casts', 'merges', 'stats', 'rerolls', 'paidRerolls', 'revived', 'sinceElite', 'forgeVisits', 'kills', 't', 'forgeDry'];
+const G_KEYS = ['bossGoldN', 'upgrades', 'upgradeLog', 'casts', 'merges', 'stats', 'rerolls', 'paidRerolls', 'revived', 'sinceElite', 'forgeVisits', 'kills', 't', 'forgeDry'];
 const P_KEYS = ['castN', 'cores', 'gold', 'potions', 'shards', 'mods', 'hp', 'energy'];
 const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
 

@@ -62,7 +62,7 @@ function segDist(x, y, w) {
 }
 
 // co-op: các trường "của người chơi" nằm trên chính p; g.<tên> luôn trỏ vào người đang hành động (g.p)
-export const PER_PLAYER = ['inQ', 'dashQ', 'spaceQ', 'aim', 'rewards', 'shopBuys', 'visitBuys', 'visitRelics', 'relicRerolls', 'relicOffer', 'inForge', 'forgeVisits', 'forgeDry', 'upgrades', 'upgradeLog', 'casts', 'merges', 'discovered', 'statDrops', 'rerolls', 'paidRerolls', 'revived', 'skillCache', 'zoneDr', 'pv', 'hidePt', 'goldEarned', 'noHitBoss'];
+export const PER_PLAYER = ['inQ', 'dashQ', 'spaceQ', 'aim', 'rewards', 'visitRelics', 'relicRerolls', 'relicOffer', 'inForge', 'forgeVisits', 'forgeDry', 'upgrades', 'upgradeLog', 'casts', 'merges', 'discovered', 'statDrops', 'rerolls', 'paidRerolls', 'revived', 'skillCache', 'zoneDr', 'pv', 'hidePt', 'goldEarned', 'noHitBoss'];
 // vật thể do người chơi tạo ra: mỗi món nhớ chủ để khi cập nhật thì g.p = chủ của nó
 const OWNED = ['shots', 'zones', 'pending', 'traps', 'walls', 'ults', 'relicFx'];
 // Brutal: quái trâu và đông hơn, ra đòn dồn dập hơn, bắn gấp đôi đạn; boss không bị choáng và đánh liên tục
@@ -99,7 +99,7 @@ export class Game extends Sim {
     } else p.cores[0] = { type: 'el', el: opts.element || 'FIRE' };
     Object.defineProperty(p, 'bar', { get: () => p.cores.slice(0, BAR_SIZE), configurable: true });
     p.owned = new Set(); this.syncOwned();
-    p.gold = 0; p.potions = { hp: 0, en: 0 }; p.potCd = 0; p.forged = new Set(); this.shopBuys = {}; this.visitBuys = {}; this.bossGoldN = 0; p.relics = new Set(); this.relicFx = []; this.relicOffer = []; this.visitRelics = 0; this.relicRerolls = 0; this.forge = null; this.inForge = false; this.forgeDry = 0;
+    p.gold = 0; p.potions = { hp: 0, en: 0 }; p.potCd = 0; p.forged = new Set(); this.bossGoldN = 0; p.relics = new Set(); this.relicFx = []; this.relicOffer = []; this.visitRelics = 0; this.relicRerolls = 0; this.forge = null; this.inForge = false; this.forgeDry = 0;
     p.castN = {}; p.shards = 0; p.cds = {}; p.gcd = 0; p.queued = null; p.energy = 100; p.energyMax = 100;
     p.focus = 1; p.focusOn = false; p.focusRegenT = 0; p.shield = 0; p.shieldT = 0; p.sdashT = 0; p.sdash = null; p.leap = null; p.z = 0; p.castAnim = 0;
     p.mods = defaultMods(); this.upgrades = {}; this.upgradeLog = [];

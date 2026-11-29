@@ -118,11 +118,11 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
   ok(H.moved > 0.55 && H.moved > N.moved, 'Brutal bosses keep moving (' + (H.moved * 100).toFixed(0) + '% vs Normal ' + (N.moved * 100).toFixed(0) + '% of frames)'); }
 
 // ---------- nâng cấp: chỉ tăng theo % (lặp lại được) hoặc là hằng số / số lượng thì lấy một lần ----------
-{ const { MINOR, MINOR_BY_ID, defaultMods } = await import('../upgrades.js'); const { STAT_SHOP } = await import('../forge.js');
+{ const { MINOR, MINOR_BY_ID, defaultMods } = await import('../upgrades.js'); const FGM = await import('../forge.js');
   const FLAT = ['projExtra', 'pierce', 'comboFlow', 'hpMax', 'energyMax', 'regen', 'energyKill', 'swordWave', 'gapCloser', 'deflect', 'quakeWave', 'cleaveEcho', 'atkExtra', 'ricochet', 'volleyCharge', 'chainExtra', 'orbBurst'];
   const bad = [];
   for (const u of MINOR) { const g = new Game(1, u.cls || 'MAGE', { element: 'FIRE' }), m = defaultMods(); u.apply(m, g); if (u.max > 1 && FLAT.some(k => m[k])) bad.push(u.id); }
-  for (const u of STAT_SHOP) { const g = new Game(1, 'MAGE', { element: 'FIRE' }), m = defaultMods(); u.apply(m, g); if (FLAT.some(k => k !== 'hpMax' && m[k])) bad.push(u.id); }
+  ok(!('STAT_SHOP' in FGM) && !('buyStat' in FGM), 'the smith sells no stats');
   ok(!bad.length, 'repeatable upgrades only add percentages' + (bad.length ? ' (' + bad.join(', ') + ')' : ''));
   const g = new Game(1, 'MAGE', { element: 'FIRE' }), h = g.p.max, e = g.p.energyMax; for (const id of ['vital', 'reserve']) { MINOR_BY_ID[id].apply(g.p.mods, g); g.refreshStats(false); }
   ok(Math.abs(g.p.max - h * 1.12) <= 1 && Math.abs(g.p.energyMax - e * 1.15) <= 1, 'Vitality and Deep Reserves scale with the hero (' + g.p.max + ' HP, ' + g.p.energyMax + ' energy)'); }

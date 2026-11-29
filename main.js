@@ -17,7 +17,7 @@ import { initLab, showLab, toggleLab, labClick, labMode, rebuildLab } from './la
 import * as PR from './profile.js';
 import { openNews, newsUnseen, updateNewsDot } from './whatsnew.js';
 import { initHeroesUI, openHeroes } from './heroesui.js';
-import { INNATE, INNATE_LV, MAX_LEVEL, heroPerks } from './heroes.js';
+import { INNATE, INNATE_LV, MAX_LEVEL, heroPerks, revealed } from './heroes.js';
 import { ENEMIES } from './sim.js';
 import { skinWeapon, weapon, HERO_MX, HERO_MY } from './gfx/rig.js';
 import { bowGrid } from './gfx/skinlooks.js';
@@ -76,7 +76,7 @@ addEventListener('pointerdown', ensureAudio); addEventListener('keydown', ensure
 const ACT = {
   pickMinor: (g, id) => g.pickMinor(id), pickMajor: (g, c) => g.pickMajor(c), skipReward: g => g.finishReward(), reroll: (g, paid) => g.rerollReward(paid),
   swap: (g, a, b) => g.swapInv(a, b), merge: (g, idxs) => g.mergeCores(idxs), proceed: g => g.proceed(),
-  forge: (g, i) => FG.forgeCore(g, i), stat: (g, id) => FG.buyStat(g, id), pot: (g, k) => FG.buyPotion(g, k), sellCore: (g, i) => FG.sellCore(g, i), sellShard: g => FG.sellShard(g),
+  forge: (g, i) => FG.forgeCore(g, i), pot: (g, k) => FG.buyPotion(g, k), sellCore: (g, i) => FG.sellCore(g, i), sellShard: g => FG.sellShard(g),
   buyRelic: (g, id) => RL.buyRelic(g, id), rerollRelics: (g, pay) => RL.rerollRelics(g, pay), sellRelic: (g, id) => RL.sellRelic(g, id)
 };
 function act(n, a = [], cb) { if (CO.on && game.coop) return queueCmd(n, a, cb); const r = ACT[n](game, ...a); if (cb) cb(r); return r; }
@@ -589,7 +589,7 @@ function renderGuide() {
       + card(path, 'Clear ' + LAST_STAGE + ' stages', 'Every 5th stage is a Titan. Beat the last one to win.')
       + card(demo('cast', slot), 'Skills', 'Each skill costs energy and has a cooldown.')
       + card(upCards, 'Upgrades', 'Pick 1 of 3 after every stage.')
-      + card('<div class="gicons">' + PXI('anvil', 28) + PXI('coin', 28) + '</div>', 'Smiths', 'Spend gold on stats, forging, relics and potions.')
+      + card('<div class="gicons">' + PXI('anvil', 28) + PXI('coin', 28) + '</div>', 'Smiths', 'Spend gold on forging, relics and potions.')
       + card('<div class="gicons">' + PXI('gem', 28) + PXI('star', 28) + '</div>', 'Heroes', 'Earn gems and upgrade your hero when you pick it.')
       + card('<div class="gicons">' + PXI('sparkle', 28) + PXI('lock', 28) + '</div>', 'Unlocks', 'Levels unlock the signature ability (Lv ' + INNATE_LV + ') and forging.')
       + '</div>',
@@ -677,7 +677,7 @@ function renderNewRun() {
     b.className = 'hcard' + (k === nrCls ? ' on' : '') + (nrOpen === k ? ' open' : ''); b.tabIndex = 0; b.setAttribute('role', 'button'); b.style.setProperty('--c', c.color);
     const bar = (ic, v, max, label) => '<div class="hstat">' + HICO[ic] + '<div class="hb"><i style="width:' + Math.round(v / max * 100) + '%"></i></div><span>' + label + '</span></div>';
     b.innerHTML = '<div class="art"></div><button class="hmore" aria-label="Details">' + HICO.menu + '</button>'
-      + '<div class="info"><div class="hn">' + c.name.toUpperCase() + '</div><div class="ha">' + HERO_ARCH[k] + '</div><div class="hlvl' + (PR.heroLevel(k) === MAX_LEVEL ? ' max' : '') + '">Lv ' + PR.heroLevel(k) + ' · ' + PXI(PR.heroLevel(k) >= INNATE_LV ? INNATE[k].icon : 'lock', 12) + INNATE[k].name + '</div><button class="hupg">' + PXI('star', 12) + (PR.heroLevel(k) === MAX_LEVEL ? 'Master' : 'Upgrade') + '</button>'
+      + '<div class="info"><div class="hn">' + c.name.toUpperCase() + '</div><div class="ha">' + HERO_ARCH[k] + '</div><div class="hlvl' + (PR.heroLevel(k) === MAX_LEVEL ? ' max' : '') + '">Lv ' + PR.heroLevel(k) + ' · ' + PXI(PR.heroLevel(k) >= INNATE_LV ? INNATE[k].icon : 'lock', 12) + (revealed(PR.heroLevel(k), INNATE_LV) ? INNATE[k].name : '??? Lv ' + INNATE_LV) + '</div><button class="hupg">' + PXI('star', 12) + (PR.heroLevel(k) === MAX_LEVEL ? 'Master' : 'Upgrade') + '</button>'
       + bar('hp', c.hp * (1 + heroPerks(PR.heroLevel(k)).hp), 170, Math.round(c.hp * (1 + heroPerks(PR.heroLevel(k)).hp)) + ' HP') + bar('en', c.energy, 150, c.energy + ' EN') + bar('spd', c.speed, 220, c.speed + ' SPD') + '</div>'
       + '<div class="hdraw"><h4>Attack</h4><p>' + c.desc + '</p><p>Energy comes only from kills and crates' + (c.basicDmg > 1 ? ' · basic attacks +' + Math.round((c.basicDmg - 1) * 100) + '% damage' : '') + '</p>'
       + '<h4>Skill forms</h4><div class="hforms">' + EL.map(e => '<div><img src="' + iconElement(e) + '" alt="">' + forms[e] + '</div>').join('') + '</div></div>';
@@ -836,13 +836,12 @@ function renderBuild() {
   for (const id of rel) { const r = RL.RELIC_BY_ID[id], live = RL.relicLive ? RL.relicLive(g, id) : '', d = document.createElement('div'); d.className = 'rs'; d.innerHTML = PXI(RELIC_ICON[id] || 'skull', 24) + (live && /\d/.test(live) && id === 'static' ? '<b>' + (p.static || 0) + '</b>' : '');
     bagTip(d, '<b>' + esc(r.name) + (r.cls ? ' · ' + CLASSES[r.cls].name : '') + '</b><div class="p">+ ' + esc(r.pro) + '</div><div class="c">− ' + esc(r.con) + '</div>' + (live ? '<div class="l">' + esc(live) + '</div>' : '')); box.appendChild(d); }
   if (!rel.length) { box.innerHTML = '<div class="rs empty"></div><div class="rs empty"></div><div class="rs empty"></div>'; S1.insertAdjacentHTML('beforeend', '<p class="bnone" style="margin-top:6px">The smith sells one relic per visit.</p>'); }
-  // đồ rèn + đồ mua
-  const S2 = sec('anvil', 'Forged & Bought'), ch2 = document.createElement('div'); ch2.className = 'bchips'; S2.appendChild(ch2); const seen = new Set();
+  // đồ rèn
+  const S2 = sec('anvil', 'Forged'), ch2 = document.createElement('div'); ch2.className = 'bchips'; S2.appendChild(ch2); const seen = new Set();
   for (const c of p.cores) { if (!c) continue; const key = FG.forgeKeyOf(g, c); if (!p.forged.has(key) || seen.has(key)) continue; seen.add(key);
     const s = g.coreSkill(c); let tip = '+15% damage.'; if (c.type === 'inf') tip = 'Both halves forged, +15% damage.'; else { const info = forgeInfo(p.cls, coreDef(p.cls, c)); if (info) tip = info.kind === 'tri' ? info.text : (info.perk ? '▸ ' + info.perk + '<br>' : '') + '✦ ' + info.twist + '<br>+15% damage.'; }
     const d = document.createElement('span'); d.className = 'bchip forged'; d.innerHTML = '<img src="' + iconSkill(s) + '">' + esc(s.name); bagTip(d, '<b>' + esc(s.name) + ' (forged)</b>' + tip); ch2.appendChild(d); }
-  for (const [id, n] of Object.entries(g.shopBuys || {})) { const s = FG.STAT_SHOP.find(q => q.id === id); if (!s || !(n > 0)) continue; const d = document.createElement('span'); d.className = 'bchip buy'; d.innerHTML = PXI('wrench', 16) + esc(s.name) + (n > 1 ? ' <small>×' + n + '</small>' : ''); bagTip(d, '<b>' + esc(s.name) + '</b>Bought at the forge ' + n + ' time' + (n > 1 ? 's' : '') + '.'); ch2.appendChild(d); }
-  if (!ch2.children.length) ch2.outerHTML = '<p class="bnone">Forge a skill or buy stats at the smith.</p>';
+  if (!ch2.children.length) ch2.outerHTML = '<p class="bnone">Forge a skill or take a relic at the smith.</p>';
   // nâng cấp + vật phẩm nhặt
   const ups = Object.entries(g.upgrades || {}).filter(([, n]) => n > 0), log = g.upgradeLog || [], asc = log.filter(x => x === 'Ascension').length;
   const S3 = sec('trophy', 'Upgrades', ups.length + (asc ? 1 : 0) || undefined), ch3 = document.createElement('div'); ch3.className = 'bchips'; S3.appendChild(ch3);
@@ -910,7 +909,7 @@ function renderSmith() {
   const g = game, p = g.p;
   $('smithgold').textContent = p.gold; $('smithshards').textContent = g.labShards ? '∞' : (p.shards || 0);
   const T = $('smithtabs'); T.innerHTML = '';
-  for (const [k, n, ic] of [['forge', 'Forge skills', 'anvil'], ['relics', 'Relics', 'skull'], ['stats', 'Stats', 'shield'], ['pots', 'Potions', 'potion'], ['sell', 'Sell', 'coin']]) { const b = document.createElement('button'); b.innerHTML = PXI(ic, 16) + ' ' + n; b.className = smithTab === k ? 'on' : ''; b.onclick = () => { smithTab = k; smithConfirm = -1; renderSmith(); }; T.appendChild(b); }
+  for (const [k, n, ic] of [['forge', 'Forge skills', 'anvil'], ['relics', 'Relics', 'skull'], ['pots', 'Potions', 'potion'], ['sell', 'Sell', 'coin']]) { const b = document.createElement('button'); b.innerHTML = PXI(ic, 16) + ' ' + n; b.className = smithTab === k ? 'on' : ''; b.onclick = () => { smithTab = k; smithConfirm = -1; renderSmith(); }; T.appendChild(b); }
   const B = $('smithbody'); B.innerHTML = ''; const grid = document.createElement('div'); grid.className = 'sgrid'; B.appendChild(grid);
   const card = (html, cls) => { const d = document.createElement('div'); d.className = 'sitem2' + (cls ? ' ' + cls : ''); d.innerHTML = html; grid.appendChild(d); return d; };
   if (smithTab === 'forge') {
@@ -938,8 +937,6 @@ function renderSmith() {
       const d = card('<span class="tag">' + (r.cls ? r.cls.toLowerCase() + ' · ' : '') + 'relic</span><img class="ico" src="' + iconUpgrade(RICON[id] || 'power') + '"><div class="st"><h4>' + r.name + '</h4><p class="rpro">▲ ' + r.pro + '</p><p class="rcon">▼ ' + r.con + '</p><button class="buy2"' + (own || done || p.gold < r.price ? ' disabled' : '') + '>' + (own ? 'Owned' : GOLDI + r.price) + '</button></div>', 'relic' + (own ? ' done' : ''));
       const bt = d.querySelector('.buy2'); if (!own && !done && p.gold >= r.price) bt.onclick = () => smithAct('buyRelic', [id], 'Relic taken: ' + r.name + '. Mind the price…', 'forged'); }
     if (p.relics.size) card('<div class="st"><h4>Your relics</h4><p>' + [...p.relics].map(id => RL.RELIC_BY_ID[id].name).join(' · ') + '</p></div>', 'relicown');
-  } else if (smithTab === 'stats') {
-    for (const s of FG.STAT_SHOP) { const c = FG.statPrice(g, s.id), n = g.shopBuys[s.id] || 0; const d = card('<span class="tag">bought ' + n + '</span><img class="ico" src="' + iconUpgrade(({ hp: 'vital', dmg: 'edge', en: 'focus', cd: 'swift', spd: 'swift', dr: 'guard' })[s.id] || 'power') + '"><div class="st"><h4>' + s.name + '</h4><p>' + ((g.visitBuys || {})[s.id] ? '<b style="color:#ff8a5a">Sold out this visit.</b>' : 'One per visit · price rises ×1.25 each time.') + '</p><button class="buy2"' + ((g.visitBuys || {})[s.id] || p.gold < c ? ' disabled' : '') + '>' + GOLDI + c + '</button></div>'); d.querySelector('.buy2').onclick = () => smithAct('stat', [s.id], s.name + '!', 'bought'); }
   } else if (smithTab === 'pots') {
     for (const k of ['hp', 'en']) { const P = FG.POTIONS[k], n = p.potions[k]; const d = card('<span class="tag">' + n + ' / ' + FG.POTION_MAX + '</span><div class="pot ' + k + '" style="width:48px;height:48px;flex:none"><i></i></div><div class="st"><h4>' + P.name + '</h4><p>' + P.text + ' Press <b>' + (k === 'hp' ? 1 : 2) + '</b> in battle to drink it.</p><button class="buy2"' + (p.gold < P.price || n >= FG.POTION_MAX ? ' disabled' : '') + '>' + GOLDI + P.price + '</button></div>'); d.querySelector('.buy2').onclick = () => smithAct('pot', [k], P.name + ' bought.', 'bought'); }
   } else {

@@ -18,7 +18,7 @@ export function strongBuild(g, S, el) {
   for (const [id, v] of [['power', 5], [el.toLowerCase(), 5], ['focus', 5]]) while ((g.upgrades[id] || 0) < n(v) && MINOR_BY_ID[id]) { g.upgrades[id] = (g.upgrades[id] || 0) + 1; MINOR_BY_ID[id].apply(m, g); }
   const asc = S >= 8 ? POWER.ascendMax : 1, have = g.upgradeLog.filter(s => s === 'Ascension').length;
   for (let i = have; i < asc; i++) { m.dmgAdd += POWER.ascend; m.cut += POWER.ascendCut; g.upgradeLog.push('Ascension'); }
-  m.dmgAdd += n(6) * POWER.shop; m.cut += n(6) * POWER.shopCut;
+ 
   if (S >= 10 && !(g.p.relics && g.p.relics.has('glass'))) { (g.p.relics = g.p.relics || new Set()).add('glass'); RELIC_BY_ID.glass.apply(m, g); }
   if (S >= 10) for (const c of g.p.cores) if (c) g.p.forged.add(g.coreSkill(c).key);
   g.skillCache.clear(); g.refreshStats(false);
