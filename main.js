@@ -27,7 +27,6 @@ import * as TM from './mobile.js';
 import { startTrailer, stopTrailer, trailerFrame, toggleCaptions, trailerTime, renderTrailerAudio, renderTrailerMusic, trailerClipList } from './trailer.js';
 import { forgeInfo } from './forgeups.js';
 import { MINOR_BY_ID, dmgMul, costMul } from './upgrades.js';
-import { STAT_DROPS } from './game.js';
 import { coreDef } from './kits.js';
 import { smithSprite } from './gfx/forge.js';
 import { snapshotRun, restoreRun, validRun } from './runsave.js';
@@ -844,11 +843,10 @@ function renderBuild() {
   for (const [id, n] of Object.entries(g.shopBuys || {})) { const s = FG.STAT_SHOP.find(q => q.id === id); if (!s || !(n > 0)) continue; const d = document.createElement('span'); d.className = 'bchip buy'; d.innerHTML = PXI('wrench', 16) + esc(s.name) + (n > 1 ? ' <small>×' + n + '</small>' : ''); bagTip(d, '<b>' + esc(s.name) + '</b>Bought at the forge ' + n + ' time' + (n > 1 ? 's' : '') + '.'); ch2.appendChild(d); }
   if (!ch2.children.length) ch2.outerHTML = '<p class="bnone">Forge a skill or buy stats at the smith.</p>';
   // nâng cấp + vật phẩm nhặt
-  const ups = Object.entries(g.upgrades || {}).filter(([, n]) => n > 0), log = g.upgradeLog || [], drops = STAT_DROPS.map(s => [s, log.filter(x => x === s.name).length]).filter(([, n]) => n > 0), asc = log.filter(x => x === 'Ascension').length;
-  const S3 = sec('trophy', 'Upgrades & Pickups', ups.length + drops.length + (asc ? 1 : 0) || undefined), ch3 = document.createElement('div'); ch3.className = 'bchips'; S3.appendChild(ch3);
+  const ups = Object.entries(g.upgrades || {}).filter(([, n]) => n > 0), log = g.upgradeLog || [], asc = log.filter(x => x === 'Ascension').length;
+  const S3 = sec('trophy', 'Upgrades', ups.length + (asc ? 1 : 0) || undefined), ch3 = document.createElement('div'); ch3.className = 'bchips'; S3.appendChild(ch3);
   for (const [id, n] of ups) { const u = MINOR_BY_ID[id]; if (!u) continue; const d = document.createElement('span'); d.className = 'bchip'; d.innerHTML = '<img src="' + iconUpgrade(id, u.color) + '">' + esc(u.name) + (u.max > 1 ? ' <small>' + n + '/' + u.max + '</small>' : ''); bagTip(d, '<b>' + esc(u.name) + ' · Lv ' + n + (u.max ? '/' + u.max : '') + '</b>' + esc(u.text)); ch3.appendChild(d); }
-  if (asc) { const d = document.createElement('span'); d.className = 'bchip'; d.innerHTML = PXI('star', 16) + 'Ascension' + (asc > 1 ? ' <small>×' + asc + '</small>' : ''); bagTip(d, '<b>Ascension</b>+20% skill damage, −10% skill cost each.'); ch3.appendChild(d); }
-  for (const [s, n] of drops) { const d = document.createElement('span'); d.className = 'bchip'; d.innerHTML = PXI('sparkle', 16) + esc(s.name) + (n > 1 ? ' <small>×' + n + '</small>' : ''); bagTip(d, '<b>' + esc(s.name) + '</b>Picked up in the field' + (n > 1 ? ' ×' + n : '') + '.'); ch3.appendChild(d); }
+  if (asc) { const d = document.createElement('span'); d.className = 'bchip'; d.innerHTML = PXI('star', 16) + 'Ascension' + (asc > 1 ? ' <small>×' + asc + '</small>' : ''); bagTip(d, '<b>Ascension</b>+15% skill damage, −5% skill cost each.'); ch3.appendChild(d); }
   if (!ch3.children.length) ch3.outerHTML = '<p class="bnone">Pick upgrades after each stage.</p>';
 }
 function renderBag() {

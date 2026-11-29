@@ -4,7 +4,7 @@ import { CLASSES } from './sim.js';
 
 // Sức mạnh cộng trong nhóm (không nhân chồng): mọi nguồn "+x% sát thương chiêu" cộng vào dmgAdd, mastery nguyên tố cộng vào elAdd[el],
 // mọi nguồn "giảm giá" cộng vào cut / elCut / ultCut rồi mới trừ, có sàn floor. Relic và rèn vẫn nhân (m.dmg, m.cd) vì mỗi thứ chỉ một lần và có giá.
-export const POWER = { arcane: 0.1, mastery: 0.1, ascend: 0.15, ascendMax: 2, ascendCut: 0.05, shop: 0.04, drop: 0.02, focus: 0.06, elCut: 0.08, ultCut: 0.15, shopCut: 0.05, floor: 0.6 };
+export const POWER = { arcane: 0.1, mastery: 0.1, ascend: 0.15, ascendMax: 2, ascendCut: 0.05, shop: 0.04, focus: 0.06, elCut: 0.08, ultCut: 0.15, shopCut: 0.05, floor: 0.6 };
 export const dmgMul = m => m.dmg * (1 + (m.dmgAdd || 0));
 export const elMul = (m, el) => (m.elDmg[el] || 1) * (1 + ((m.elAdd || {})[el] || 0));
 export function costMul(m, els = [], ult = false) {

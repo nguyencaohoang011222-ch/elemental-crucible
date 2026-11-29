@@ -32,6 +32,7 @@ export const RELEASES = [{
     ] },
     { id: 'survive', name: 'Survival', icon: 'heart', cards: [
       C('potionHp', 'No more healing drops', 'Monsters, crates and titans no longer drop health. Buy potions from the smith.', 'Drops everywhere', 'Potions only', 'nerf'),
+      C('lock', 'No more stat pickups', 'Breaking crates, chests and monsters never grants stats. Stats come from upgrade cards and the smith. Treasure chests hold more gold.', 'Stats from loot', 'Removed', 'nerf'),
       C('bag', 'New upgrade: Scavenger', 'Breaking crates and chests can drop a small heal.', null, '12 / 20 / 28%', 'new'),
       C('skull', 'Poison hurts by health', 'Poison drains a share of your max health each second, more on Brutal.', 'Flat', pct(ENVDOT.poison) + ' / s', 'nerf'),
       C('flame', 'Fire and lava', 'Fire and lava also take a share of your max health.', 'Flat', 'Lava ' + pct(ENVDOT.lava) + ' / s', 'nerf'),

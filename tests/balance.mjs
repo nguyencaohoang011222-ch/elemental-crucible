@@ -100,6 +100,7 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
   const g = new Game(9, 'MAGE', { element: 'FIRE' }); g.enemies = []; g.spawnQ = [];
   const heals = src => { g.pickups = []; for (let i = 0; i < 600; i++) g.rollDrop(src, g.p.x + 300, g.p.y); return g.pickups.filter(q => q.kind === 'heal').length; };
   ok(Object.keys(DROPS).every(k => heals(k) === 0), 'nothing drops healing any more');
+  ok(Object.keys(DROPS).every(k => { g.pickups = []; for (let i = 0; i < 600; i++) g.rollDrop(k, g.p.x + 300, g.p.y); return g.pickups.every(q => q.kind !== 'stat'); }), 'breaking things never drops stats');
   for (let i = 0; i < 3; i++) MINOR_BY_ID.scav.apply(g.p.mods, g);
   const c = heals('crate'); ok(c > 600 * 0.2 && c < 600 * 0.36, 'Scavenger: crates can drop a heal (' + c + ' of 600)'); ok(heals('GRUNT') === 0 && heals('elite') === 0, 'Scavenger does not apply to monsters');
   RELICS.find(r => r.id === 'bloodmagic').apply(g.p.mods); g.p.energy = 0; g.p.hp = g.p.max * 0.34; ok(!canBloodPay(g, 10), 'Blood Magic cannot pay below 35% HP'); g.p.hp = g.p.max * 0.8; ok(canBloodPay(g, 10), 'Blood Magic still pays when healthy'); }
@@ -117,11 +118,11 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
   ok(H.moved > 0.55 && H.moved > N.moved, 'Brutal bosses keep moving (' + (H.moved * 100).toFixed(0) + '% vs Normal ' + (N.moved * 100).toFixed(0) + '% of frames)'); }
 
 // ---------- nâng cấp: chỉ tăng theo % (lặp lại được) hoặc là hằng số / số lượng thì lấy một lần ----------
-{ const { MINOR, MINOR_BY_ID, defaultMods } = await import('../upgrades.js'); const { STAT_DROPS } = await import('../game.js'); const { STAT_SHOP } = await import('../forge.js');
+{ const { MINOR, MINOR_BY_ID, defaultMods } = await import('../upgrades.js'); const { STAT_SHOP } = await import('../forge.js');
   const FLAT = ['projExtra', 'pierce', 'comboFlow', 'hpMax', 'energyMax', 'regen', 'energyKill', 'swordWave', 'gapCloser', 'deflect', 'quakeWave', 'cleaveEcho', 'atkExtra', 'ricochet', 'volleyCharge', 'chainExtra', 'orbBurst'];
   const bad = [];
   for (const u of MINOR) { const g = new Game(1, u.cls || 'MAGE', { element: 'FIRE' }), m = defaultMods(); u.apply(m, g); if (u.max > 1 && FLAT.some(k => m[k])) bad.push(u.id); }
-  for (const u of STAT_DROPS.concat(STAT_SHOP)) { const g = new Game(1, 'MAGE', { element: 'FIRE' }), m = defaultMods(); u.apply(m, g); if (FLAT.some(k => k !== 'hpMax' && m[k])) bad.push(u.id); }
+  for (const u of STAT_SHOP) { const g = new Game(1, 'MAGE', { element: 'FIRE' }), m = defaultMods(); u.apply(m, g); if (FLAT.some(k => k !== 'hpMax' && m[k])) bad.push(u.id); }
   ok(!bad.length, 'repeatable upgrades only add percentages' + (bad.length ? ' (' + bad.join(', ') + ')' : ''));
   const g = new Game(1, 'MAGE', { element: 'FIRE' }), h = g.p.max, e = g.p.energyMax; for (const id of ['vital', 'reserve']) { MINOR_BY_ID[id].apply(g.p.mods, g); g.refreshStats(false); }
   ok(Math.abs(g.p.max - h * 1.12) <= 1 && Math.abs(g.p.energyMax - e * 1.15) <= 1, 'Vitality and Deep Reserves scale with the hero (' + g.p.max + ' HP, ' + g.p.energyMax + ' energy)'); }

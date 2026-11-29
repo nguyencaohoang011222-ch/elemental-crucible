@@ -9,7 +9,7 @@ import { POWER } from './upgrades.js';
 
 // ---------- nguồn vàng ----------
 // [xác suất rơi, ít nhất, nhiều nhất] — quái thường không phải con nào cũng rơi vàng; boss rơi mưa vàng
-export const GOLD = { GRUNT: [0.75, 2, 5], CHARGER: [0.85, 3, 8], SHOOTER: [0.85, 3, 8], ELITE: [1, 30, 45], crate: [0.3, 2, 4], rock: [0.3, 2, 4], pillar: [0.3, 2, 4], crystal: [0.3, 2, 4], treasure: [1, 10, 16], supply: [0.3, 2, 4] };
+export const GOLD = { GRUNT: [0.75, 2, 5], CHARGER: [0.85, 3, 8], SHOOTER: [0.85, 3, 8], ELITE: [1, 30, 45], crate: [0.3, 2, 4], rock: [0.3, 2, 4], pillar: [0.3, 2, 4], crystal: [0.3, 2, 4], treasure: [1, 18, 28], supply: [0.3, 2, 4] };
 export const BOSS_GOLD = n => 300 + 60 * n;          // n = số boss đã hạ trước đó trong lượt
 export const goldRoll = (g, src) => { const G = GOLD[src]; if (!G || g.rand() >= G[0]) return 0; return G[1] + Math.floor(g.rand() * (G[2] - G[1] + 1)); };
 export const stageGold = n => 25 + 4 * n;
