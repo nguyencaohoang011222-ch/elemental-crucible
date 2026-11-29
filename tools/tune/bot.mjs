@@ -105,7 +105,7 @@ export function rewards(g, level, strategy) {
 // một lượt chơi. opts: { difficulty: 'NORMAL'|'HARD', level, strategy, relics: [id] (tặng ngay từ đầu), shop, value, maxT, immortal (máu luôn đầy: đo sức đánh), maxStage, onStep(g) }
 export function run(cls, el, seed, skill = true, opts = {}) {
   const SHOP = opts.shop !== false;
-  const g = new Game(seed, cls, { element: el, difficulty: opts.difficulty }); const dt = 1 / 60; let bossTimes = {}, bossStart = 0;
+  const g = new Game(seed, cls, { element: el, difficulty: opts.difficulty, heroLevel: opts.heroLevel }); const dt = 1 / 60; let bossTimes = {}, bossStart = 0;
   const cfg = { level: opts.level || 'base', seed, shop: SHOP, value: opts.value, look: opts.look, push: opts.push, dashMiss: opts.dashMiss, strategy: opts.strategy || 'merge' };
   for (const id of opts.relics || []) { const r = RELIC_BY_ID[id]; if (!r || (r.cls && r.cls !== cls)) continue; (g.p.relics = g.p.relics || new Set()).add(id); r.apply(g.p.mods, g); g.refreshStats(false); }
   // sát thương nhận theo nguồn (chỉ đo trong công cụ, không đổi game)
