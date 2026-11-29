@@ -18,6 +18,7 @@ ok(r.p.cores[0].el === 'WATER' && r.p.cores[1].el === 'FIRE' && r.p.owned.has('F
 ok(r.p.gold === 321 && r.p.relics.has('blood') && r.p.forged.has('FIRE') && r.discovered.has('x'), 'gold, relics, forged, discovered kept');
 ok(r.upgrades.power === 2 && Math.abs(r.p.mods.dmg - 1.2544) < 1e-9 && r.p.mods.elDmg.FIRE === 1.2 && r.upgradeLog.includes('Arcane Power'), 'upgrades + mods kept');
 ok(r.p.castN && r.p.castN['MAGE:FIRE'] === 7, 'cast counts (forge requirement) kept');
+{ const { runVersion, GAME_VERSION } = await import('../version.js'); ok(snapshotRun(g, 5).gv === GAME_VERSION && r.gameVersion === GAME_VERSION && runVersion({ stage: 3 }) === '0.1' && runVersion({ heroLv: 2 }) === '0.2', 'saved runs keep their leaderboard version'); }
 ok(Math.abs(r.t - 123.4) < 1e-9 && r.kills === 17, 'run time + kills kept');
 ok(r.p.energy === r.p.energyMax, 'boss stage refills energy');
 // stage thường: máu giữ đúng như lúc lưu

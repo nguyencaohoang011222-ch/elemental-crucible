@@ -15,6 +15,7 @@ setInterval(() => { kdFrame = (kdFrame + 1) % 4; for (const c of KD_LIVE) { if (
 import { elemEmblem } from './gfx/elemicon.js';
 import { initLab, showLab, toggleLab, labClick, labMode, rebuildLab } from './lab.js';
 import * as PR from './profile.js';
+import { GAME_VERSION, BOARD_VERSIONS, runVersion } from './version.js';
 import { openNews, newsUnseen, updateNewsDot } from './whatsnew.js';
 import { initHeroesUI, openHeroes } from './heroesui.js';
 import { INNATE, INNATE_LV, MAX_LEVEL, heroPerks, revealed } from './heroes.js';
@@ -117,7 +118,7 @@ function continueRun() {
   ensureAudio(); isTraining = false; runCfg = { ...runCfg, cls: s.cls, difficulty: s.difficulty || 'NORMAL' };
   try { game = restoreRun(s, { heroLevel: PR.heroLevel(s.cls), skin: PR.skinOf(s.cls), skinFx: PR.skinFx(s.cls, PR.skinOf(s.cls)) }); }
   catch (e) { console.warn('runsave: không khôi phục được', e); PR.clearRun(); renderContinue(); showHint('Your saved run could not be loaded.', 4); return; }
-  game.holdForge = true; hookRunSave(game); enterPlay(); showHint('Run restored: stage ' + s.stage + '.', 3);
+  game.gameVersion = runVersion(s); game.holdForge = true; hookRunSave(game); enterPlay(); showHint('Run restored: stage ' + s.stage + '.', 3);
 }
 function renderContinue() {
   const s = savedRun(), b = $('contbtn'), nb = document.querySelector('.tbtn[data-act="newrun"]'); if (!b) return;
@@ -1224,7 +1225,7 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return 
 // kết thúc lượt: thưởng gem như cũ + gửi thành tích lên bảng xếp hạng (bỏ qua Test Lab / luyện tập)
 function runEndedOnline(stage, won, cls, diff) {
   const r = PR.runEnded(stage, won, cls, diff);
-  if (!isTraining && !game.lab && !game.training && !game.coop) ON.submitRun({ stage, time: game.t, cls, won, difficulty: diff || game.difficulty });
+  if (!isTraining && !game.lab && !game.training && !game.coop) ON.submitRun({ stage, time: game.t, cls, won, difficulty: diff || game.difficulty, version: game.gameVersion });
   return r;
 }
 function renderAcct(s) {
@@ -1255,13 +1256,20 @@ PR.onChange(() => { if (!syncUser) return; clearTimeout(pushT); pushT = setTimeo
 addEventListener('pagehide', () => { if (pushT) pushNow(); });
 renderContinue();
 const fmtTime = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+let boardVer = GAME_VERSION;
 async function renderAllTime(B) {
-  B.innerHTML = '<p class="sub">Loading…</p>';
-  const r = await ON.fetchLeaderboard(50), me = ON.state().user ? ON.state().user.id : null;
-  if (r.error) { B.innerHTML = '<p class="sub">Could not load the leaderboard. Check your connection.</p>'; return; }
-  if (!r.rows.length) { B.innerHTML = '<p class="sub">No runs yet. Be the first!</p>'; return; }
+  const ver = boardVer;
+  // mỗi phiên bản một bảng riêng: nút chọn phiên bản ở trên
+  const chips = () => '<div class="lbvers">' + BOARD_VERSIONS.map(v => '<button data-v="' + v + '" class="' + (v === ver ? 'on' : '') + '">v' + v + (v === GAME_VERSION ? ' · current' : '') + '</button>').join('') + '</div>';
+  const show = html => { B.innerHTML = chips() + html; for (const b of B.querySelectorAll('.lbvers button')) b.onclick = () => { boardVer = b.dataset.v; renderAllTime(B); }; };
+  show('<p class="sub">Loading…</p>');
+  const r = await ON.fetchLeaderboard(50, ver), me = ON.state().user ? ON.state().user.id : null;
+  if (ver !== boardVer || !B.querySelector('.lbvers')) return;   // đã chuyển tab / phiên bản trong lúc tải
+  if (r.error) { show('<p class="sub">Could not load the leaderboard. Check your connection.</p>'); return; }
+  if (r.unsplit && ver !== GAME_VERSION) { show('<p class="sub">Version boards are not set up on the server yet.</p>'); return; }
+  if (!r.rows.length) { show('<p class="sub">No runs on v' + ver + ' yet. Be the first!</p>'); return; }
   const row = x => '<tr class="' + (x.rank <= 3 ? 'r' + x.rank : '') + (x.user_id === me ? ' me' : '') + '"><td>#' + x.rank + '</td><td>' + escH(x.nickname) + '</td><td>' + ((CLASSES[x.cls] || {}).name || x.cls) + '</td><td' + (x.won ? ' class="won"' : '') + '>' + (x.won ? 'Victory' : 'Stage ' + x.stage) + '</td><td>' + fmtTime(x.time_s) + '</td></tr>';
-  B.innerHTML = '<table class="lb"><thead><tr><th>Rank</th><th>Player</th><th>Hero</th><th>Reached</th><th>Time</th></tr></thead><tbody>' + r.rows.map(row).join('') + (r.me ? '<tr class="gap"><td colspan="5">…</td></tr>' + row(r.me) : '') + '</tbody></table>' + (!me ? '<p class="sub" style="margin-top:10px">Sign in with Google to post your runs.</p>' : '');
+  show('<table class="lb"><thead><tr><th>Rank</th><th>Player</th><th>Hero</th><th>Reached</th><th>Time</th></tr></thead><tbody>' + r.rows.map(row).join('') + (r.me ? '<tr class="gap"><td colspan="5">…</td></tr>' + row(r.me) : '') + '</tbody></table>' + (!me ? '<p class="sub" style="margin-top:10px">Sign in with Google to post your runs.</p>' : ''));
 }
 ON.onOnline(s => { renderAcct(s); syncProfile(s); });
 SU.initSeasonUI({ openModal, closeModal, showHint, renderAllTime, refreshGems: () => { for (const id of ['titlegems', 'shopgems']) if ($(id)) setGems($(id), PR.P.gems); }, onAccess: () => { if (modals.includes('newrun')) renderNewRun(); } });

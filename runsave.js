@@ -1,6 +1,7 @@
 // Lưu tiến trình lượt chơi: chụp trạng thái ngay khi bước vào stage mới (sau khi đã chọn thưởng), khôi phục thành Game mới ở đúng stage đó.
 // Bản chụp chỉ gồm dữ liệu thuần (JSON) để cất vào hồ sơ người chơi (localStorage + đồng bộ tài khoản qua Supabase).
 import { Game } from './game.js';
+import { GAME_VERSION, runVersion } from './version.js';
 
 export const RUN_VER = 1;
 const G_KEYS = ['bossGoldN', 'upgrades', 'upgradeLog', 'casts', 'merges', 'stats', 'rerolls', 'paidRerolls', 'revived', 'sinceElite', 'forgeVisits', 'kills', 't', 'forgeDry'];
@@ -9,7 +10,7 @@ const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
 
 // n: stage sắp vào (gọi ngay trước startStage(n))
 export function snapshotRun(g, n = g.stage) {
-  const p = g.p, o = { v: RUN_VER, at: Date.now(), seed: g.seed, heroLv: p.perks.level, cls: p.cls, difficulty: g.difficulty, stage: n, g: {}, p: {} };
+  const p = g.p, o = { v: RUN_VER, at: Date.now(), seed: g.seed, heroLv: p.perks.level, gv: g.gameVersion || GAME_VERSION, cls: p.cls, difficulty: g.difficulty, stage: n, g: {}, p: {} };
   for (const k of G_KEYS) if (g[k] !== undefined) o.g[k] = clone(g[k]);
   for (const k of P_KEYS) if (p[k] !== undefined) o.p[k] = clone(p[k]);
   o.p.forged = [...p.forged]; o.p.relics = [...p.relics]; o.g.discovered = [...g.discovered];
@@ -31,6 +32,6 @@ export function restoreRun(s, opts = {}) {
   // bỏ stage 1 mà constructor vừa dựng, vào lại đúng stage đã lưu
   g.enemies = g.enemies.filter(e => e.type === 'DUMMY'); g.spawnQ = []; g.sigils = []; g.pickups = []; g.events = [];
   g.startStage(s.stage);
-  g.restored = true;
+  g.restored = true; g.gameVersion = runVersion(s);
   return g;
 }

@@ -41,6 +41,10 @@ Web chỉ cập nhật khi có **push** lên GitHub. Chỉ cần nói với Clau
    - anon key được phép nằm công khai trong code web; dữ liệu đã có Row Level Security bảo vệ.
    - **Tuyệt đối không** gửi hay dán `service_role` key.
 
+## Bước 3c — Bảng xếp hạng theo phiên bản
+
+Mở [supabase/version.sql](supabase/version.sql), copy toàn bộ, dán vào SQL Editor, bấm **Run** (sau schema.sql và redeem.sql). Không xoá dữ liệu: lượt cũ nằm ở bảng v0.1, bảng v0.2 bắt đầu mới.
+
 ## Bước 3b — Mã đổi quà (gem), early access Brutal, mùa Brutal
 
 1. Supabase → **SQL Editor** → **New query**, mở [supabase/redeem.sql](supabase/redeem.sql), copy toàn bộ, dán vào, bấm **Run**. Chạy lại nhiều lần cũng an toàn.

@@ -72,7 +72,7 @@ const left = d => { const s = Math.max(0, (d - Date.now()) / 1000), dd = Math.fl
 async function renderBoard() {
   for (const b of $('lbtabs').children) b.classList.toggle('on', b.dataset.t === lbTab);
   const B = $('lbody'), sub = $('lbsub'), me = ON.state().user ? ON.state().user.id : null; B.innerHTML = '<p class="sub">Loading…</p>';
-  if (lbTab === 'all') { sub.textContent = "Each player's best run: highest stage first, then the fastest time."; return A.renderAllTime(B); }
+  if (lbTab === 'all') { sub.textContent = "Each game version has its own board. Best run per player: highest stage, then fastest time."; return A.renderAllTime(B); }
   season = season || await ON.seasonNow();
   if (!season) { sub.textContent = ''; B.innerHTML = '<p class="sub">The Brutal season is not set up on the server yet.</p>'; return; }
   if (lbTab === 'season') {

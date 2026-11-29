@@ -1,6 +1,10 @@
 // Tính năng online qua Supabase: đăng nhập Google, nickname, lưu tiến trình lên mây, gửi lượt chơi, bảng xếp hạng.
 // Không cấu hình (config.js trống) hoặc không tải được thư viện → mọi hàm trả về rỗng, game chạy offline như cũ.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { GAME_VERSION } from './version.js';
+
+// máy chủ chưa chạy supabase/version.sql thì chưa có cột version
+const noVersion = e => !!e && /version/i.test(e.message || '');
 
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 export const NICK_RE = /^[A-Za-z0-9_]{3,16}$/;
@@ -63,18 +67,23 @@ export const onlineReady = () => !!sb;
 export async function submitRun(r) {
   if (!sb || !user || !nick) return false;
   const row = { user_id: user.id, stage: Math.max(1, Math.min(25, r.stage | 0)), time_s: Math.max(1, Math.round(r.time)), cls: r.cls, won: !!r.won, difficulty: r.difficulty || 'NORMAL' };
-  const { error } = await sb.from('runs').insert(row);
+  let { error } = await sb.from('runs').insert({ ...row, version: r.version || GAME_VERSION });
+  if (noVersion(error)) ({ error } = await sb.from('runs').insert(row));
   if (error) { console.warn('online: submitRun', error); return false; }
   return true;
 }
-// top N + dòng của chính mình (nếu không nằm trong top)
-export async function fetchLeaderboard(limit = 50) {
+// top N của một phiên bản + dòng của chính mình (nếu không nằm trong top)
+export async function fetchLeaderboard(limit = 50, version = GAME_VERSION) {
   if (!sb) return { rows: [], me: null, error: 'offline' };
-  const { data, error } = await sb.from('leaderboard').select('user_id, nickname, stage, time_s, cls, won, rank').order('rank', { ascending: true }).order('created_at', { ascending: true }).limit(limit);
+  const cols = 'user_id, nickname, stage, time_s, cls, won, rank';
+  const q = v => { const t = sb.from('leaderboard').select(cols); return v ? t.eq('version', v) : t; };
+  const top = v => q(v).order('rank', { ascending: true }).order('created_at', { ascending: true }).limit(limit);
+  let v = version, { data, error } = await top(v), unsplit = false;
+  if (noVersion(error)) { unsplit = true; v = null; ({ data, error } = await top(v)); }   // máy chủ chưa chia: hiện bảng chung
   if (error) return { rows: [], me: null, error: error.message };
   let me = null;
-  if (user && !data.some(r => r.user_id === user.id)) { const q = await sb.from('leaderboard').select('user_id, nickname, stage, time_s, cls, won, rank').eq('user_id', user.id).maybeSingle(); me = q.data || null; }
-  return { rows: data, me };
+  if (user && !data.some(r => r.user_id === user.id)) { const m = await q(v).eq('user_id', user.id).maybeSingle(); me = m.data || null; }
+  return { rows: data, me, unsplit };
 }
 
 // ---------- mã đổi quà, quyền early access, mùa Brutal (supabase/redeem.sql) ----------
