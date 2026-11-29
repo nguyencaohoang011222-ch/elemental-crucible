@@ -99,6 +99,7 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 
 ## Update notes (What's New)
 
+- Small bug-fix patches get no new entry and no version bump (the panel must not pop up again); only correct any now-wrong text in the latest entry.
 - Every release (everything about to be pushed) gets one entry at the top of `RELEASES` in `whatsnew.js`, written for players: visual cards, before and after chips, no emoji. Per-skill number changes go in `whatsnew-balance.js`. Bump the id (it re-opens the panel once for every player) and the `.ver` label in `index.html`.
 - While work is still unpushed, keep adding to that same entry; start a new one only after a push.
 
