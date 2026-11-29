@@ -47,7 +47,7 @@ Mở [supabase/version.sql](supabase/version.sql), copy toàn bộ, dán vào SQ
 
 ## Bước 3d — Tạo mã quà gem
 
-Chạy [supabase/codes.sql](supabase/codes.sql) một lần. Muốn phát mã: `select * from public.make_codes(500, 1, 'cho Nam');` (500 gem, 1 mã dùng một lần, hạn 30 ngày). Người nhận đăng nhập Google, bấm **Redeem code** ở góc trên trái màn hình chính và nhập mã.
+Chạy [supabase/codes.sql](supabase/codes.sql) một lần. Mã dùng chung (ai nhập cũng nhận, kể cả khách): `select * from public.make_shared_code('ANHEM500', 500);`. Mã riêng dùng một lần (phải đăng nhập): `select * from public.make_codes(500, 1);`. Người chơi bấm **Redeem code** ở góc trên trái màn hình chính.
 
 ## Bước 3b — Mã đổi quà (gem), early access Brutal, mùa Brutal
 

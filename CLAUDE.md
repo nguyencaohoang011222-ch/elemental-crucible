@@ -73,7 +73,7 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 
 ## Gift codes
 
-- `supabase/codes.sql` adds `make_codes(gems, count, note, days)` (SQL Editor only) to mint single-use gem codes; players redeem them from the title screen.
+- `supabase/codes.sql` (run after `redeem.sql`; owns the current `redeem_code`): shared codes (`make_shared_code`, `codes.open`) work for anyone including guests, who are limited only by `P.codes` in their own profile; `make_codes` mints single-use codes that need sign-in. Both makers are SQL Editor only.
 
 ## Leaderboard versions
 

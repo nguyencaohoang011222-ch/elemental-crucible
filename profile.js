@@ -146,6 +146,10 @@ export function clearRun() { if (!P.run) return; delete P.run; save(); }
 export function addGems(n, why) { if (!(n > 0)) return; P.gems += n; save(); for (const f of subs) f(P, { gems: n, why }); }
 export function spend(n) { if (P.gems < n) return false; P.gems -= n; save(); return true; }
 
+// mã quà đã đổi (khách không có tài khoản nên máy tự nhớ để không đổi hai lần)
+export const usedCode = c => !!(P.codes || {})[c];
+export function markCode(c) { P.codes = { ...(P.codes || {}), [c]: true }; save(); }
+
 // ---------- đăng nhập + nhiệm vụ ngày ----------
 export function dailyLogin() {
   const d = today(); if (P.login.last === d) return null;

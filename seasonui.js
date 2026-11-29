@@ -39,14 +39,16 @@ async function refreshAccess() {
 // ---------- mã đổi quà ----------
 function openRedeem() {
   const s = ON.state(); $('redeemin').value = ''; $('redeemmsg').className = 'nickerr';
-  $('redeemmsg').textContent = !s.configured ? 'Redeem needs the online server.' : !s.user ? 'Sign in with Google first, then enter your code.' : '';
+  $('redeemmsg').textContent = !s.configured ? 'Redeem needs the online server.' : '';
   A.openModal('redeem'); setTimeout(() => $('redeemin').focus(), 50);
 }
 async function doRedeem() {
   const b = $('redeemok'), m = $('redeemmsg'); b.disabled = true; m.className = 'nickerr'; m.textContent = 'Checking…';
-  const r = await ON.redeemCode($('redeemin').value); b.disabled = false;
+  const code = $('redeemin').value.trim().toUpperCase();
+  if (PR.usedCode(code)) { b.disabled = false; m.textContent = 'You already used this code.'; return; }
+  const r = await ON.redeemCode(code); b.disabled = false;
   if (r.error) { m.textContent = r.error; return; }
-  if (r.gems > 0) { PR.addGems(r.gems); A.refreshGems(); }
+  PR.markCode(r.code || code); if (r.gems > 0) { PR.addGems(r.gems); A.refreshGems(); }
   m.className = 'nickerr ok'; m.innerHTML = PXI('gem', 14) + ' +' + (r.gems || 0) + ' gems';
   A.showHint('Code redeemed: +' + (r.gems || 0) + ' gems.', 3);
 }

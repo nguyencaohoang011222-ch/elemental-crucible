@@ -90,10 +90,10 @@ export async function fetchLeaderboard(limit = 50, version = GAME_VERSION) {
 // đổi mã: { kind: 'gems'|'brutal', gems } hoặc { error }
 export async function redeemCode(code) {
   if (!sb) return { error: 'Redeem needs the online server.' };
-  if (!user) return { error: 'Sign in first.' };
   const c = String(code || '').trim().toUpperCase(); if (!/^[A-Z0-9-]{4,24}$/.test(c)) return { error: 'Codes are 4–24 letters, numbers or dashes.' };
   const { data, error } = await sb.rpc('redeem_code', { c });
-  if (error) return { error: error.message.includes('function') ? 'Redeem is not set up on the server yet.' : error.message };
+  // khách đổi mã khi máy chủ chưa chạy supabase/codes.sql: hàm chưa cho phép
+  if (error) return { error: !user && /permission|denied/i.test(error.message) ? 'Sign in with Google first: guest codes are not set up on the server yet.' : error.message.includes('function') ? 'Redeem is not set up on the server yet.' : error.message };
   return data || { error: 'No answer from the server.' };
 }
 // quyền của tài khoản đang đăng nhập (chưa đăng nhập / offline: không có quyền)
