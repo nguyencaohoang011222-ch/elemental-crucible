@@ -50,6 +50,14 @@ ok(BOSS_DEFS.every(d => d.phases.every((p, i) => i === 0 || p.moves.some(m => !d
 { const [g, b] = boss('DRAGON', 2); b.phase = 2; b.hp = b.max * 0.3; b.forceMove = 'lastflame'; b.idle = 0; g.infHp = true; let hit = false, far = true;   // không chết vì sàn lửa trước khi chiêu tới
   for (let i = 0; i < 60 * 4; i++) { g.step(1 / 60, {}); const h = g.hazards.find(q => q.kind === 'shadowblast'); if (h) far = far && h.pockets.every(q => dist(q.x, q.y, g.p.x, g.p.y) > 200); if (g.events.some(e => e.ev === 'lastFlame' && !e.safe)) hit = true; }
   ok(hit && far, 'Last Flame: gaps spawn away from the player; standing still gets burned'); }
+// ---- Ignivar bay: đá không chặn, sà vồ khi đứng xa ----
+{ const [g, b] = boss('DRAGON'); g.infHp = true; const A = g.arena; b.x = A.x - 300; b.y = A.y;
+  g.p.x = A.x + 300; g.p.y = A.y; for (let k = -3; k <= 3; k++) { const o = g.world.addTemp('rock', A.x - 60, A.y + k * 60, 40, 99, 9999); o.solid = true; }
+  const x0 = b.x; step(g, 240, {}); ok(b.x > x0 + 330, `Ignivar flies straight over a wall of rocks (+${Math.round(b.x - x0)})`);
+  step(g, 120, {}); ok(!g.world.blocked(b.x, b.y, b.r * 0.55), 'Ignivar lands on free ground when it stops'); }
+{ const [g, b] = boss('DRAGON'); g.infHp = true; g.p.x = b.x + 560; g.p.y = b.y; const d0 = dist(b.x, b.y, g.p.x, g.p.y); b.forceMove = 'swoop'; b.idle = 0;
+  let hz = false; step(g, 30, {}); hz = b.z > 30; step(g, 40, {}); ok(hz && dist(b.x, b.y, g.p.x, g.p.y) < d0 - 380, `swoop lifts off and closes the gap (${Math.round(d0)} → ${Math.round(dist(b.x, b.y, g.p.x, g.p.y))})`); }
+ok(all('DRAGON').has('swoop') && D.DRAGON.flies, 'Ignivar flies and has the swoop in every phase');
 { const d = (await import('../boss.js')).BOSS_DEFS.find(x => x.id === 'DRAGON'); ok(d.phases[1].at === 0.8, 'Ignivar phase 1 lasts only the first 20% of its health'); }
 { const G = await import('../game.js'); ok(G.BOSS_STAGES[25] === 3 && G.BOSS_STAGES[20] === 4, 'Storm Sovereign is the final boss (stage 25), Ignivar at stage 20'); }
 // ---- infernodive làm chậm ----

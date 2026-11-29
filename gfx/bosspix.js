@@ -312,6 +312,7 @@ export function animFrame(st, el) {
 export function bossAnimState(b, sim, moving) {
   if (b.stagger > 0) return 'stagger';
   if (b.leap || b.fly || b.soar) return 'rise';
+  if (b.swoop) return 'dash';   // sà vồ: cánh xoè, lao tới
   if (b.dashing) return b.dashing.spin ? 'spin' : b.dashing.breath ? 'dashBreath' : 'dash';
   if (b.type === 'WARDEN') {                                                         // Frost Warden: khung riêng cho từng chiêu (tia đôi / ngục gai / sóng quạt)
     const own = sim.hazards.filter(h => h.owner === b), bm = own.find(h => h.kind === 'beam'), arc = own.find(h => h.kind === 'arc'), cir = own.find(h => h.kind === 'circle');
