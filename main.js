@@ -155,15 +155,25 @@ function buildLabStrip() {
 function syncTrainPanel() {
   $('labstrip').classList.add('hidden');
 }
+// ---------- thông báo lớn khi nhặt mảnh skin boss ----------
+let shardShown = null, shardPopT = 0;
+function showShardPop(sh) {
+  const el = $('shardpop'), done = sh.unlocked, pips = Array.from({ length: sh.need }, (_, i) => '<i class="' + (i < sh.count ? 'on' : '') + (i === sh.count - 1 ? ' new' : '') + '"></i>').join('');
+  el.innerHTML = '<div class="sprays"></div><div class="sart"></div><div class="stxt"><small>' + (done ? 'BOSS SKIN UNLOCKED!' : 'BOSS SKIN SHARD') + '</small><b>' + sh.name + '</b><span>' + CLASSES[sh.cls].name + '</span><div class="spips">' + pips + '</div><em>' + (done ? 'Equip it in the Shop' : sh.count + ' / ' + sh.need + ' shards') + '</em></div>';
+  el.querySelector('.sart').appendChild(hasDiorama(sh.cls, sh.id) ? heroDiorama(sh.cls, sh.id) : heroPreview(sh.cls, sh.id));
+  el.classList.remove('on', 'done'); void el.offsetWidth; el.classList.add('on'); el.classList.toggle('done', !!done);
+  if (SFX.bossDown) SFX.bossDown(); clearTimeout(shardPopT); shardPopT = setTimeout(() => el.classList.remove('on'), done ? 6000 : 4500);
+}
 // ---------- gem, nhiệm vụ, thành tựu ----------
 function trackEvents(evs) {
   for (const e of evs) {
     if (e.ev === 'kill') { PR.track('kills'); const d = ENEMIES[e.type]; if (d && d.elite) { PR.track('elites'); if (Math.random() < PR.ECON.eliteChance) { PR.addGems(PR.ECON.eliteGems, 'Elite'); showHint('💎 +' + PR.ECON.eliteGems + ' from the elite!', 2); } } }
     else if (e.ev === 'bossIntro') game.noHitBoss = true;
     else if (e.ev === 'hurt' && game.boss) game.noHitBoss = false;
-    else if (e.ev === 'bossDown') { const bid = game.boss ? game.boss.def.id : e.name, n = PR.bossDefeated(bid); if (!game.coop) game.bossLoot('gem', Math.max(1, Math.min(5, n)), '+' + n + ' gems', ''); const sh = PR.rollBossShard(bid); if (sh && game.coop) showHint(sh.unlocked ? 'BOSS SKIN UNLOCKED: ' + sh.name : CLASSES[sh.cls].name + ' shard: ' + sh.name + ' ' + sh.count + '/' + sh.need, 4); else if (sh) { game.bossLoot('bshard', 1, 'BOSS SHARD', sh.unlocked ? 'BOSS SKIN UNLOCKED: ' + sh.name + ' (' + CLASSES[sh.cls].name + ')!' : CLASSES[sh.cls].name + ' shard: ' + sh.name + ' ' + sh.count + '/' + sh.need); R.rings.push({ x: e.x, y: e.y, r: 10, R: 160, t: 0.8, T: 0.8, c: '#5af0c0', w: 6 }); } if (game.noHitBoss) PR.track('nohit'); }
+    else if (e.ev === 'bossDown') { const bid = game.boss ? game.boss.def.id : e.name, n = PR.bossDefeated(bid); if (!game.coop) game.bossLoot('gem', Math.max(1, Math.min(5, n)), '+' + n + ' gems', ''); const sh = PR.rollBossShard(bid); shardShown = sh; if (sh && game.coop) showShardPop(sh); if (sh && game.coop) showHint(sh.unlocked ? 'BOSS SKIN UNLOCKED: ' + sh.name : CLASSES[sh.cls].name + ' shard: ' + sh.name + ' ' + sh.count + '/' + sh.need, 4); else if (sh) { game.bossLoot('bshard', 1, 'BOSS SHARD', sh.unlocked ? 'BOSS SKIN UNLOCKED: ' + sh.name + ' (' + CLASSES[sh.cls].name + ')!' : CLASSES[sh.cls].name + ' shard: ' + sh.name + ' ' + sh.count + '/' + sh.need); R.rings.push({ x: e.x, y: e.y, r: 10, R: 160, t: 0.8, T: 0.8, c: '#5af0c0', w: 6 }); } if (game.noHitBoss) PR.track('nohit'); }
     else if (e.ev === 'stageClear') PR.track('stages');
     else if (e.ev === 'forgeHold') showHint('Stage clear. Shop at ' + e.name + ' as long as you like, then press ' + (TM.touchOn() ? 'Next stage' : 'Enter or Next stage') + '.', 8);
+    else if (e.ev === 'pickup' && e.kind === 'bshard' && shardShown) { showShardPop(shardShown); shardShown = null; }
     else if (e.ev === 'pickup' && e.hint) showHint(e.hint, 5);
     else if (e.ev === 'bombBlast') PR.track('bombs');
     else if (e.ev === 'obstacleBreak' && e.type === 'crystal') PR.track('crystals');
@@ -1026,7 +1036,7 @@ function autoHint() {
   if (g.merges === 0 && diff >= 2) return 'You have 2 different cores: ' + (TM.touchOn() ? 'tap Bag' : 'press Tab') + ' to merge them into a stronger skill.';
   if (g.forge && !g.inForge && g.stageT < 14 && !g.visitedForge) return `A forge is nearby: follow the gold arrow. Inside it, enemies lose track of you, and you can spend gold (press T).`;
   if (g.inForge) g.visitedForge = true;
-  if (g.boss && g.stageT < 10) return 'Dash (' + (TM.touchOn() ? 'the boot button' : 'Space') + ') through shock waves — you are invincible while dashing. Control skills break its posture.';
+  if (g.boss && g.stageT < 10) return 'Dash (' + (TM.touchOn() ? 'the boot button' : 'Space') + ') through shock waves — you are invincible while dashing. Hit hardest when it shows OPEN.';
   if (p.cores.slice(0, BAR_SIZE).includes(null) && p.cores.slice(BAR_SIZE).some(Boolean)) return 'Your bar has an empty slot: press Tab and drag a core from your bag onto it.';
   return '';
 }

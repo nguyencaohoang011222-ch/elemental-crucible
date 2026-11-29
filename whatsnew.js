@@ -60,11 +60,16 @@ export const RELEASES = [{
     { id: 'skills', name: 'Skills', icon: 'flame', extra: 'balance' },
     { id: 'forge', name: 'Forge & Shop', icon: 'anvil', cards: [
       C('lock', 'No stat shop', 'The smith no longer sells stat upgrades. Spend gold on forging, relics and potions.', 'Buy stats', 'Removed', 'nerf'),
-      C('anvil', 'Forging needs mastery', 'Fill a skill’s mastery bar by casting it before the smith will forge it.', 'Gold only', 'Mastery', 'nerf'),
+      C('anvil', 'Skill Mastery', 'Cast a skill to fill its mastery bar (under each skill slot and on the smith card). A full bar lets the smith forge it.', 'Gold only', 'Mastery', 'nerf'),
       C('coin', 'Single skill', FORGE_NEED.el.casts + ' casts.', null, FORGE_COST.el + ' gold', 'nerf'),
       C('coin', 'Two elements', FORGE_NEED.duo.casts + ' casts.', null, FORGE_COST.duo + ' gold', 'nerf'),
       C('coin', 'Three elements', FORGE_NEED.tri.casts + ' casts and 1 shard.', null, FORGE_COST.tri + ' gold', 'nerf'),
       C('gem', 'Prestige skins', 'High-tier skins are far rarer purchases. Chests are the cheaper road.', 'Heroes 480', 'Heroes ' + PR.PRICE.heroes, 'nerf'),
+      C('star', 'Dash effects reworked', 'Flame, Stardust and Leaf Dash now play only when you dash, each with its own burst, trail and finish. Crown Lightning links both ends of the dash with a bolt.', 'Walking sparkles', 'Real dash effects', 'new'),
+      C('sparkle', 'Skins all the way down', 'Skinned skills now leave skinned ground: burning trails, puddles, warning rings and raised rock take the skin’s colours and materials (snowy stone, black basalt, mossy rock…).', null, 'Fixed', 'fix'),
+      C('trophy', 'Boss shard alert', 'Picking up a boss skin shard shows a big announcement with your progress.', null, 'New', 'new'),
+      C('gem', 'Shared gift codes', 'Gift codes from the developer work for everyone, even without signing in. Press Redeem code on the title screen.', null, 'New', 'new'),
+      C('trophy', 'Fresh leaderboard', 'Each game version has its own ranking. v0.2 starts empty; old records stay on the v0.1 board.', null, 'New', 'new'),
       C('star', 'Pentagram star', 'The star is always drawn in full and hits everything inside it.', null, 'Fixed', 'fix')
     ] }
   ]
