@@ -661,6 +661,16 @@ body.touch #hint{bottom:auto;top:64px}
   #title>div{padding-top:44px}#title .logo{font-size:34px;letter-spacing:4px}#title .tag{font-size:13px;margin:2px 0 12px}
   .tmenu{display:grid;grid-template-columns:1fr 1fr;width:min(540px,90vw);gap:7px}.tmenu .tbtn{height:38px;font-size:12px;padding:0 14px}.tmenu .tbtn.hero{grid-column:1/-1}
   .topr{top:8px;right:calc(10px + env(safe-area-inset-right))}.topr .ibtn{width:32px;height:32px}}
+/* bảng thông báo cập nhật */
+.nwbox{width:min(880px,96vw);font-variant-ligatures:none}.nwver{font:700 15px system-ui,sans-serif;color:var(--dim);margin-right:8px;vertical-align:middle}.nwbox .sub,.nwc p,.nwd,.nwnote{font-family:system-ui,sans-serif!important}.nwbox .sub{margin-bottom:10px}#nwtabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}#nwtabs button{display:flex;align-items:center;gap:5px}
+#nwbody{height:min(380px,50vh);overflow:auto;padding-right:4px}.nwgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nwc{display:flex;gap:10px;align-items:flex-start;background:#0d1512;border:1px solid var(--line);border-left:4px solid var(--k,#7fb0ff);padding:8px 10px;clip-path:var(--px-step2)}.nwc.nerf{--k:#ff9a4a}.nwc.new{--k:#7fe0ff}.nwc.fix{--k:#8de28a}.nwc.buff{--k:#ffd36b}
+.nwc .nwi{flex:none;width:34px;height:34px;display:grid;place-items:center;background:#16211d}.nwc h4{margin:0;font:700 15px 'Pixelify Sans',monospace;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.nwc h4 em{font:700 10px 'Pixelify Sans',monospace;font-style:normal;text-transform:uppercase;color:#0a0f0d;background:var(--k);padding:1px 5px}
+.nwc p{margin:3px 0 0;font-size:12px;color:var(--dim);line-height:1.35}.nwd{display:inline-flex;align-items:center;gap:6px;margin-top:5px;font-size:12px}.nwd s{opacity:.55}.nwd b{color:var(--k)}
+.nwnote{margin:0 0 8px;font-size:12px;color:var(--dim)}.nwroles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.nwroles section{background:#0d1512;border:1px solid var(--line);padding:8px;clip-path:var(--px-step2)}.nwroles h4{margin:0 0 6px;font:700 15px 'Pixelify Sans',monospace;color:var(--gold)}
+.nwr{padding:4px 0;border-top:1px solid var(--line)}.nwr b{display:block;font-size:12px}.nwr span{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.nwr i{font-style:normal;font-family:system-ui,sans-serif;font-size:11px;padding:1px 5px;border:1px solid var(--c,#666);color:var(--c,#ddd)}.nwr i.up{--c:#8de28a}.nwr i.dn{--c:#ff9a7a}
+@media (max-width:640px){.nwgrid,.nwroles{grid-template-columns:1fr}}
+@media (max-height:500px){.nwbox{padding:10px 14px;height:96vh;max-height:96vh;display:flex;flex-direction:column;overflow:hidden}.nwbox h2{font-size:17px;flex:none}.nwbox .sub{display:none}#nwtabs{flex:none;flex-wrap:nowrap;margin-bottom:6px}#nwtabs button{padding:5px 7px;font-size:11px;gap:3px;letter-spacing:0}#nwbody{flex:1;height:auto;min-height:0}.nwbox .row{flex:none;margin-top:6px}.nwbox .row .btn{padding:6px 14px}.nwc{padding:5px 8px}.nwc .nwi{width:28px;height:28px}.nwc p{font-size:11px}}
 </style></head><body>
 <canvas id="c"></canvas>
 
@@ -696,6 +706,7 @@ body.touch #hint{bottom:auto;top:64px}
     <button class="tbtn" data-act="lab"><i data-px="wrench" data-size="20"></i><span>Test Lab</span></button>
     <button class="tbtn" data-act="shop"><i data-px="gem" data-size="20"></i><span>Shop &amp; Skins</span></button>
     <button class="tbtn" data-act="daily"><i data-px="star" data-size="20"></i><span>Daily Quests</span><i class="ndot" id="questdot"></i></button>
+    <button class="tbtn" data-act="news"><i data-px="banner" data-size="20"></i><span>What's New</span><i class="ndot" id="newsdot"></i></button>
     <button class="tbtn hidden" data-act="leader" id="leaderbtn"><i data-px="trophy" data-size="20"></i><span>Leaderboard</span></button>
   </div>
 </div>
@@ -707,7 +718,7 @@ body.touch #hint{bottom:auto;top:64px}
   <button class="ibtn" data-act="fullscreen" data-tip="Fullscreen" aria-label="Fullscreen"><i data-px="expand" data-size="18"></i></button>
   <div class="gempill" id="titlegems"></div>
 </div>
-<div class="ver">v0.1 · T: trailer</div>
+<div class="ver">v0.2 · T: trailer</div>
 <button class="redeemlink" id="redeembtn">Redeem code</button></div>
 
 <div id="newrun" class="screen modal"><div class="box nrbox">
@@ -788,6 +799,11 @@ body.touch #hint{bottom:auto;top:64px}
   <h2>Redeem code</h2><p class="sub">Enter a gift code to get gems.</p>
   <input id="redeemin" class="nickin" maxlength="24" autocomplete="off" spellcheck="false" placeholder="CODE"><p class="nickerr" id="redeemmsg"></p>
   <div class="row"><button class="btn" data-close>Close</button><button class="btn go" id="redeemok">Redeem</button></div>
+</div></div>
+<div id="news" class="screen modal"><div class="box nwbox">
+  <h2 id="nwtitle">What's New</h2><p class="sub" id="nwlead"></p>
+  <div class="tabs seg" id="nwtabs"></div><div id="nwbody"></div>
+  <div class="row"><button class="btn go" data-close>Got it</button></div>
 </div></div>
 <div id="rewards" class="screen modal"><div class="box" style="width:min(760px,96vw)">
   <h2>Rewards</h2><div id="rwbody"></div>

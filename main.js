@@ -15,6 +15,7 @@ setInterval(() => { kdFrame = (kdFrame + 1) % 4; for (const c of KD_LIVE) { if (
 import { elemEmblem } from './gfx/elemicon.js';
 import { initLab, showLab, toggleLab, labClick, labMode, rebuildLab } from './lab.js';
 import * as PR from './profile.js';
+import { openNews, newsUnseen, updateNewsDot } from './whatsnew.js';
 import { ENEMIES } from './sim.js';
 import { skinWeapon, weapon, HERO_MX, HERO_MY } from './gfx/rig.js';
 import { bowGrid } from './gfx/skinlooks.js';
@@ -498,6 +499,7 @@ document.addEventListener('click', e => {
   else if (act === 'coop') openCoop();
   else if (act === 'shop') openShop();
   else if (act === 'daily') openDaily();
+  else if (act === 'news') openNews(openModal);
   else if (act === 'leader') SU.openBoard();
   else if (act === 'settings') openSettings();
   else if (act === 'fullscreen') { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape'); } catch (e) { /* trình duyệt không cho khoá */ } }).catch(() => {}); }
@@ -1267,4 +1269,6 @@ async function renderAllTime(B) {
 }
 ON.onOnline(s => { renderAcct(s); syncProfile(s); });
 SU.initSeasonUI({ openModal, closeModal, showHint, renderAllTime, refreshGems: () => { for (const id of ['titlegems', 'shopgems']) if ($(id)) setGems($(id), PR.P.gems); }, onAccess: () => { if (modals.includes('newrun')) renderNewRun(); } });
+// bản cập nhật mới: bật bảng thông báo một lần ở màn hình chính
+updateNewsDot(); if (newsUnseen() && ui === 'title' && !modals.length) openNews(openModal);
 ON.initOnline();

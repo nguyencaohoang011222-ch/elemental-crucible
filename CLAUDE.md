@@ -89,6 +89,11 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 - **Forging** needs practice and titan kills as well as gold (`FORGE_NEED`, `p.castN`).
 - **Skin prices:** high tiers are deliberately expensive (`PRICE`), chests are the cheaper road.
 
+## Update notes (What's New)
+
+- Every release (everything about to be pushed) gets one entry at the top of `RELEASES` in `whatsnew.js`, written for players: visual cards, before and after chips, no emoji. Per-skill number changes go in `whatsnew-balance.js`. Bump the id (it re-opens the panel once for every player) and the `.ver` label in `index.html`.
+- While work is still unpushed, keep adding to that same entry; start a new one only after a push.
+
 ## Tuning loop (balance)
 
 - `tools/tune/`: `bot.mjs` (shared bot, also used by `tests/run.mjs`; levels `base` / `novice` / `good`, `immortal` mode for boss kill times), `bench.mjs` (every skill vs a fixed single target and a 6-enemy cluster, value = damage per energy compared to the same-tier median of all heroes), `sweep.mjs` (parallel bot runs), `fightbench.mjs` (each skill in an 8 s fight with live enemies: damage + HP saved + control), `bosstrial.mjs` (bot plays to a boss stage with a real build, then fights it; strategies `merge` / `spam`, optional relics, immortal or `--mortal`), `check.mjs` (scores everything against `tuning/targets.json`, prints one SCORE, writes `tuning/report.json`).

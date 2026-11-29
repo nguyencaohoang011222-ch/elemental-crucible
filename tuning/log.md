@@ -22,3 +22,4 @@ One line per `/tune` round (kept or reverted). Score = `node tools/tune/check.mj
 | 2026-11-29 | Colossus `dmg`, `BOSSHP` 5/10/15/20/25 | 0.68 → 0.58; 1/0.65/0.87/1/0.68 → 0.9/0.57/0.87/0.87/0.65 | progress 6.0 → 6.2 but boss time spread 1.25 → 1.69 | 24.663 → 24.684 | reverted |
 | 2026-11-29 | `BOSSHP` 10/15/20/25 | 0.65/0.87/1/0.68 → 0.57/0.87/0.87/0.65 | boss S10 times now all under 100 s | 24.663 → 23.486 | kept |
 | 2026-11-29 | Colossus `dmg` (boss.js) | 0.68 → 0.58 | KNIGHT progress 6.35 → 6.48 | 23.486 → 23.397 | kept |
+| 2026-11-29 | `BOSSHP[5]` | 1 → 0.88 | progress unchanged, max-build S5 41.6 → 32.4 s | 23.397 → 24.696 | reverted |
