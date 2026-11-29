@@ -5,7 +5,7 @@ import { bleedPlayer } from './defense.js';
 const TAU = Math.PI * 2;
 
 export const BOSS_DEFS = [
-  { id: 'COLOSSUS', name: 'Ashen Colossus', epithet: 'The Mountain That Walks', hp: 2100, r: 58, speed: 81, range: 150, dmg: 0.8, poise: 130, color: '#D97706', accent: '#F59E0B',
+  { id: 'COLOSSUS', name: 'Ashen Colossus', epithet: 'The Mountain That Walks', hp: 2100, r: 58, speed: 81, range: 150, dmg: 0.68, poise: 130, color: '#D97706', accent: '#F59E0B',
     phases: [{ at: 1, moves: ['slam', 'combo', 'charge', 'nova'] },
              { at: 0.55, moves: ['slam', 'combo', 'charge', 'nova', 'rain', 'leap', 'molten'], speed: 1.25, wind: 0.8, terra: 'QUAKE' }] },
   { id: 'WARDEN', name: 'Frost Warden', epithet: 'Keeper of the Last Winter', hp: 9000, r: 50, speed: 102, range: 300, dmg: 1.35, poise: 200, color: '#9fe6ff', accent: '#ffffff', tele: '#1a5cff',

@@ -16,3 +16,6 @@ One line per `/tune` round (kept or reverted). Score = `node tools/tune/check.mj
 | 2026-11-29 | `BOSSHP[10]` (game.js) | 1.2 → 1.02 | KNIGHT boss S10 257 → 185 s, RANGER 137 → 104, MAGE 100 → 80 | 48.388 → 45.87 | kept |
 | 2026-11-29 | `BOSSHP[5]` (game.js) | 1.3 → 1.15 | Normal progress 5.8 → 6.1, but max-build boss S5 41.8 → 32.5 s (target 35–60) | 45.87 → 45.132 | reverted (breaks the approved strong-build floor) |
 | 2026-11-29 | `BOSSHP` 10/15/25 (game.js), after boss immunity, longer cooldowns and ultimate roles | 1.02/1.2/0.85 → 0.88/1/0.78 | max-build S15 120 → 72 s, S25 104 → 94 s, boss S10 times -37 to -34% | 45.133 → 41.41 | kept |
+| 2026-11-29 | 39 skill knobs (kits.js), automated loop of single-knob steps, each at most 15%, totals clamped (dmg x0.55-1.6, burn x0.5-1.4, cd x0.85-1.6) | see commit | skill rows off 39 of 57; worst Meteor Shower 5.9 -> 3.5 | 38.044 → 22.562 | kept (74 of 400 steps) |
+| 2026-11-29 | `BOSSHP` 5/10/15/25 (game.js) | 1.3/0.88/1/0.78 → 1.15/0.76/0.87/0.7 | strong S15 119 → 88 s, boss S10 -20% | 28.814 → 25.772 | kept |
+| 2026-11-29 | Colossus `dmg` (boss.js), `BOSSHP` 5/10/25 | 0.8 → 0.68; 1.15/0.76/0.7 → 1/0.65/0.68 | Normal progress 5.5 → 6.0, Brutal ratio 0.64 → 0.61 | 25.772 → 24.663 | kept |
