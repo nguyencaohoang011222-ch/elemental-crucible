@@ -23,7 +23,7 @@ export const RELEASES = [{
   lead: 'Titans must be fought, not locked down. Power grows slower, healing is rare, and every skill now has a clear job.',
   tabs: [
     { id: 'heroes', name: 'Heroes', icon: 'star', cards: [
-      C('star', 'Hero levels', 'Level each hero from 1 to ' + MAX_LEVEL + ' with gems in the new Heroes menu.', null, 'Everyone starts at 1', 'new'),
+      C('star', 'Hero levels', 'Level each hero from 1 to ' + MAX_LEVEL + ' with gems: press Upgrade on its card when starting a run.', null, 'Everyone starts at 1', 'new'),
       C('sparkle', 'Signature abilities', 'Knight shockwave, Ranger slow motion and Mage storm orb now unlock at level ' + INNATE_LV + '.', 'Free', 'Level ' + INNATE_LV, 'nerf'),
       C('anvil', 'Forging unlocks', 'Single skills at level ' + FORGE_LEVEL.el + ', two elements at ' + FORGE_LEVEL.duo + ', ultimates at ' + FORGE_LEVEL.tri + '.', null, 'By level', 'nerf'),
       C('heart', 'Stat steps', 'A maxed hero has +12% health and damage, a starting potion and an extra reroll.', null, '+12%', 'buff'),

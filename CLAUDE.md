@@ -92,6 +92,7 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 ## Hero levels
 
 - `heroes.js` holds the level track (1–15), costs and `heroPerks`. `Game` takes `opts.heroLevel`; without it (tests, bots, Test Lab, trailer, guide demos) everything is unlocked and no stat bonus applies. `p.perks.innate` gates the signature abilities (`innate(p)` in `sim.js`) and upgrades / relics marked `innate`; `FORGE_LEVEL` gates the smith.
+- UI: the Upgrade button on each hero card (New Run) opens the level screen (`heroesui.js`); keep the title menu small (What's New is the megaphone in the bottom-right corner).
 - Profile: `P.hero`, `buyLevel`, one-time veteran gift in `migrateHeroes`, stage milestones in `runEnded`. The Test Lab button unlocks after a win (always open on localhost).
 - Nothing in the world drops stats.
 

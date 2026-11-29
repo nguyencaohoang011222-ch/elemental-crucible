@@ -108,7 +108,7 @@ export function canForge(g, core) {
   if (g.p.forged.has(k)) return { error: 'Already forged.' };
   if (core.type !== 'inf' && !hasForgeUp(coreDef(g.p.cls, core))) return { error: 'This skill cannot be forged.' };
   const cost = FORGE_COST[core.type], pr = forgeProgress(g, core);
-  if (!pr.ok) return { error: pr.level < pr.needLv ? 'Needs hero level ' + pr.needLv + ' (Heroes menu).' : pr.titans < pr.need.titans ? 'Defeat ' + pr.need.titans + ' titan' + (pr.need.titans > 1 ? 's' : '') + ' first (' + pr.titans + '/' + pr.need.titans + ').' : 'Cast it ' + pr.need.casts + ' times first (' + pr.casts + '/' + pr.need.casts + ').', cost, locked: true };
+  if (!pr.ok) return { error: pr.level < pr.needLv ? 'Needs hero level ' + pr.needLv + ' (upgrade it at hero select).' : pr.titans < pr.need.titans ? 'Defeat ' + pr.need.titans + ' titan' + (pr.need.titans > 1 ? 's' : '') + ' first (' + pr.titans + '/' + pr.need.titans + ').' : 'Cast it ' + pr.need.casts + ' times first (' + pr.casts + '/' + pr.need.casts + ').', cost, locked: true };
   if (g.p.gold < cost) return { error: 'Not enough gold.', cost };
   if (core.type === 'tri' && !g.labShards && !(g.p.shards > 0)) return { error: 'Needs 1 Fusion Shard.', cost };
   return { ok: true, cost, key: k };

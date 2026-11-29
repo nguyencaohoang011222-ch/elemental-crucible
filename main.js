@@ -499,7 +499,6 @@ document.addEventListener('click', e => {
   const act = b.dataset.act; ensureAudio(); if ((act === 'quit' || act === 'restart') && ui === 'end' && !isTraining && !game.gemsPaid) game.gemsPaid = runEndedOnline(game.stage, game.won, game.p.cls); if (act === 'restart' && game.lab) { startLab(labCfg); return; } if (SFX.ui) SFX.ui();
   if (act === 'newrun') { if (savedRun()) confirmBox('Start a new run?', 'Your saved run (stage ' + savedRun().stage + ') will be lost.', () => { PR.clearRun(); openNewRun(); }); else openNewRun(); }
   else if (act === 'continue') continueRun();
-  else if (act === 'heroes') openHeroes(runCfg.cls);
   else if (act === 'lab') { if (labOpen()) startLab(labCfg); else confirmBox('Test Lab is locked', 'Win a Normal run to unlock the Test Lab.', () => {}); }
   else if (act === 'coop') openCoop();
   else if (act === 'shop') openShop();
@@ -591,7 +590,7 @@ function renderGuide() {
       + card(demo('cast', slot), 'Skills', 'Each skill costs energy and has a cooldown.')
       + card(upCards, 'Upgrades', 'Pick 1 of 3 after every stage.')
       + card('<div class="gicons">' + PXI('anvil', 28) + PXI('coin', 28) + '</div>', 'Smiths', 'Spend gold on stats, forging, relics and potions.')
-      + card('<div class="gicons">' + PXI('gem', 28) + PXI('star', 28) + '</div>', 'Heroes', 'Earn gems and level your hero in the Heroes menu.')
+      + card('<div class="gicons">' + PXI('gem', 28) + PXI('star', 28) + '</div>', 'Heroes', 'Earn gems and upgrade your hero when you pick it.')
       + card('<div class="gicons">' + PXI('sparkle', 28) + PXI('lock', 28) + '</div>', 'Unlocks', 'Levels unlock the signature ability (Lv ' + INNATE_LV + ') and forging.')
       + '</div>',
     controls: touch
@@ -678,7 +677,7 @@ function renderNewRun() {
     b.className = 'hcard' + (k === nrCls ? ' on' : '') + (nrOpen === k ? ' open' : ''); b.tabIndex = 0; b.setAttribute('role', 'button'); b.style.setProperty('--c', c.color);
     const bar = (ic, v, max, label) => '<div class="hstat">' + HICO[ic] + '<div class="hb"><i style="width:' + Math.round(v / max * 100) + '%"></i></div><span>' + label + '</span></div>';
     b.innerHTML = '<div class="art"></div><button class="hmore" aria-label="Details">' + HICO.menu + '</button>'
-      + '<div class="info"><div class="hn">' + c.name.toUpperCase() + '</div><div class="ha">' + HERO_ARCH[k] + '</div><div class="hlvl' + (PR.heroLevel(k) === MAX_LEVEL ? ' max' : '') + '">Lv ' + PR.heroLevel(k) + ' · ' + PXI(PR.heroLevel(k) >= INNATE_LV ? INNATE[k].icon : 'lock', 12) + INNATE[k].name + '</div>'
+      + '<div class="info"><div class="hn">' + c.name.toUpperCase() + '</div><div class="ha">' + HERO_ARCH[k] + '</div><div class="hlvl' + (PR.heroLevel(k) === MAX_LEVEL ? ' max' : '') + '">Lv ' + PR.heroLevel(k) + ' · ' + PXI(PR.heroLevel(k) >= INNATE_LV ? INNATE[k].icon : 'lock', 12) + INNATE[k].name + '</div><button class="hupg">' + PXI('star', 12) + (PR.heroLevel(k) === MAX_LEVEL ? 'Master' : 'Upgrade') + '</button>'
       + bar('hp', c.hp * (1 + heroPerks(PR.heroLevel(k)).hp), 170, Math.round(c.hp * (1 + heroPerks(PR.heroLevel(k)).hp)) + ' HP') + bar('en', c.energy, 150, c.energy + ' EN') + bar('spd', c.speed, 220, c.speed + ' SPD') + '</div>'
       + '<div class="hdraw"><h4>Attack</h4><p>' + c.desc + '</p><p>Energy comes only from kills and crates' + (c.basicDmg > 1 ? ' · basic attacks +' + Math.round((c.basicDmg - 1) * 100) + '% damage' : '') + '</p>'
       + '<h4>Skill forms</h4><div class="hforms">' + EL.map(e => '<div><img src="' + iconElement(e) + '" alt="">' + forms[e] + '</div>').join('') + '</div></div>';
@@ -689,9 +688,10 @@ function renderNewRun() {
       if (owned.length > 1) { // đổi skin ngay trong màn chọn tướng (chỉ các skin đã có)
         for (const [cl, d] of [['hsk prev', -1], ['hsk next', 1]]) { const bt = document.createElement('button'); bt.className = cl; bt.setAttribute('aria-label', d < 0 ? 'Previous skin' : 'Next skin'); bt.textContent = d < 0 ? '‹' : '›';
           bt.onclick = e => { e.stopPropagation(); const i = owned.findIndex(s => s.id === se.id), n = owned[(i + d + owned.length) % owned.length]; PR.equipSkin(k, n.id); if (SFX.ui) SFX.ui(); renderNewRun(); }; art.appendChild(bt); } } }
+    b.querySelector('.hupg').onclick = e => { e.stopPropagation(); nrCls = k; if (SFX.ui) SFX.ui(); renderNewRun(); openHeroes(k); };
     b.querySelector('.hmore').onclick = e => { e.stopPropagation(); nrOpen = nrOpen === k ? '' : k; if (SFX.ui) SFX.ui(); renderNewRun(); };
     b.onclick = () => { nrCls = k; renderNewRun(); };
-    b.ondblclick = e => { if (e.target.closest('.hmore')) return; nrCls = k; nrStep = 2; renderNewRun(); };
+    b.ondblclick = e => { if (e.target.closest('.hmore,.hupg')) return; nrCls = k; nrStep = 2; renderNewRun(); };
     b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nrCls = k; renderNewRun(); } };
     H.appendChild(b);
   }
