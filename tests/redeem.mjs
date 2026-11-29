@@ -3,11 +3,13 @@ import * as PR from '../profile.js';
 import { seasonPoints, brutalOk } from '../seasonui.js';
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok  ', m); };
 
-PR.P.trails = []; PR.P.seasons = {}; PR.P.badges = []; PR.P.gems = 0; PR.P.stats.wins = 5;
+PR.P.trails = []; PR.P.skins = []; PR.P.stats.winsBy = {}; PR.P.seasons = {}; PR.P.badges = []; PR.P.gems = 0; PR.P.stats.wins = 5;
 const r = PR.runEnded(25, true, 'MAGE', 'HARD');
-ok(r.bonus.some(b => b[0] === 'Brutal victory' && b[1] === PR.ECON.hardWin) && r.unlocks.some(u => u.id === 'brutal') && PR.P.trails.includes('brutal'), 'first Brutal victory gives the bonus and the exclusive Brutal Ember trail');
-const t = PR.TRAILS.find(x => x.id === 'brutal'); ok(t && t.exclusive && t.aura, 'Brutal Ember is exclusive and has an aura');
-const r2 = PR.runEnded(25, true, 'MAGE', 'HARD'); ok(!r2.unlocks.some(u => u.id === 'brutal'), 'the trail is only granted once');
+ok(r.bonus.some(b => b[0] === 'Brutal victory' && b[1] === PR.ECON.hardWin) && r.unlocks.some(u => u.id === 'titanslayer') && PR.P.skins.includes('MAGE:titanslayer') && !PR.P.trails.includes('brutal'), 'first Brutal victory gives the bonus and the Titanslayer skin, no Brutal Ember');
+ok(PR.SEASONS_ON === false, 'the Brutal season is shelved');
+const n1 = PR.runEnded(25, true, 'KNIGHT'); ok(!PR.P.skins.includes('KNIGHT:titanslayer') && n1.bonus.some(b => b[0] === 'First win as this hero'), 'a Normal win gives no Titanslayer');
+const n2 = PR.runEnded(25, true, 'KNIGHT'); ok(!n2.bonus.some(b => b[0] === 'First win as this hero'), 'the first-win bonus is paid once per hero');
+const r2 = PR.runEnded(25, true, 'MAGE', 'HARD'); ok(!r2.unlocks.some(u => u.id === 'titanslayer'), 'the skin is only granted once');
 
 const g0 = PR.P.gems, got = PR.claimSeason(3, 1);
 ok(got && got.trail && got.trail.id === 'champion' && PR.P.gems - g0 === got.gems && PR.P.badges.includes('S3'), 'season #1 gets the Champion trail, gems and badge');

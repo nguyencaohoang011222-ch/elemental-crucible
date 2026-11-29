@@ -71,6 +71,8 @@ export const RELEASES = [{
       C('trophy', 'Boss shard alert', 'Picking up a boss skin shard shows a big announcement with your progress.', null, 'New', 'new'),
       C('gem', 'Shared gift codes', 'Gift codes from the developer work for everyone, even without signing in. Press Redeem code on the title screen.', null, 'New', 'new'),
       C('trophy', 'Fresh leaderboard', 'Each game version has its own ranking. v0.2 starts empty; old records stay on the v0.1 board.', null, 'New', 'new'),
+      C('swords', 'Titanslayer is a Brutal prize', 'Win on Brutal to earn that hero’s Titanslayer skin. Your first victory ever still gives the Crown Lightning dash. Skins you already own stay yours.', 'Any win', 'Brutal win', 'nerf'),
+      C('hourglass', 'Brutal season paused', 'The season ranking and its rewards are put away for now.', null, 'Paused', 'nerf'),
       C('star', 'Pentagram star', 'The star is always drawn in full and hits everything inside it.', null, 'Fixed', 'fix')
     ] }
   ]

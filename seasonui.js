@@ -24,6 +24,7 @@ export function initSeasonUI(api) {
   $('redeemin').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') doRedeem(); };
   $('redeemin').oninput = () => { const v = $('redeemin').value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); if (v !== $('redeemin').value) $('redeemin').value = v; $('redeemmsg').textContent = ''; };
   $('rwlink').onclick = () => openRewards();
+  $('lbtabs').classList.toggle('hidden', !PR.SEASONS_ON);
   for (const b of $('lbtabs').children) b.onclick = () => { lbTab = b.dataset.t; renderBoard(); };
   ON.onOnline(s => { if (s.ready) refreshAccess(); });
 }
@@ -32,6 +33,7 @@ export function initSeasonUI(api) {
 async function refreshAccess() {
   const s = ON.state(); if (!s.user) { brutal = false; A.onAccess(); return; }
   brutal = (await ON.fetchEntitlements()).brutal; A.onAccess();
+  if (!PR.SEASONS_ON) return;
   season = await ON.seasonNow();
   if (season && season.n > 1) { const prev = season.n - 1; if (!(PR.P.seasons && PR.P.seasons[prev])) { const b = await ON.seasonBoard(prev, 10), me = b.rows.find(r => r.user_id === s.user.id); if (me) { const got = PR.claimSeason(prev, Number(me.rank)); if (got) showSeasonWin(got); } } }
 }
@@ -58,13 +60,12 @@ export function openRewards(focus) {
   const T = PR.TRAILS, tr = id => T.find(t => t.id === id), E = PR.ECON;
   const row = (icon, title, sub) => '<li><span class="rwi">' + icon + '</span><span><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></li>';
   const sw = (c, w = 16) => '<i class="rwsw" style="background:linear-gradient(90deg,' + c[0] + ',' + c[1] + ');width:' + w + 'px"></i>';
-  const normal = '<ol class="rwlist">' + row(PXI('gem', 16), '+1 gem per stage', '+' + E.milestone + ' the first time each hero reaches stage ' + E.milestones.join(', ')) + row(PXI('trophy', 16), '+' + E.winBonus + ' gems on victory', '') + row(PXI('star', 16), '+' + E.firstWin + ' gems + Crown Lightning', 'First victory ever') + row(PXI('swords', 16), 'Titanslayer skin', 'First win with each hero') + '</ol>';
-  const B = tr('brutal');
-  const brut = '<ol class="rwlist">' + row(PXI('gem', 16), '+' + E.hardWin + ' gems on victory', 'On top of the Normal rewards') + row(sw(B.c), B.name + ' (exclusive)', 'First Brutal victory: trail + aura, never sold') + row(PXI('bolt', 16), 'Season points', 'Stage × 10, victory +150, speed bonus · best 10 runs count') + '</ol>';
+  const normal = '<ol class="rwlist">' + row(PXI('gem', 16), '+1 gem per stage', '+' + E.milestone + ' the first time each hero reaches stage ' + E.milestones.join(', ')) + row(PXI('trophy', 16), '+' + E.winBonus + ' gems on victory', '') + row(PXI('star', 16), '+' + E.firstWin + ' gems + Crown Lightning dash', 'First victory ever') + row(PXI('swords', 16), '+' + E.firstClassWin + ' gems', 'First win with each hero') + '</ol>';
+  const brut = '<ol class="rwlist">' + row(PXI('gem', 16), '+' + E.hardWin + ' gems on victory', 'On top of the Normal rewards') + row(PXI('swords', 16), 'Titanslayer skin (exclusive)', 'First Brutal victory with each hero, never sold') + (PR.SEASONS_ON ? row(PXI('bolt', 16), 'Season points', 'Stage × 10, victory +150, speed bonus · best 10 runs count') : '') + '</ol>';
   const seasonList = '<ol class="rwlist season">' + PR.SEASON_REWARDS.map(r => { const t = r.trail ? tr(r.trail) : null; return row('<b class="rwrank">' + (r.rank === 10 ? '4–10' : '#' + r.rank) + '</b>', (t ? t.name + ' trail + aura · ' : '') + r.gems + ' gems', r.extra || ''); }).join('') + '</ol>';
   const lock = brutalOk() ? '' : '<p class="rwlock">' + PXI('lock', 14) + ' Brutal is in early access for invited accounts. Sign in with Google: invited players see it unlocked.</p>';
   $('rwbody').innerHTML = '<div class="rwcols"><section class="rwcol' + (focus === 'NORMAL' ? ' on' : '') + '"><h3>Normal</h3>' + normal + '</section><section class="rwcol brutal' + (focus === 'HARD' ? ' on' : '') + '"><h3>Brutal</h3>' + brut + '</section></div>' +
-    '<section class="rwseason"><h3>Brutal season · every 2 weeks</h3>' + seasonList + '</section>' + lock;
+    (PR.SEASONS_ON ? '<section class="rwseason"><h3>Brutal season · every 2 weeks</h3>' + seasonList + '</section>' : '') + lock;
   A.openModal('rewards');
 }
 
@@ -72,6 +73,7 @@ export function openRewards(focus) {
 export function openBoard() { lbTab = 'all'; A.openModal('leader'); renderBoard(); }
 const left = d => { const s = Math.max(0, (d - Date.now()) / 1000), dd = Math.floor(s / 86400), hh = Math.floor(s % 86400 / 3600), mm = Math.floor(s % 3600 / 60); return dd ? dd + 'd ' + hh + 'h' : hh ? hh + 'h ' + mm + 'm' : mm + 'm'; };
 async function renderBoard() {
+  if (!PR.SEASONS_ON) lbTab = 'all';
   for (const b of $('lbtabs').children) b.classList.toggle('on', b.dataset.t === lbTab);
   const B = $('lbody'), sub = $('lbsub'), me = ON.state().user ? ON.state().user.id : null; B.innerHTML = '<p class="sub">Loading…</p>';
   if (lbTab === 'all') { sub.textContent = "Each game version has its own board. Best run per player: highest stage, then fastest time."; return A.renderAllTime(B); }

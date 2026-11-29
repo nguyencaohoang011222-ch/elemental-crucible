@@ -85,12 +85,14 @@ function randomShard(rand) { const opts = Object.keys(BOSS_SKINS).flatMap(b => s
 // hiệu ứng lướt: 1/4 giá skin Epic (Obsidian)
 export const DASH_PRICE = Math.round(PRICE.epic / 4);
 export const TRAILS = [{ id: '', name: 'None', price: 0 }, { id: 'crown', name: 'Crown Lightning', price: 0, exclusive: true, fx: true, c: ['#7fe0ff', '#ffe27a'], desc: 'A lightning bolt links where you start and where you land.' }, { id: 'flame', name: 'Flame Dash', price: DASH_PRICE, fx: true, c: ['#ff7a3c', '#ffd36b'], desc: 'Bursts into fire and leaves a trail of flickering flames.' }, { id: 'stars', name: 'Stardust Dash', price: DASH_PRICE, fx: true, c: ['#ffffff', '#ffe27a'], desc: 'Four-point stars flare at both ends, stardust in between.' }, { id: 'leaves', name: 'Leaf Dash', price: DASH_PRICE, fx: true, c: ['#6aa84c', '#a8e070'], desc: 'A gust that scatters fluttering leaves.' },
-  // độc quyền Brutal: không mua được, không ra từ rương. aura: vòng sáng dưới chân luôn bật khi trang bị
+  // phần thưởng đã cất (Brutal Ember + 3 vệt mùa giải): không còn cấp mới, ai đã có vẫn dùng được. aura: vòng sáng dưới chân
   { id: 'brutal', name: 'Brutal Ember', price: 0, exclusive: true, c: ['#ff2a1a', '#2a0806'], aura: '#ff3a2a', how: 'First Brutal victory' },
   { id: 'champion', name: 'Season Champion', price: 0, exclusive: true, c: ['#ffe27a', '#b47ae8'], aura: '#ffd34a', how: 'Brutal season #1' },
   { id: 'silver', name: 'Silver Crest', price: 0, exclusive: true, c: ['#f4f4f8', '#9aa4c0'], aura: '#d8dce8', how: 'Brutal season #2' },
   { id: 'bronze', name: 'Bronze Crest', price: 0, exclusive: true, c: ['#e8a060', '#8a5a2a'], aura: '#d08a4a', how: 'Brutal season #3' }];
-// phần thưởng Brutal theo thứ tự (hiện trong bảng phần thưởng ở New Run); gem và vệt độc quyền được cấp ở runEnded / claimSeason
+// Mùa giải Brutal đang cất đi: giữ nguyên code, đặt true để mở lại (tab bảng xếp hạng, bảng phần thưởng, nhận thưởng mùa)
+export const SEASONS_ON = false;
+// phần thưởng Brutal theo thứ tự (hiện trong bảng phần thưởng ở New Run); gem và vệt mùa được cấp ở claimSeason
 export const SEASON_REWARDS = [
   { rank: 1, trail: 'champion', gems: 1000, title: 'Season Champion', extra: 'Hall of Fame + invitation to design your own skin effect' },
   { rank: 2, trail: 'silver', gems: 500, title: 'Silver' },
@@ -176,15 +178,17 @@ export function track(stat, n = 1) {
 }
 export function bossDefeated(idx) { const first = !P.stats.bossFirst[idx]; P.stats.bossFirst[idx] = true; const n = first ? ECON.bossFirst : ECON.bossRepeat; addGems(n, first ? 'First titan kill' : 'Titan kill'); track('bosses'); return n; }
 export function runEnded(stage, won, cls) {
+  const firstClass = won && !P.stats.winsBy[cls];
   P.stats.runs++; P.stats.best = Math.max(P.stats.best, stage); if (won) { P.stats.wins++; P.stats.winsBy[cls] = true; }
   let n = Math.floor(stage / ECON.perStages) + (won ? ECON.winBonus : 0); const unlocks = [], bonus = [];
   // mốc stage lần đầu của từng tướng: gem một lần, để người mới lên cấp được sớm
   for (const m of ECON.milestones) { const key = cls + ':' + m; if (stage >= m && !(P.miles || {})[key]) { P.miles = { ...(P.miles || {}), [key]: true }; n += ECON.milestone; bonus.push(['First time on stage ' + m, ECON.milestone]); } }
   if (won) {
-    const firstEver = P.stats.wins === 1, firstClass = !P.skins.includes(cls + ':titanslayer');
+    const firstEver = P.stats.wins === 1, hard = arguments[3] === 'HARD';
     if (firstEver) { n += ECON.firstWin; bonus.push(['First victory', ECON.firstWin]); if (!P.trails.includes('crown')) { P.trails.push('crown'); unlocks.push({ kind: 'trail', id: 'crown', name: 'Crown Lightning' }); } }
-    if (firstClass) { n += ECON.firstClassWin; bonus.push(['First win as this hero', ECON.firstClassWin]); P.skins.push(cls + ':titanslayer'); unlocks.push({ kind: 'skin', cls, id: 'titanslayer', name: 'Titanslayer' }); }
-    if (arguments[3] === 'HARD') { n += ECON.hardWin; bonus.push(['Brutal victory', ECON.hardWin]); if (!P.trails.includes('brutal')) { P.trails.push('brutal'); unlocks.push({ kind: 'trail', id: 'brutal', name: 'Brutal Ember' }); } }
+    if (firstClass) { n += ECON.firstClassWin; bonus.push(['First win as this hero', ECON.firstClassWin]); }
+    // Titanslayer: chỉ thắng Brutal mới có (mỗi tướng một bộ)
+    if (hard) { n += ECON.hardWin; bonus.push(['Brutal victory', ECON.hardWin]); if (!P.skins.includes(cls + ':titanslayer')) { P.skins.push(cls + ':titanslayer'); unlocks.push({ kind: 'skin', cls, id: 'titanslayer', name: 'Titanslayer' }); } }
   }
   P.gems += n; const got = track('runs', 0); save(); return { gems: n, ach: got, unlocks, bonus };
 }

@@ -262,7 +262,7 @@ function renderShop() {
         const row = document.createElement('div'); row.className = 'skrow';
         const pv = document.createElement('button'); pv.className = 'skpv'; pv.innerHTML = PXI('eye', 15) + 'Preview'; if (0) pv.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview'; pv.onclick = () => openSkinPreview(cls, s.id); row.appendChild(pv);
         const bt = document.createElement('button'); bt.className = 'skbuy' + (own ? '' : ' buy');
-        bt.innerHTML = eq ? 'Equipped' : own ? 'Equip' : tier === 'boss' ? 'Boss drop' : tier === 'victory' ? 'Win a run' : GEM(14) + s.price;
+        bt.innerHTML = eq ? 'Equipped' : own ? 'Equip' : tier === 'boss' ? 'Boss drop' : tier === 'victory' ? 'Win on Brutal' : GEM(14) + s.price;
         if (!own && (tier === 'boss' || tier === 'victory')) bt.disabled = true;
         bt.onclick = () => { if (own) PR.equipSkin(cls, s.id); else if (!PR.buySkin(cls, s.id)) return showShopMsg('Not enough gems.'); renderShop(); };
         row.appendChild(bt); d.appendChild(row); grid.appendChild(d);
@@ -298,7 +298,7 @@ function openSkinPreview(cls, id) {
     const b = document.createElement('button'); b.className = 'pvit' + (T.cover.includes(it.c) ? ' fx' : '') + (it === sel ? ' on' : ''); b.innerHTML = (it.a ? '<img src="' + iconElement(it.a) + '">' : '') + (it.b && it.b !== it.a ? '<img src="' + iconElement(it.b) + '">' : '') + '<span>' + it.name + '</span>';
     b.onclick = () => { L.querySelectorAll('.pvit').forEach(x => x.classList.remove('on')); b.classList.add('on'); PV.sel = it; pvReset(); }; L.appendChild(b); });
   const own = PR.ownsSkin(cls, id), buy = $('pvbuy');
-  buy.innerHTML = PR.skinOf(cls) === id ? 'Equipped' : own ? 'Equip' : tier === 'boss' ? CLASSES[cls].name + ' shards ' + PR.shardsOf(s.boss, cls) + '/' + PR.SHARD_NEED + ' · Boss drop' : tier === 'victory' ? 'Win a run to unlock' : 'Buy · ' + GEM(16) + s.price;
+  buy.innerHTML = PR.skinOf(cls) === id ? 'Equipped' : own ? 'Equip' : tier === 'boss' ? CLASSES[cls].name + ' shards ' + PR.shardsOf(s.boss, cls) + '/' + PR.SHARD_NEED + ' · Boss drop' : tier === 'victory' ? 'Win on Brutal to unlock' : 'Buy · ' + GEM(16) + s.price;
   buy.disabled = PR.skinOf(cls) === id || (!own && (tier === 'boss' || tier === 'victory'));
   buy.onclick = () => { if (own) PR.equipSkin(cls, id); else if (!PR.buySkin(cls, id)) { $('pvnote').textContent = 'Not enough gems'; return; } openSkinPreview(cls, id); renderShop(); };
   const fresh = !PV; PV = { cls, id, fx, sel, cmp: false, R: PV ? PV.R : new Renderer($('pvc')) };
@@ -1114,8 +1114,8 @@ function showVictory() {
   $('vsub').innerHTML = '<b>' + CLASSES[cls].name + '</b> broke all five titans' + (g.difficulty === 'HARD' ? '<span class="hard">BRUTAL</span>' : '');
   const S = [[tm, v => Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'), 'clear time'], [g.kills, v => v, 'kills'], [g.stats.dmg, v => v >= 1000 ? Math.round(v / 1000) + 'k' : v, 'damage'], [g.discovered.size, v => v, 'skills used']];
   $('vstats').innerHTML = S.map(s => '<div><b>0</b><span>' + s[2] + '</span></div>').join(''); [...$('vstats').children].forEach((c, i) => countUp(c.querySelector('b'), S[i][0], S[i][1], 900));
-  const cards = ['<div class="vcard rare"><div class="vk">Gems earned</div><div class="vg">' + GEM(26) + '<span class="vgn">0</span></div><div class="vd">' + (R0.bonus.length ? R0.bonus.map(b => b[0] + ' +' + b[1]).join('<br>') : 'Victory bonus') + (g.difficulty === 'HARD' && SU.brutalOk() ? '<br>Season points +' + SU.seasonPoints(25, true, Math.round(g.t)) : '') + '</div></div>'];
-  for (const u of R0.unlocks) cards.push(u.kind === 'skin' ? '<div class="vcard rare" data-skin="1"><div class="vk">Exclusive skin</div><div class="vprev"></div><div class="vn">' + u.name + '</div><div class="vd">Only earned by victory</div></div>' : '<div class="vcard rare"><div class="vk">Exclusive dash</div><div class="vg" style="color:#7fe0ff">⟡</div><div class="vn">' + u.name + '</div><div class="vd">Only earned by victory</div></div>');
+  const cards = ['<div class="vcard rare"><div class="vk">Gems earned</div><div class="vg">' + GEM(26) + '<span class="vgn">0</span></div><div class="vd">' + (R0.bonus.length ? R0.bonus.map(b => b[0] + ' +' + b[1]).join('<br>') : 'Victory bonus') + (PR.SEASONS_ON && g.difficulty === 'HARD' && SU.brutalOk() ? '<br>Season points +' + SU.seasonPoints(25, true, Math.round(g.t)) : '') + '</div></div>'];
+  for (const u of R0.unlocks) cards.push(u.kind === 'skin' ? '<div class="vcard rare" data-skin="1"><div class="vk">Exclusive skin</div><div class="vprev"></div><div class="vn">' + u.name + '</div><div class="vd">Only earned on Brutal</div></div>' : '<div class="vcard rare"><div class="vk">Exclusive dash</div><div class="vg" style="color:#7fe0ff">⟡</div><div class="vn">' + u.name + '</div><div class="vd">Only earned by victory</div></div>');
   for (const a of R0.ach || []) cards.push('<div class="vcard"><div class="vk">Achievement</div><div class="vg">' + PXI('trophy', 32) + '</div><div class="vn">' + a.text + '</div></div>');
   $('vrewards').innerHTML = cards.join(''); [...$('vrewards').children].forEach((c, i) => c.style.animationDelay = (0.5 + i * 0.25) + 's');
   const sk = $('vrewards').querySelector('[data-skin] .vprev'); if (sk) sk.appendChild(heroPreview(cls, 'titanslayer'));
