@@ -132,4 +132,10 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
   const bad = []; for (const [cls, set] of Object.entries(ULT_TABLE)) { if (cls === 'AXIOM') continue; const g = new Game(1, cls, { training: true, lab: true }); for (const d of Object.values(set)) { const tags = d.desc.split('.')[0]; const damageOnly = !tags.includes('CONTROL'); if (damageOnly && has(d).length) bad.push(d.name + ' ' + has(d)); if (!/^(DAMAGE|AREA|CONTROL|PROTECTION|MOBILITY) [+] (DAMAGE|AREA|CONTROL|PROTECTION|MOBILITY)$/.test(tags)) bad.push(d.name + ' tags'); } }
   ok(!bad.length, 'every ultimate names two traits and only control ultimates control' + (bad.length ? ' (' + bad.join('; ') + ')' : '')); }
 
+// ---------- chiêu đơn / ghép 2: một đặc tính (chỉ nhóm CONTROL mới khống chế) ----------
+{ const { KITS, EL, skillDef } = await import('../kits.js'); const CC = ['stun', 'freeze', 'root', 'blind', 'slow', 'push', 'pull'];
+  const has = o => !!o && typeof o === 'object' && !Array.isArray(o) && Object.entries(o).some(([k, v]) => (CC.includes(k) && v) || has(v));
+  const bad = []; for (const cls of ['KNIGHT', 'RANGER', 'MAGE']) for (const a of EL) for (const b of EL) { const d = skillDef(cls, a, b); if (d.group !== 'CONTROL' && has(d)) bad.push(d.name); }
+  ok(!bad.length, 'only control skills control (single and two-element)' + (bad.length ? ': ' + bad.join(', ') : '')); }
+
 if (fail) { console.log(fail + ' failed'); process.exit(1); } else console.log('all passed');

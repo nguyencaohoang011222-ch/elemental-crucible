@@ -4,7 +4,7 @@ import { skillDef } from '../kits.js';
 let fail = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) fail++; };
 
 const cata = skillDef('MAGE', 'EARTH', 'EARTH');
-ok(cata.name === 'Cataclysm' && cata.dmg === 78 && cata.radius === 115 && cata.stun === 0.6 && !cata.leave, 'Cataclysm: 78 dmg, radius 115, stun 0.6, no lava');
+ok(cata.name === 'Cataclysm' && cata.dmg === 78 && cata.radius === 115 && !cata.stun && !cata.leave, 'Cataclysm: 78 dmg, radius 115, area damage only, no lava');
 
 function cast(cls, a, b, frames = 90) {
   const g = new Game(7, cls, { training: true, lab: true }); const sk = skillDef(cls, a, b); g.p.energy = 999;
