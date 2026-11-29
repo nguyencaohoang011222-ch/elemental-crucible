@@ -71,6 +71,10 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 - Client: `online.js` (`redeemCode`, `fetchEntitlements`, `seasonNow`, `seasonBoard`) and `seasonui.js` (Redeem modal for gem codes only, Brutal lock on the New Run difficulty button (always open on localhost), Rewards modal, leaderboard tabs All time / Brutal season / Hall of Fame, season reward claim on sign-in). Season points use the same formula on both sides (`seasonPoints`).
 - Rewards: first Brutal win gives the exclusive `brutal` trail + aura; season ranks 1/2/3/top 10 get `champion` / `silver` / `bronze` trails, gems and a badge (`PR.claimSeason`, `SEASON_REWARDS`). The developer email is shown only to the season champion. Trails with `aura` draw a ring under the player (`R.opts.aura`).
 
+## Gift codes
+
+- `supabase/codes.sql` adds `make_codes(gems, count, note, days)` (SQL Editor only) to mint single-use gem codes; players redeem them from the title screen.
+
 ## Leaderboard versions
 
 - `version.js`: every run is tagged with `GAME_VERSION` (saved runs keep the version they started on). The leaderboard shows one board per entry of `BOARD_VERSIONS`; the Brutal season skips 0.1. Server side: `supabase/version.sql` (non-destructive; the client falls back to one shared board until it has been run). On a release that changes balance, bump `GAME_VERSION` and prepend it to `BOARD_VERSIONS`.

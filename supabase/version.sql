@@ -1,10 +1,11 @@
 -- Elemental Arena: bảng xếp hạng chia theo phiên bản. KHÔNG xoá dữ liệu cũ.
--- Chạy sau schema.sql và redeem.sql: Supabase Dashboard → SQL Editor → New query → dán toàn bộ → Run. Chạy lại nhiều lần cũng được.
+-- Chạy sau schema.sql và redeem.sql (nếu chạy lại redeem.sql thì chạy lại file này): Supabase Dashboard → SQL Editor → New query → dán toàn bộ → Run. Chạy lại nhiều lần cũng được.
 
--- mỗi lượt chơi ghi phiên bản luật; lượt cũ là 0.1
+-- mỗi lượt chơi ghi phiên bản luật. MỌI lượt đã có tới lúc này là 0.1; bảng 0.2 bắt đầu trống.
 alter table public.runs add column if not exists version text not null default '0.1';
--- lượt gửi từ lúc bản 0.2 lên web (trước khi có cột này) thuộc 0.2
-update public.runs set version = '0.2' where version = '0.1' and created_at >= timestamptz '2026-11-29 05:10:00+00';
+update public.runs set version = '0.1' where created_at < timestamptz '2026-11-29 09:09:19+00';
+-- lượt gửi từ giờ (kể cả từ máy khách chưa kịp tải bản mới, không ghi phiên bản) là 0.2
+alter table public.runs alter column version set default '0.2';
 create index if not exists runs_version_idx on public.runs (version, stage desc, time_s asc);
 
 -- bảng xếp hạng: thành tích tốt nhất của mỗi người TRONG TỪNG phiên bản, hạng tính riêng từng phiên bản

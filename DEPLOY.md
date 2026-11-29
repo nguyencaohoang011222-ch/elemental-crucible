@@ -43,7 +43,11 @@ Web chỉ cập nhật khi có **push** lên GitHub. Chỉ cần nói với Clau
 
 ## Bước 3c — Bảng xếp hạng theo phiên bản
 
-Mở [supabase/version.sql](supabase/version.sql), copy toàn bộ, dán vào SQL Editor, bấm **Run** (sau schema.sql và redeem.sql). Không xoá dữ liệu: lượt cũ nằm ở bảng v0.1, bảng v0.2 bắt đầu mới.
+Mở [supabase/version.sql](supabase/version.sql), copy toàn bộ, dán vào SQL Editor, bấm **Run** (sau schema.sql và redeem.sql). Không xoá dữ liệu: mọi lượt cũ nằm ở bảng v0.1, bảng v0.2 bắt đầu trống.
+
+## Bước 3d — Tạo mã quà gem
+
+Chạy [supabase/codes.sql](supabase/codes.sql) một lần. Muốn phát mã: `select * from public.make_codes(500, 1, 'cho Nam');` (500 gem, 1 mã dùng một lần, hạn 30 ngày). Người nhận đăng nhập Google, bấm **Redeem code** ở góc trên trái màn hình chính và nhập mã.
 
 ## Bước 3b — Mã đổi quà (gem), early access Brutal, mùa Brutal
 
