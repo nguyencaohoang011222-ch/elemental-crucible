@@ -16,6 +16,8 @@ import { elemEmblem } from './gfx/elemicon.js';
 import { initLab, showLab, toggleLab, labClick, labMode, rebuildLab } from './lab.js';
 import * as PR from './profile.js';
 import { openNews, newsUnseen, updateNewsDot } from './whatsnew.js';
+import { initHeroesUI, openHeroes } from './heroesui.js';
+import { INNATE, INNATE_LV, MAX_LEVEL, heroPerks } from './heroes.js';
 import { ENEMIES } from './sim.js';
 import { skinWeapon, weapon, HERO_MX, HERO_MY } from './gfx/rig.js';
 import { bowGrid } from './gfx/skinlooks.js';
@@ -104,7 +106,7 @@ function coopFrame(dt, wm) {
 }
 function startRun(cfg) {
   ensureAudio(); runCfg = { ...cfg }; isTraining = false; PR.clearRun();
-  game = new Game((Date.now() % 1e6) | 0, cfg.cls, { element: cfg.element, difficulty: cfg.difficulty, skin: PR.skinOf(cfg.cls), skinFx: PR.skinFx(cfg.cls, PR.skinOf(cfg.cls)) });
+  game = new Game((Date.now() % 1e6) | 0, cfg.cls, { element: cfg.element, difficulty: cfg.difficulty, heroLevel: PR.heroLevel(cfg.cls), skin: PR.skinOf(cfg.cls), skinFx: PR.skinFx(cfg.cls, PR.skinOf(cfg.cls)) });
   game.holdForge = true; hookRunSave(game); enterPlay();
 }
 // ---------- lưu tiến trình lượt chơi: tự lưu mỗi khi qua stage, tắt tab mở lại vẫn Continue được ----------
@@ -113,7 +115,7 @@ const savedRun = () => validRun(PR.P.run) && CLASSES[PR.P.run.cls] ? PR.P.run : 
 function continueRun() {
   const s = savedRun(); if (!s) { renderContinue(); return; }
   ensureAudio(); isTraining = false; runCfg = { ...runCfg, cls: s.cls, difficulty: s.difficulty || 'NORMAL' };
-  try { game = restoreRun(s, { skin: PR.skinOf(s.cls), skinFx: PR.skinFx(s.cls, PR.skinOf(s.cls)) }); }
+  try { game = restoreRun(s, { heroLevel: PR.heroLevel(s.cls), skin: PR.skinOf(s.cls), skinFx: PR.skinFx(s.cls, PR.skinOf(s.cls)) }); }
   catch (e) { console.warn('runsave: không khôi phục được', e); PR.clearRun(); renderContinue(); showHint('Your saved run could not be loaded.', 4); return; }
   game.holdForge = true; hookRunSave(game); enterPlay(); showHint('Run restored: stage ' + s.stage + '.', 3);
 }
@@ -137,7 +139,7 @@ function startLab(cfg) {
   enterPlay(); showLab(true);
   if (cfg.cls === 'AXIOM') showHint('Axiom: release a full charge as the square closes to cut; ' + (TM.touchOn() ? 'tap the cube button' : 'tap Shift') + ' to fold. Hold it on a foe to swap places, on yourself to confuse them. Release a full charge late to rush; keep holding to stop time. A full purple bar cheats one death.', 12);
 }
-initCoop({ game: () => game, start: startCoop, partnerLeft, ACT, openModal, closeModal, defaultCls: () => runCfg.cls, myName: () => (ON.state().nick || 'Player'), skinOf: c => PR.skinOf(c), skinFx: c => PR.skinFx(c, PR.skinOf(c)) });
+initCoop({ game: () => game, start: startCoop, partnerLeft, ACT, openModal, closeModal, defaultCls: () => runCfg.cls, myName: () => (ON.state().nick || 'Player'), skinOf: c => PR.skinOf(c), skinFx: c => PR.skinFx(c, PR.skinOf(c)), heroLevel: c => PR.heroLevel(c) });
 initLab({ game: () => game, cfg: () => labCfg, restart: c => startLab(c), R, openBag: () => openBag(), hint: (s) => showHint(s, 3), resetProfile: () => { PR.reset(); showHint('Profile reset', 2); } });
 // dải chiêu Test Lab: kéo thẳng lên ô nào trên thanh chiêu thì thay ô đó
 function buildLabStrip() {
@@ -459,11 +461,14 @@ function enterPlay() {
   $('title').classList.remove('on'); $('hud').classList.remove('hidden'); qw.innerHTML = ''; df.innerHTML = '';
   ui = 'play'; syncTrainPanel();
 }
+// Test Lab mở sau khi phá đảo (máy chạy localhost luôn mở để test)
+const labOpen = () => PR.labUnlocked() || SU.isLocal();
+function renderLabLock() { const b = document.querySelector('.tbtn[data-act="lab"]'); if (!b) return; const open = labOpen(); b.classList.toggle('locked', !open); b.querySelector('span').innerHTML = open ? 'Test Lab' : 'Test Lab<small>Beat Normal to unlock</small>'; }
 function toTitle() {
   showLab(false); $('labstrip').classList.add('hidden');
   for (const m of [...modals]) closeModal(m);
   game = new Game(7, 'KNIGHT', { training: true }); R.reset(); ui = 'title';
-  $('hud').classList.add('hidden'); $('title').classList.add('on'); renderContinue();
+  $('hud').classList.add('hidden'); $('title').classList.add('on'); renderContinue(); renderLabLock();
 }
 // ---------- Trailer Director (T ở màn hình chính) ----------
 function runTrailer(record, extra) {
@@ -494,7 +499,8 @@ document.addEventListener('click', e => {
   const act = b.dataset.act; ensureAudio(); if ((act === 'quit' || act === 'restart') && ui === 'end' && !isTraining && !game.gemsPaid) game.gemsPaid = runEndedOnline(game.stage, game.won, game.p.cls); if (act === 'restart' && game.lab) { startLab(labCfg); return; } if (SFX.ui) SFX.ui();
   if (act === 'newrun') { if (savedRun()) confirmBox('Start a new run?', 'Your saved run (stage ' + savedRun().stage + ') will be lost.', () => { PR.clearRun(); openNewRun(); }); else openNewRun(); }
   else if (act === 'continue') continueRun();
-  else if (act === 'lab') startLab(labCfg);
+  else if (act === 'heroes') openHeroes(runCfg.cls);
+  else if (act === 'lab') { if (labOpen()) startLab(labCfg); else confirmBox('Test Lab is locked', 'Win a Normal run to unlock the Test Lab.', () => {}); }
   else if (act === 'coop') openCoop();
   else if (act === 'shop') openShop();
   else if (act === 'daily') openDaily();
@@ -573,8 +579,7 @@ function renderGuide() {
   const DEMOS = {
     cast: { kind: 'skill', cls, core: { type: 'el', el: firstEl }, showCd: true, every: 0.3 },
     dodge: { kind: 'dodge', cls }, move: { kind: 'move', cls }, charge: { kind: 'charge', cls },
-    res: { kind: 'skill', cls, core: { type: 'tri', els: ['FIRE', 'EARTH', 'WIND'] } },
-    mark: { kind: 'skill', cls: 'RANGER', core: { type: 'tri', els: ['WATER', 'EARTH', 'WIND'] }, every: 4 }
+    res: { kind: 'skill', cls, core: { type: 'tri', els: ['FIRE', 'EARTH', 'WIND'] } }
   };
   const duo = safe(() => skillDef(cls, 'FIRE', 'WATER')), tri = safe(() => triDef(cls, ['FIRE', 'WATER', 'EARTH'])), inf = safe(() => infuseDef(cls, ['FIRE', 'WATER'], 'WIND'));
   const path = '<div class="gpath">' + Array.from({ length: LAST_STAGE }, (_, i) => (i + 1) % 5 === 0 ? PXI('skull', 16) : '<i class="gdot"></i>').join('') + '</div>';
@@ -582,12 +587,12 @@ function renderGuide() {
   const slot = '<div class="gslot slot" id="gslot"><img src="' + iconSkill(skillDef(cls, firstEl, firstEl)) + '" alt=""></div>';
   const T = {
     basics: '<div class="ggrid">'
-      + card(path, 'Clear ' + LAST_STAGE + ' stages', 'Every 5th stage is a Titan boss. Beat the last one to win.')
-      + card(demo('cast', slot), 'Skills and cooldowns', 'Each skill slot has its own cooldown (the dark sweep) and costs energy.')
-      + card(demo('dodge'), 'Dash through attacks', 'Red marks show where hits land. You can\'t be hit while dashing.')
-      + card(upCards, 'Pick 1 of 3 upgrades', 'After every stage. Some cards give a new element core.')
-      + card('<div class="gicons">' + PXI('anvil', 30) + PXI('coin', 26) + PXI('skull', 26) + '</div>', 'Smiths', 'Spend gold on stat boosts, forged skills and cursed relics.')
-      + card('<div class="gicons">' + PXI('gem', 30) + PXI('trophy', 28) + '</div>', 'Gems', 'Win or lose, earn gems for skins and trails.')
+      + card(path, 'Clear ' + LAST_STAGE + ' stages', 'Every 5th stage is a Titan. Beat the last one to win.')
+      + card(demo('cast', slot), 'Skills', 'Each skill costs energy and has a cooldown.')
+      + card(upCards, 'Upgrades', 'Pick 1 of 3 after every stage.')
+      + card('<div class="gicons">' + PXI('anvil', 28) + PXI('coin', 28) + '</div>', 'Smiths', 'Spend gold on stats, forging, relics and potions.')
+      + card('<div class="gicons">' + PXI('gem', 28) + PXI('star', 28) + '</div>', 'Heroes', 'Earn gems and level your hero in the Heroes menu.')
+      + card('<div class="gicons">' + PXI('sparkle', 28) + PXI('lock', 28) + '</div>', 'Unlocks', 'Levels unlock the signature ability (Lv ' + INNATE_LV + ') and forging.')
       + '</div>',
     controls: touch
       ? '<div class="gphone"><span class="gj">' + PXI('arrowR', 18) + '<em>Drag: move</em></span><span class="gb big">' + PXI('swords', 26) + '<em>Tap: attack · Hold: charge</em></span><span class="gb sk">' + [0, 1, 2, 3].map(() => '<i></i>').join('') + '<em>Tap: cast · Drag: aim</em></span><span class="gb boot">' + PXI('boot', 18) + '<em>Dash</em></span><span class="gb pots">' + PXI('potionHp', 18) + PXI('potionEn', 18) + '<em>Potions</em></span><span class="gb bag">' + PXI('bag', 18) + '<em>Bag</em></span></div>'
@@ -601,20 +606,16 @@ function renderGuide() {
         + '</div>',
     skills: '', // dựng riêng bên dưới (cần Game tạm để đọc giá / hồi chiêu)
     merge: '<div class="ggrid">'
-      + card('<div class="grec">' + el('FIRE') + OP('+') + el('WATER') + OP('→') + res(duo ? duo.name : 'Two-element skill', duo) + '</div>', 'Two different cores', 'Make a two-element skill. The first core sets the main effect.', true)
-      + card('<div class="grec">' + el('FIRE') + OP('+') + el('WATER') + OP('+') + el('EARTH') + OP('→') + res(tri ? tri.name : 'Ultimate', tri) + '</div>', 'Three different cores', 'Make an ultimate. Costs 1 Fusion Shard ◆.', true)
-      + card('<div class="grec">' + res('Two-element skill') + OP('+') + el('WIND') + OP('→') + res(inf ? inf.name : 'Infused skill', inf) + '</div>', 'Merged + one core', 'Infuse a third element on top.', true)
-      + card(demo('res'), 'Resonance', 'Every ultimate gives a 5 s buff from its three elements: rings at your feet.')
-      + card(demo('mark'), 'Marks', 'Some ultimates mark foes (purple diamond): marked foes take more damage.')
-      + card('<div class="grec">' + el('FIRE') + OP('+') + el('FIRE') + OP('✗') + '</div>', 'Can\'t merge', 'Two of the same element, two merged skills, or a finished ultimate.')
+      + card('<div class="grec">' + el('FIRE') + OP('+') + el('WATER') + OP('→') + res(duo ? duo.name : 'Two-element skill', duo) + '</div>', 'Two cores', 'A two-element skill.', true)
+      + card('<div class="grec">' + el('FIRE') + OP('+') + el('WATER') + OP('+') + el('EARTH') + OP('→') + res(tri ? tri.name : 'Ultimate', tri) + '</div>', 'Three cores', 'An ultimate. Needs 1 Fusion Shard ◆.', true)
+      + card('<div class="grec">' + res('Two-element skill') + OP('+') + el('WIND') + OP('→') + res(inf ? inf.name : 'Infused skill', inf) + '</div>', 'Merged + one core', 'Adds a third element.', true)
+      + card(demo('res'), 'Resonance', 'Ultimates give you a short buff.')
       + '</div>',
     tips: '<div class="ggrid">'
-      + card(demo('dodge'), 'Watch the ground', 'Step or dash out of red marks before they fill.')
-      + card('<div class="gicons">' + PXI('potionHp', 30) + PXI('potionEn', 30) + '</div>', 'Potions', 'Monsters drop no healing. Red heals, blue refills energy; the smith sells more.')
-      + card('<div class="gicons">' + PXI('swords', 26) + PXI('eye', 26) + '</div>', 'Elites', 'Each elite has its own tactic: flanking, kiting, hiding behind grunts. Focus them first.')
-      + card('<div class="gicons">' + PXI('shield', 26) + PXI('swords', 26) + '</div>', 'Titan openings', 'A titan casting a move takes half damage. Dodge, then hit while it shows OPEN.')
-      + card('<div class="gicons">' + PXI('heart', 26) + PXI('skull', 26) + '</div>', 'Hazards', 'Poison and fire drain a share of max HP. Palace bleed makes every hit hurt more.')
-      + card('<div class="gicons">' + PXI('sparkle', 26) + PXI('star', 26) + '</div>', 'Merge for ultimates', 'Ultimates cost more but bring control, buffs and big area damage.')
+      + card(demo('dodge'), 'Watch the ground', 'Dash out of red marks.')
+      + card('<div class="gicons">' + PXI('shield', 28) + PXI('swords', 28) + '</div>', 'Titans', 'Dodge while they cast, strike when they show OPEN. They cannot be controlled.')
+      + card('<div class="gicons">' + PXI('potionHp', 28) + PXI('potionEn', 28) + '</div>', 'Potions', 'Healing is rare. Buy potions at the smith.')
+      + card('<div class="gicons">' + PXI('skull', 28) + PXI('flame', 28) + '</div>', 'Hazards', 'Poison, fire and bleeding hurt more the longer you stay.')
       + '</div>',
     get axiom() { return axGuide(); }
   };
@@ -677,8 +678,8 @@ function renderNewRun() {
     b.className = 'hcard' + (k === nrCls ? ' on' : '') + (nrOpen === k ? ' open' : ''); b.tabIndex = 0; b.setAttribute('role', 'button'); b.style.setProperty('--c', c.color);
     const bar = (ic, v, max, label) => '<div class="hstat">' + HICO[ic] + '<div class="hb"><i style="width:' + Math.round(v / max * 100) + '%"></i></div><span>' + label + '</span></div>';
     b.innerHTML = '<div class="art"></div><button class="hmore" aria-label="Details">' + HICO.menu + '</button>'
-      + '<div class="info"><div class="hn">' + c.name.toUpperCase() + '</div><div class="ha">' + HERO_ARCH[k] + '</div>'
-      + bar('hp', c.hp, 150, c.hp + ' HP') + bar('en', c.energy, 150, c.energy + ' EN') + bar('spd', c.speed, 220, c.speed + ' SPD') + '</div>'
+      + '<div class="info"><div class="hn">' + c.name.toUpperCase() + '</div><div class="ha">' + HERO_ARCH[k] + '</div><div class="hlvl' + (PR.heroLevel(k) === MAX_LEVEL ? ' max' : '') + '">Lv ' + PR.heroLevel(k) + ' · ' + PXI(PR.heroLevel(k) >= INNATE_LV ? INNATE[k].icon : 'lock', 12) + INNATE[k].name + '</div>'
+      + bar('hp', c.hp * (1 + heroPerks(PR.heroLevel(k)).hp), 170, Math.round(c.hp * (1 + heroPerks(PR.heroLevel(k)).hp)) + ' HP') + bar('en', c.energy, 150, c.energy + ' EN') + bar('spd', c.speed, 220, c.speed + ' SPD') + '</div>'
       + '<div class="hdraw"><h4>Attack</h4><p>' + c.desc + '</p><p>Energy comes only from kills and crates' + (c.basicDmg > 1 ? ' · basic attacks +' + Math.round((c.basicDmg - 1) * 100) + '% damage' : '') + '</p>'
       + '<h4>Skill forms</h4><div class="hforms">' + EL.map(e => '<div><img src="' + iconElement(e) + '" alt="">' + forms[e] + '</div>').join('') + '</div></div>';
     { const sid = PR.skinOf(k), se = PR.SKINS[k].find(s => s.id === sid) || PR.SKINS[k][0], art = b.querySelector('.art');
@@ -921,7 +922,7 @@ function renderSmith() {
       if (c.type === 'inf') body = '<p class="tw">Forges both halves: each gets its own forge upgrade, +15% damage.</p>';
       else { const info = forgeInfo(p.cls, coreDef(p.cls, c)); if (!info) return; body = info.kind === 'tri' ? '<p class="tri">' + info.text + '</p>' : (info.perk ? '<p class="perk">▸ ' + info.perk + '</p>' : '') + '<p class="tw">✦ ' + info.twist + '</p><p>+15% damage.</p>'; }
       const price = done ? 'Forged ✦' : GOLDI + cost + (c.type === 'tri' ? ' + ◆1' : '');
-      if (!done) { const pr = FG.forgeProgress(g, c), part = (have, n, what) => n ? '<i class="' + (have >= n ? 'ok' : '') + '">' + what + ' ' + Math.min(have, n) + '/' + n + '</i>' : ''; body += '<p class="freq">' + part(pr.casts, pr.need.casts, 'Casts') + part(pr.titans, pr.need.titans, 'Titans') + '</p>'; }
+      if (!done) { const pr = FG.forgeProgress(g, c), part = (have, n, what) => n ? '<i class="' + (have >= n ? 'ok' : '') + '">' + what + ' ' + Math.min(have, n) + '/' + n + '</i>' : ''; body += '<p class="freq">' + part(pr.level, pr.needLv, 'Hero Lv') + part(pr.casts, pr.need.casts, 'Casts') + part(pr.titans, pr.need.titans, 'Titans') + '</p>'; }
       const d = card('<span class="tag">' + ({ el: 'single', duo: 'two-element', inf: 'infused', tri: 'merge 3' })[c.type] + (i < BAR_SIZE ? ' · ' + slotLabel(i) : '') + '</span><img class="ico" src="' + iconSkill(s) + '"><div class="st"><h4>' + s.name + '</h4>' + body + '<button class="buy2"' + (done || !chk.ok ? ' disabled' : '') + '>' + price + '</button></div>', done ? 'done' : '');
       const bt = d.querySelector('.buy2'); if (!done && chk.ok) bt.onclick = () => smithAct('forge', [i], 'Forged: ' + g.coreSkill(c).name + '!', 'forged'); else if (!done) bt.title = chk.error;
     });
@@ -1038,7 +1039,7 @@ function hud(dt) {
   hintState.forced = Math.max(0, hintState.forced - dt);
   $('hp').style.width = Math.max(0, p.hp / p.max * 100) + '%'; $('hpt').textContent = Math.ceil(Math.max(0, p.hp)) + ' / ' + p.max;
   $('dash').style.width = ((1 - p.dashCd / (CLASSES[p.cls].dash.cd * (p.dashCdMul || 1))) * 100) + '%';
-  { const fb = $('focusbar'), rg = p.cls === 'RANGER'; fb.classList.toggle('hidden', !rg); if (rg) { const v = p.focus === undefined ? 1 : p.focus; $('focus').style.width = (v * 100) + '%'; fb.classList.toggle('low', v < 0.4 && !p.slowmo); } }
+  { const fb = $('focusbar'), rg = p.cls === 'RANGER' && (!p.perks || p.perks.innate); fb.classList.toggle('hidden', !rg); if (rg) { const v = p.focus === undefined ? 1 : p.focus; $('focus').style.width = (v * 100) + '%'; fb.classList.toggle('low', v < 0.4 && !p.slowmo); } }
   if (isTraining) { $('stage').textContent = 'Training'; $('stagesub').textContent = 'Wave ' + Math.max(1, g.packs); }
   else {
     $('stage').textContent = `Stage ${g.stage} / ${LAST_STAGE}`;
@@ -1267,6 +1268,8 @@ async function renderAllTime(B) {
 }
 ON.onOnline(s => { renderAcct(s); syncProfile(s); });
 SU.initSeasonUI({ openModal, closeModal, showHint, renderAllTime, refreshGems: () => { for (const id of ['titlegems', 'shopgems']) if ($(id)) setGems($(id), PR.P.gems); }, onAccess: () => { if (modals.includes('newrun')) renderNewRun(); } });
+initHeroesUI({ openModal, refreshGems: () => { for (const id of ['titlegems', 'shopgems']) if ($(id)) setGems($(id), PR.P.gems); if (modals.includes('newrun')) renderNewRun(); }, heroArt: c => { const id = PR.skinOf(c), se = PR.SKINS[c].find(q => q.id === id) || PR.SKINS[c][0]; return hasDiorama(c, se.id) ? heroDiorama(c, se.id) : heroPortrait(c, se.id, se.pal, se.theme, se.tier || 'common'); } });
+renderLabLock();
 // bản cập nhật mới: bật bảng thông báo một lần ở màn hình chính
 updateNewsDot(); if (newsUnseen() && ui === 'title' && !modals.length) openNews(openModal);
 ON.initOnline();

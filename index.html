@@ -659,7 +659,7 @@ body.touch #hint{bottom:auto;top:64px}
   .box{padding:12px 18px;max-height:96vh}.pausebox{width:min(560px,92vw);padding:10px 18px}.ptitle{font-size:20px;margin-bottom:8px}.pausebox .audiopanel{margin-top:8px;padding:6px 10px;gap:4px}.box h2{font-size:20px}.box .sub{margin-bottom:8px}
   .pmenu{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pbtn{height:32px;font-size:12px}
   #title>div{padding-top:44px}#title .logo{font-size:34px;letter-spacing:4px}#title .tag{font-size:13px;margin:2px 0 12px}
-  .tmenu{display:grid;grid-template-columns:1fr 1fr;width:min(540px,90vw);gap:7px}.tmenu .tbtn{height:38px;font-size:12px;padding:0 14px}.tmenu .tbtn.hero{grid-column:1/-1}
+  .tmenu{display:grid;grid-template-columns:1fr 1fr 1fr;width:min(660px,94vw);gap:7px}.tmenu .tbtn{height:38px;font-size:12px;padding:0 14px}.tmenu .tbtn.hero{grid-column:1/-1}
   .topr{top:8px;right:calc(10px + env(safe-area-inset-right))}.topr .ibtn{width:32px;height:32px}}
 /* bảng thông báo cập nhật */
 .nwbox{width:min(880px,96vw);font-variant-ligatures:none}.nwver{font:700 15px system-ui,sans-serif;color:var(--dim);margin-right:8px;vertical-align:middle}.nwbox .sub,.nwc p,.nwd,.nwnote{font-family:system-ui,sans-serif!important}.nwbox .sub{margin-bottom:10px}#nwtabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}#nwtabs button{display:flex;align-items:center;gap:5px}
@@ -671,6 +671,18 @@ body.touch #hint{bottom:auto;top:64px}
 .nwr{padding:4px 0;border-top:1px solid var(--line)}.nwr b{display:block;font-size:12px}.nwr span{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.nwr i{font-style:normal;font-family:system-ui,sans-serif;font-size:11px;padding:1px 5px;border:1px solid var(--c,#666);color:var(--c,#ddd)}.nwr i.up{--c:#8de28a}.nwr i.dn{--c:#ff9a7a}
 @media (max-width:640px){.nwgrid,.nwroles{grid-template-columns:1fr}}
 @media (max-height:500px){.nwbox{padding:10px 14px;height:96vh;max-height:96vh;display:flex;flex-direction:column;overflow:hidden}.nwbox h2{font-size:17px;flex:none}.nwbox .sub{display:none}#nwtabs{flex:none;flex-wrap:nowrap;margin-bottom:6px}#nwtabs button{padding:5px 7px;font-size:11px;gap:3px;letter-spacing:0}#nwbody{flex:1;height:auto;min-height:0}.nwbox .row{flex:none;margin-top:6px}.nwbox .row .btn{padding:6px 14px}.nwc{padding:5px 8px}.nwc .nwi{width:28px;height:28px}.nwc p{font-size:11px}}
+/* cấp tướng */
+.tbtn.locked{opacity:.55}.hlvl{display:flex;align-items:center;gap:4px;margin:2px 0;font:600 11px system-ui,sans-serif;color:#c9b67a}.hlvl.max{color:#ffe27a;text-shadow:0 0 6px #ffd36b88}
+.hvbox{width:min(880px,96vw);font-variant-ligatures:none}.hvhead{display:flex;align-items:center;justify-content:space-between;gap:12px}#hvtabs{margin:6px 0 10px}#hvtabs small{opacity:.7}
+.hvmain{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px}#hvside{background:#0d1512;border:1px solid var(--line);padding:10px;clip-path:var(--px-step2);display:flex;flex-direction:column;gap:6px}
+.hvart{display:grid;place-items:center;height:110px}.hvart canvas{position:static!important;width:140px;height:105px;image-rendering:pixelated;object-fit:contain}.hvlv{text-align:center;font:800 18px 'Pixelify Sans',monospace;color:var(--gold)}.hvlv.max{color:#ffe27a;text-shadow:0 0 8px #ffd36b}
+.hvstat{display:flex;align-items:center;gap:8px;font:600 12px system-ui,sans-serif;color:var(--dim)}.hvstat b{margin-left:auto;color:#e8ece9}.hvstat.on b{color:#8de28a}
+.hvinnate{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding-top:6px;opacity:.65}.hvinnate.on{opacity:1}.hvinnate b{display:block;font:700 13px 'Pixelify Sans',monospace;color:var(--gold)}.hvinnate span{font:500 11px system-ui,sans-serif;color:var(--dim)}
+#hvtrack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-content:start}.hvnode{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:74px;padding:14px 4px 6px;background:#0d1512;border:2px solid var(--line);clip-path:var(--px-step2);opacity:.55;text-align:center}.hvnode em{position:absolute;left:5px;top:2px;font:700 11px system-ui,sans-serif;font-style:normal;color:var(--dim)}.hvnode span{font:600 10px system-ui,sans-serif;line-height:1.2;color:#e8ece9}
+.hvnode.done{opacity:1;border-color:#5a8a5a;background:#12231a}.hvnode.next{opacity:1;border-color:var(--gold);animation:hvpulse 1.4s infinite}.hvnode.k-innate,.hvnode.k-forge{background:#1a1608}.hvnode.done.k-innate,.hvnode.done.k-forge{border-color:#c9a640}@keyframes hvpulse{50%{border-color:#fff3b0}}
+.hvmsg{min-height:16px;margin:6px 0 0;font:600 12px system-ui,sans-serif;color:#8de28a}.hvbox .row{align-items:center}#hvnext{margin-right:auto;font:500 12px system-ui,sans-serif;color:var(--dim)}#hvnext b{color:var(--gold)}#hvbuy:disabled{opacity:.45}
+@media (max-width:640px){.hvmain{grid-template-columns:1fr}#hvtrack{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-height:500px){.hvbox{padding:8px 12px;height:97vh;max-height:97vh;display:flex;flex-direction:column;overflow:hidden}.hvbox h2{font-size:16px;margin:0}#hvtabs{margin:3px 0 6px}#hvtabs button{padding:4px 10px;font-size:11px}.hvmain{flex:1;min-height:0;grid-template-columns:190px minmax(0,1fr);gap:8px}#hvside{padding:6px;gap:3px;overflow:hidden}.hvart{height:52px}.hvart canvas{width:70px;height:52px}.hvlv{font-size:13px}.hvstat{font-size:11px}.hvinnate span{display:none}#hvtrack{gap:4px;grid-auto-rows:1fr}.hvnode{min-height:0;padding:8px 2px 2px;gap:2px}.hvnode span{font-size:9px}.hvnode svg,.hvnode img,.hvnode canvas{width:15px;height:15px}.hvmsg{margin:2px 0 0;min-height:13px;font-size:11px}.hvbox .row{margin-top:3px}.hvbox .row .btn{padding:5px 12px}}
 </style></head><body>
 <canvas id="c"></canvas>
 
@@ -702,6 +714,7 @@ body.touch #hint{bottom:auto;top:64px}
   <div class="tmenu">
     <button class="tbtn hero hidden" data-act="continue" id="contbtn"><i data-px="play" data-size="22"></i><span>Continue<small></small></span></button>
     <button class="tbtn hero" data-act="newrun"><i data-px="play" data-size="22"></i><span>New Run</span></button>
+    <button class="tbtn" data-act="heroes"><i data-px="swords" data-size="20"></i><span>Heroes</span></button>
     <button class="tbtn" data-act="coop" id="coopbtn"><i data-px="duo" data-size="20"></i><span>Co-op</span></button>
     <button class="tbtn" data-act="lab"><i data-px="wrench" data-size="20"></i><span>Test Lab</span></button>
     <button class="tbtn" data-act="shop"><i data-px="gem" data-size="20"></i><span>Shop &amp; Skins</span></button>
@@ -800,6 +813,13 @@ body.touch #hint{bottom:auto;top:64px}
   <input id="redeemin" class="nickin" maxlength="24" autocomplete="off" spellcheck="false" placeholder="CODE"><p class="nickerr" id="redeemmsg"></p>
   <div class="row"><button class="btn" data-close>Close</button><button class="btn go" id="redeemok">Redeem</button></div>
 </div></div>
+<div id="herolv" class="screen modal"><div class="box hvbox">
+  <div class="hvhead"><h2>Heroes</h2><span class="gempill" id="hvgems"></span></div>
+  <div class="tabs seg" id="hvtabs"></div>
+  <div class="hvmain"><div id="hvside"></div><div id="hvtrack"></div></div>
+  <p id="hvmsg" class="hvmsg"></p>
+  <div class="row"><span id="hvnext"></span><button class="btn go" id="hvbuy"></button><button class="btn" data-close>Close</button></div>
+</div></div>
 <div id="news" class="screen modal"><div class="box nwbox">
   <h2 id="nwtitle">What's New</h2><p class="sub" id="nwlead"></p>
   <div class="tabs seg" id="nwtabs"></div><div id="nwbody"></div>
@@ -838,7 +858,7 @@ body.touch #hint{bottom:auto;top:64px}
 </div></div>
 
 <div id="shop" class="screen modal"><div class="box" style="width:min(900px,96vw)">
-  <h2>Shop <span class="gempill" id="shopgems" style="margin-left:12px;vertical-align:middle"></span><span class="gemhelp" tabindex="0" aria-label="How to earn gems">?<span class="gemtip" id="gemtip"></span></span></h2><p class="sub">Gems buy cosmetics and limited conveniences only — every gameplay feature can be unlocked for free.</p>
+  <h2>Shop <span class="gempill" id="shopgems" style="margin-left:12px;vertical-align:middle"></span><span class="gemhelp" tabindex="0" aria-label="How to earn gems">?<span class="gemtip" id="gemtip"></span></span></h2><p class="sub">Gems are only earned by playing. Spend them on looks here, or level your heroes in the Heroes menu.</p>
   <div class="tabs seg" id="shoptabs"></div>
   <div id="shopbody"></div>
   <div class="row"><button class="btn go" data-close>Close</button></div>

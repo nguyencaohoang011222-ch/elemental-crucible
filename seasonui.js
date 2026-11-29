@@ -13,6 +13,7 @@ let A = null, brutal = false, season = null, lbTab = 'all';
 // chạy trên máy (localhost) để test: Brutal luôn mở, không cần được cấp quyền
 const LOCAL = typeof location !== 'undefined' && (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.hostname.endsWith('.localhost'));
 export const brutalOk = () => brutal || LOCAL;
+export const isLocal = () => LOCAL;
 // điểm mùa của một lượt Brutal (cùng công thức với season_board trong redeem.sql)
 export const seasonPoints = (stage, won, time) => stage * 10 + (won ? 150 + Math.max(0, 120 - Math.floor(time / 30)) : 0);
 
@@ -55,7 +56,7 @@ export function openRewards(focus) {
   const T = PR.TRAILS, tr = id => T.find(t => t.id === id), E = PR.ECON;
   const row = (icon, title, sub) => '<li><span class="rwi">' + icon + '</span><span><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></li>';
   const sw = (c, w = 16) => '<i class="rwsw" style="background:linear-gradient(90deg,' + c[0] + ',' + c[1] + ');width:' + w + 'px"></i>';
-  const normal = '<ol class="rwlist">' + row(PXI('gem', 16), '+1 gem every ' + E.perStages + ' stages', 'Reach farther, earn more') + row(PXI('trophy', 16), '+' + E.winBonus + ' gems on victory', '') + row(PXI('star', 16), '+' + E.firstWin + ' gems + Crown Lightning', 'First victory ever') + row(PXI('swords', 16), 'Titanslayer skin', 'First win with each hero') + '</ol>';
+  const normal = '<ol class="rwlist">' + row(PXI('gem', 16), '+1 gem per stage', '+' + E.milestone + ' the first time each hero reaches stage ' + E.milestones.join(', ')) + row(PXI('trophy', 16), '+' + E.winBonus + ' gems on victory', '') + row(PXI('star', 16), '+' + E.firstWin + ' gems + Crown Lightning', 'First victory ever') + row(PXI('swords', 16), 'Titanslayer skin', 'First win with each hero') + '</ol>';
   const B = tr('brutal');
   const brut = '<ol class="rwlist">' + row(PXI('gem', 16), '+' + E.hardWin + ' gems on victory', 'On top of the Normal rewards') + row(sw(B.c), B.name + ' (exclusive)', 'First Brutal victory: trail + aura, never sold') + row(PXI('bolt', 16), 'Season points', 'Stage × 10, victory +150, speed bonus · best 10 runs count') + '</ol>';
   const seasonList = '<ol class="rwlist season">' + PR.SEASON_REWARDS.map(r => { const t = r.trail ? tr(r.trail) : null; return row('<b class="rwrank">' + (r.rank === 10 ? '4–10' : '#' + r.rank) + '</b>', (t ? t.name + ' trail + aura · ' : '') + r.gems + ' gems', r.extra || ''); }).join('') + '</ol>';

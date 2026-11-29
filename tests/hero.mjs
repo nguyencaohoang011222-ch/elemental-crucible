@@ -36,4 +36,11 @@ for (const [t, core] of [['el', { type: 'el', el: 'FIRE' }], ['duo', { type: 'du
 { const g = mk('KNIGHT', 4); const s = snapshotRun(g, 3), r = restoreRun(s, { heroLevel: MAX_LEVEL }); ok(r.p.perks.level === 4 && r.p.max === g.p.max, 'a saved run keeps the hero level it started with'); }
 { const g = Game.coop(9, [{ cls: 'KNIGHT', element: 'FIRE', level: 2 }, { cls: 'MAGE', element: 'WATER', level: 15 }]); ok(g.players[0].perks.level === 2 && g.players[1].perks.level === 15, 'co-op players bring their own hero level'); }
 ok(heroPerks(99).level === MAX_LEVEL && heroPerks(0).level === 1, 'levels are clamped');
+// hồ sơ: mua cấp bằng gem, quà một lần, mốc stage, khoá Test Lab
+{ const PR = await import('../profile.js'); PR.reset(); ok(PR.heroLevel('KNIGHT') === 1 && !PR.labUnlocked(), 'a new player starts at level 1 with the Test Lab locked');
+  PR.P.gems = levelCost(1) - 1; ok(!PR.buyLevel('KNIGHT') && PR.heroLevel('KNIGHT') === 1, 'not enough gems: no level');
+  PR.P.gems = levelCost(1) + 5; ok(PR.buyLevel('KNIGHT') && PR.heroLevel('KNIGHT') === 2 && PR.P.gems === 5 && PR.heroLevel('MAGE') === 1, 'a level costs gems and only raises that hero');
+  const old = { gems: 10, stats: { runs: 9, wins: 4, winsBy: {}, bossFirst: {}, best: 25 } }; PR.replace(old); ok(PR.P.gems === 10 + 4 * PR.ECON.heroGiftPerWin && PR.heroLevel('KNIGHT') === 1 && PR.labUnlocked(), 'veterans restart at level 1 with a gem gift and keep the Test Lab');
+  const g0 = PR.P.gems; PR.replace(JSON.parse(JSON.stringify(PR.P))); ok(PR.P.gems === g0, 'the gift is given once');
+  PR.reset(); const a = PR.runEnded(10, false, 'MAGE'), b = PR.runEnded(10, false, 'MAGE'); ok(a.gems === 10 + 2 * PR.ECON.milestone && b.gems === 10, 'one gem per stage, milestone rewards only the first time (' + a.gems + ' then ' + b.gems + ')'); }
 if (fail) { console.log(fail + ' failed'); process.exit(1); } else console.log('all passed');

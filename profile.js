@@ -1,11 +1,12 @@
 // Hồ sơ người chơi lưu trên máy: Gem, skin, hiệu ứng trang trí, nhiệm vụ ngày, chuỗi đăng nhập, thành tựu, thống kê.
-// Gem chỉ mua tiện lợi có giới hạn và đồ trang trí; mọi tính năng ảnh hưởng gameplay đều có đường mở miễn phí.
+// Gem kiếm hoàn toàn bằng chơi game: mua đồ trang trí, tiện lợi có giới hạn, và nâng cấp tướng (heroes.js).
+import { MAX_LEVEL, clampLevel, levelCost } from './heroes.js';
 const KEY = 'ea-profile';
 const store = (() => { try { return window.localStorage; } catch (e) { return null; } })();
 const today = () => new Date().toISOString().slice(0, 10);
 
 export const ECON = {
-  bossFirst: 25, bossRepeat: 3, perStages: 3, winBonus: 40, firstWin: 100, firstClassWin: 40, hardWin: 150, eliteChance: 0.15, eliteGems: 2,
+  bossFirst: 25, bossRepeat: 3, perStages: 1, milestone: 40, milestones: [5, 10, 15, 20], heroGiftPerWin: 60, heroGiftMax: 1500, winBonus: 40, firstWin: 100, firstClassWin: 40, hardWin: 150, eliteChance: 0.15, eliteGems: 2,
   login: [5, 5, 8, 8, 10, 10, 25], reroll: [5, 8, 12, 16, 20], revive: 30, chest: 40, chestRefund: 20
 };
 // ---------- skin theo hạng ----------
@@ -120,12 +121,25 @@ export let P = fresh();
 try { const raw = store && store.getItem(KEY); if (raw) P = Object.assign(fresh(), JSON.parse(raw)); } catch (e) { /* hồ sơ hỏng: bắt đầu lại */ }
 // hồ sơ cũ: mảnh từng tính chung cả bộ → chuyển thành mảnh cho từng tướng (không tự mở skin)
 if (P.bshards) for (const id of Object.keys(BOSS_SKINS)) if (typeof P.bshards[id] === 'number') { const n = Math.min(SHARD_NEED - 1, P.bshards[id]); delete P.bshards[id]; for (const c of ['KNIGHT', 'RANGER', 'MAGE']) P.bshards[id + ':' + c] = Math.max(P.bshards[id + ':' + c] || 0, n); }
+// ---------- cấp tướng ----------
+// hồ sơ chưa có cấp tướng: mọi người bắt đầu từ cấp 1; người đã từng thắng được tặng gem một lần
+export function migrateHeroes() {
+  if (P.hero) return 0;
+  P.hero = { KNIGHT: 1, RANGER: 1, MAGE: 1 };
+  const gift = Math.min(ECON.heroGiftMax, ECON.heroGiftPerWin * (P.stats.wins || 0)); if (gift > 0) { P.gems += gift; P.heroGift = gift; }
+  return gift;
+}
+export const heroLevel = cls => clampLevel((P.hero || {})[cls] || 1);
+export function buyLevel(cls) { const lv = heroLevel(cls); if (lv >= MAX_LEVEL || !spend(levelCost(lv))) return false; P.hero = { ...P.hero, [cls]: lv + 1 }; save(); return true; }
+// Test Lab: mở sau khi phá đảo một lượt
+export const labUnlocked = () => (P.stats.wins || 0) > 0;
+migrateHeroes();
 const subs = new Set();
 export const onChange = fn => subs.add(fn);
 export function save() { try { store && store.setItem(KEY, JSON.stringify(P)); } catch (e) { /* bỏ qua */ } for (const f of subs) f(P); }
-export function reset() { P = fresh(); save(); }
+export function reset() { P = fresh(); migrateHeroes(); save(); }
 // thay toàn bộ hồ sơ bằng bản lưu trên mây (đồng bộ tài khoản)
-export function replace(obj) { P = Object.assign(fresh(), obj || {}); save(); }
+export function replace(obj) { P = Object.assign(fresh(), obj || {}); migrateHeroes(); save(); }
 // lượt chơi đang dở (bản chụp từ runsave.js), đi theo hồ sơ nên cũng được đồng bộ lên tài khoản
 export function saveRun(snap) { P.run = snap; save(); }
 export function clearRun() { if (!P.run) return; delete P.run; save(); }
@@ -158,6 +172,8 @@ export function bossDefeated(idx) { const first = !P.stats.bossFirst[idx]; P.sta
 export function runEnded(stage, won, cls) {
   P.stats.runs++; P.stats.best = Math.max(P.stats.best, stage); if (won) { P.stats.wins++; P.stats.winsBy[cls] = true; }
   let n = Math.floor(stage / ECON.perStages) + (won ? ECON.winBonus : 0); const unlocks = [], bonus = [];
+  // mốc stage lần đầu của từng tướng: gem một lần, để người mới lên cấp được sớm
+  for (const m of ECON.milestones) { const key = cls + ':' + m; if (stage >= m && !(P.miles || {})[key]) { P.miles = { ...(P.miles || {}), [key]: true }; n += ECON.milestone; bonus.push(['First time on stage ' + m, ECON.milestone]); } }
   if (won) {
     const firstEver = P.stats.wins === 1, firstClass = !P.skins.includes(cls + ':titanslayer');
     if (firstEver) { n += ECON.firstWin; bonus.push(['First victory', ECON.firstWin]); if (!P.trails.includes('crown')) { P.trails.push('crown'); unlocks.push({ kind: 'trail', id: 'crown', name: 'Crown Lightning' }); } }

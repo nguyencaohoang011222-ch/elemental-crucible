@@ -89,6 +89,12 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 - **Forging** needs practice and titan kills as well as gold (`FORGE_NEED`, `p.castN`).
 - **Skin prices:** high tiers are deliberately expensive (`PRICE`), chests are the cheaper road.
 
+## Hero levels
+
+- `heroes.js` holds the level track (1–15), costs and `heroPerks`. `Game` takes `opts.heroLevel`; without it (tests, bots, Test Lab, trailer, guide demos) everything is unlocked and no stat bonus applies. `p.perks.innate` gates the signature abilities (`innate(p)` in `sim.js`) and upgrades / relics marked `innate`; `FORGE_LEVEL` gates the smith.
+- Profile: `P.hero`, `buyLevel`, one-time veteran gift in `migrateHeroes`, stage milestones in `runEnded`. The Test Lab button unlocks after a win (always open on localhost).
+- Nothing in the world drops stats.
+
 ## Update notes (What's New)
 
 - Every release (everything about to be pushed) gets one entry at the top of `RELEASES` in `whatsnew.js`, written for players: visual cards, before and after chips, no emoji. Per-skill number changes go in `whatsnew-balance.js`. Bump the id (it re-opens the panel once for every player) and the `.ver` label in `index.html`.

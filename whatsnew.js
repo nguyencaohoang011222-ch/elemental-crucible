@@ -10,6 +10,7 @@ import { ENVDOT } from './env.js';
 import { FORGE_COST, FORGE_NEED } from './forge.js';
 import { POWER } from './upgrades.js';
 import { BALANCE } from './whatsnew-balance.js';
+import { MAX_LEVEL, INNATE_LV, FORGE_LEVEL } from './heroes.js';
 
 const $ = id => document.getElementById(id);
 const pct = v => Math.round(v * 100) + '%';
@@ -21,6 +22,15 @@ export const RELEASES = [{
   id: '0.2', name: 'The Titan Update', date: 'November 2026',
   lead: 'Titans must be fought, not locked down. Power grows slower, healing is rare, and every skill now has a clear job.',
   tabs: [
+    { id: 'heroes', name: 'Heroes', icon: 'star', cards: [
+      C('star', 'Hero levels', 'Level each hero from 1 to ' + MAX_LEVEL + ' with gems in the new Heroes menu.', null, 'Everyone starts at 1', 'new'),
+      C('sparkle', 'Signature abilities', 'Knight shockwave, Ranger slow motion and Mage storm orb now unlock at level ' + INNATE_LV + '.', 'Free', 'Level ' + INNATE_LV, 'nerf'),
+      C('anvil', 'Forging unlocks', 'Single skills at level ' + FORGE_LEVEL.el + ', two elements at ' + FORGE_LEVEL.duo + ', ultimates at ' + FORGE_LEVEL.tri + '.', null, 'By level', 'nerf'),
+      C('heart', 'Stat steps', 'A maxed hero has +12% health and damage, a starting potion and an extra reroll.', null, '+12%', 'buff'),
+      C('gem', 'More gems', '1 gem per stage, and a one-time reward the first time each hero reaches stage ' + PR.ECON.milestones.join(', ') + '.', '1 per 3 stages', '1 per stage', 'buff'),
+      C('trophy', 'Veteran gift', 'Players who already won runs receive ' + PR.ECON.heroGiftPerWin + ' gems per win, once.', null, 'Up to ' + PR.ECON.heroGiftMax, 'buff'),
+      C('wrench', 'Test Lab unlock', 'The Test Lab opens after you win a run.', 'Open to all', 'Win first', 'nerf')
+    ] },
     { id: 'boss', name: 'Titans', icon: 'skull', cards: [
       C('shield', 'Armor while casting', 'A titan in the middle of a move takes less damage. Dodge first.', null, pct(1 - BOSSWIN.armor) + ' less', 'new'),
       C('swords', 'OPEN window', 'Right after a move the titan is exposed and flashes OPEN.', null, '+' + pct(BOSSWIN.open - 1) + ' damage', 'new'),
