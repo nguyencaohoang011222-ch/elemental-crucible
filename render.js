@@ -633,11 +633,20 @@ export class Renderer {
     }
     ctx = ctx0;
   }
+  // quạt lửa pixel: gốc trắng-vàng ở miệng, cam ở giữa, đỏ sẫm ở mép xa; chập chờn theo thời gian (gom màu: 4 path)
+  flameCone(ctx, x, y, a, R, arc, t) {
+    const C = ['#fff3b0', '#ffc04a', '#ff7a2a', '#c8301a'], L = C.map(() => []), ca = Math.cos(a), sa = Math.sin(a), P = WPP * 2, ft = Math.floor(t * 14);
+    for (let d = 20; d < R; d += P) { const half = Math.tan(arc / 2) * d, kd = d / R, n = Math.max(1, Math.round(half * 2 / P));
+      for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, h = Math.sin(d * 0.37 + i * 2.1 + ft * 1.7); if (h < -0.35 + kd * 0.5) continue; const side = u * half * (0.85 + 0.15 * Math.sin(ft + d * 0.1)), ci = Math.min(3, Math.floor(kd * 3.2 + (Math.abs(u) > 0.7 ? 1 : 0) + (h > 0.8 ? -1 : 0)));
+        L[Math.max(0, ci)].push(x + ca * d - sa * side, y + sa * d + ca * side); } }
+    ctx.save(); C.forEach((c, i) => { ctx.globalAlpha = i === 3 ? 0.75 : 0.9; ctx.fillStyle = c; ctx.beginPath(); const Q = L[i]; for (let k = 0; k < Q.length; k += 2) ctx.rect(sn(Q[k] - P / 2), sn(Q[k + 1] - P / 2), P, P); ctx.fill(); }); ctx.restore();
+  }
   // vòng cảnh báo đòn boss. top=false: phần nền; top=true: sóng đang lan và tia sáng
   hazards(ctx, sim, top) {
     const t = this.time;
     for (const h of sim.hazards) {
       const c = h.color || '#ff5a4a';
+      if (h.hidden) continue;   // vùng sát thương vô hình (luồng lửa khi lướt: đã có hạt lửa)
       if (h.kind === 'shadowblast') { if (!top) BVX.shadowblast(this, ctx, h, sim, t); continue; }
       if (h.kind === 'beam') { if (!top || !h.owner) continue; BVX.beam(this, ctx, h, t); continue; }
       if (h.kind === 'vortex') { if (top) continue; BVX.vortex(this, ctx, h, t); continue; }
@@ -859,10 +868,11 @@ export class Renderer {
     if (hitA > 0) { ctx.globalAlpha *= hitA; ctx.drawImage(fr.white, -w / 2, -h + WPP, w, h); }
     ctx.restore();
     if (wbm && fr.img.tip) { const s = 0.6 + 0.4 * spawnK, toW = q => [b.x + face * s * sqx * (-w / 2 + q[0] * WPP), b.y - b.z + float + b.r * 0.55 + s * sqy * (-h + WPP + q[1] * WPP)]; wbm.vo = [toW(fr.img.tip), toW(fr.img.palm)]; }   // tia phát đúng từ đầu gậy và lòng bàn tay
+    if (st === 'dashBreath' && b.dashing) this.flameCone(ctx, b.x + Math.cos(b.dashing.a) * b.r * 0.9, b.y + Math.sin(b.dashing.a) * b.r * 0.9 - b.z - b.r * 0.4, b.dashing.a, 250, 0.85, t);   // luồng lửa khi lướt phun lửa
     const brh = fr.img.mouth ? sim.hazards.find(h => h.owner === b && !h.done && h.kind === 'arc' && h.arc < 0.6) : null;
-    if (fr.img.mouth && (st === 'cast' || (st === 'wind' && f > 0) || brh)) {
+    if (fr.img.mouth && (st === 'cast' || st === 'dashBreath' || (st === 'wind' && f > 0) || brh)) {
       const s = 0.6 + 0.4 * spawnK, mx = b.x + face * s * sqx * (-w / 2 + fr.img.mouth[0] * WPP), my = b.y - b.z + float + b.r * 0.55 + s * sqy * (-h + WPP + fr.img.mouth[1] * WPP), fa = st === 'wind' ? -Math.PI / 2 + face * 0.4 : b.face;
-      for (let i = 0; i < (st === 'wind' ? 1 : 5); i++) {
+      for (let i = 0; i < (st === 'wind' ? 1 : st === 'dashBreath' ? 9 : 5); i++) {
         const c = Math.random() < 0.3 ? '#fff3b0' : Math.random() < 0.6 ? '#ffc04a' : '#ff5a1a';
         if (brh) { const k = 0.25 + Math.random() * 0.75, q = brh.a + (Math.random() - 0.5) * brh.arc, tx = brh.x + Math.cos(q) * brh.r * k, ty = brh.y + Math.sin(q) * brh.r * k, L = 0.3 + Math.random() * 0.15; this.parts.push({ x: mx, y: my, vx: (tx - mx) / L, vy: (ty - my) / L, life: L, max: L, c, s: 5 + Math.random() * 6 }); } // luồng lửa đổ từ hàm xuống vùng cháy
         else { const q = fa + (Math.random() - 0.5) * 0.35, v = st === 'wind' ? 40 : 260 + Math.random() * 160; this.parts.push({ x: mx, y: my, vx: Math.cos(q) * v, vy: Math.sin(q) * v, life: st === 'wind' ? 0.35 : 0.45, max: 0.45, c, s: 5 + Math.random() * 5 }); }

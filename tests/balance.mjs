@@ -64,7 +64,7 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
 
 // ---------- boss 4 (Ignivar) có bộ chiêu mới, boss 4–5 dồn đòn hơn ----------
 { const { BOSS_DEFS } = await import('../boss.js'); const D = BOSS_DEFS.find(d => d.id === 'DRAGON'), S = BOSS_DEFS.find(d => d.id === 'SOVEREIGN');
-  ok(['clawcombo', 'emberrain', 'flamewall'].every(m => D.phases.some(ph => ph.moves.includes(m))), 'Ignivar has its new moves');
+  ok(['clawcombo', 'emberrain', 'flamedash'].every(m => D.phases.some(ph => ph.moves.includes(m))), 'Ignivar has its new moves');
   ok(D.idleMul < 1 && S.idleMul < 1 && D.staggerMul < 1 && S.staggerMul < 1, 'bosses 4 and 5 rest less and stay staggered shorter'); }
 
 // ---------- môi trường: độc / dung nham / cháy theo % máu, chảy máu, dọn sàn boss ----------

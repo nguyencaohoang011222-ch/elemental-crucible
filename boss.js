@@ -21,8 +21,8 @@ export const BOSS_DEFS = [
 ];
 BOSS_DEFS.push({ id: 'DRAGON', name: 'Ignivar', epithet: 'The Last Flame', hp: 15000, r: 66, speed: 108, range: 240, dmg: 1.55, poise: 330, idleMul: 0.6, staggerMul: 0.55, color: '#ff5a1a', accent: '#ffd36b', tele: '#ff3a10',
   phases: [{ at: 1, moves: ['breath', 'tail', 'gust', 'dive', 'clawcombo', 'emberrain'] },
-           { at: 0.8, moves: ['breath', 'tail', 'skyfall', 'hellspiral', 'dive', 'flamewall', 'clawcombo'], speed: 1.15, wind: 0.85, terra: 'LAVA' },
-           { at: 0.4, moves: ['breath', 'infernodive', 'lastflame', 'skyfall', 'tail', 'flamewall', 'emberrain', 'clawcombo'], speed: 1.3, wind: 0.75, firestorm: true }] });
+           { at: 0.8, moves: ['breath', 'tail', 'skyfall', 'hellspiral', 'dive', 'flamedash', 'clawcombo'], speed: 1.15, wind: 0.85, terra: 'LAVA' },
+           { at: 0.4, moves: ['breath', 'infernodive', 'lastflame', 'skyfall', 'tail', 'flamedash', 'emberrain', 'clawcombo'], speed: 1.3, wind: 0.75, firestorm: true }] });
 ENEMIES.BOSSCLONE = { name: 'Mirror Image', ai: 'clone', hp: 1, speed: 90, r: 50, dmg: 0, color: '#c9a8ff', mass: 2, gold: 0, illusion: true };
 for (const d of BOSS_DEFS) ENEMIES[d.id] = { name: d.name, hp: d.hp, speed: 0, r: d.r, dmg: 0, color: d.color, mass: 40, gold: 0 };
 
@@ -208,8 +208,8 @@ const MOVES = {
   // Bổ nhào: lao thẳng để lại vệt lửa
   dive(g, b, w) {
     const T = 0.8 * w;
-    const h = haz(g, b, { kind: 'line', fromBoss: true, len: 820, width: b.r * 1.8, t: T, dmg: 0, track: 'aim', lock: T * 0.4, visual: true });
-    at(b, T, () => { b.dashing = { a: h.a, left: 820, speed: 1050, hit: false, fire: true }; });
+    const h = haz(g, b, { kind: 'line', fromBoss: true, len: 820, width: b.r * 2.6, t: T, dmg: 0, track: 'aim', lock: T * 0.4, visual: true });   // sải cánh: vệt rộng hơn thân
+    at(b, T, () => { b.dashing = { a: h.a, left: 820, speed: 1050, hit: false, fire: true, wide: b.r * 1.3 }; });
     return 99;
   },
   // Bay lên rồi trút thiên thạch NHẮM DỰ ĐOÁN: mỗi bộ 3 viên = chỗ đứng / chỗ sắp tới / xa hơn theo hướng chạy (chặn cả đi thẳng lẫn một cú lướt)
@@ -252,15 +252,13 @@ const MOVES = {
     b.glow = 0.5; g.emit('bossWind', { x: b.x, y: b.y, kind: 'breath' });
     return 3 * 0.45 + 0.8 * w + 0.3;
   },
-  // Tường lửa: hai bức tường cột lửa quét ngang sân từ hai phía, mỗi bức chừa một khe, khe lệch nhau
-  flamewall(g, b, w) {
-    const A = g.arena || { x: b.x, y: b.y, r: 600 }, a = g.rand() * TAU, nx = Math.cos(a), ny = Math.sin(a), tx = -ny, ty = nx, cols = 11, rows = 9;
-    for (const side of [-1, 1]) { const gap = Math.floor(g.rand() * (cols - 3)) + 1, delay = side > 0 ? 0 : 1.2;
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { if (c >= gap && c < gap + 2) continue;
-        const off = (c - (cols - 1) / 2) * 92, d = side * (A.r - 60 - r * ((A.r - 60) * 2 / rows));
-        haz(g, b, { kind: 'circle', x: A.x + nx * d + tx * off, y: A.y + ny * d + ty * off, r: 50, t: (0.9 + r * 0.16) * w + delay, dmg: 28, after() { if (g.surface) g.surface.apply(this.x, this.y, 30, 'BURN', { rand: g.rand, life: 1.5 }); } }); } }
-    b.glow = 0.9 * w; b.anchor = 1.0; g.emit('bossRoar', { x: b.x, y: b.y }); b.chanT = (0.9 + rows * 0.16) * w + 1.2;
-    return (0.9 + rows * 0.16) * w + 1.6;
+  // Lướt phun lửa (kiểu Shyvana): cúi đầu, xoè cánh, lao tới trong khi phun một luồng lửa hình quạt phía trước; đường lao để lại vệt cháy
+  flamedash(g, b, w) {
+    const T = 0.95 * w, L = b.phase > 1 ? 1000 : 820;
+    const h = haz(g, b, { kind: 'line', fromBoss: true, len: L + 240, width: b.r * 2.6, t: T, dmg: 0, track: 'aim', lock: T * 0.45, visual: true, color: '#ff7a2a' });
+    at(b, T * 0.3, () => g.emit('bossWind', { x: b.x, y: b.y, kind: 'breath' }));
+    at(b, T, () => { b.face = h.a; b.dashing = { a: h.a, left: L, speed: 720, hit: false, fire: true, breath: true, breathT: 0, wide: b.r * 1.3 }; g.emit('bossRoar', { x: b.x, y: b.y }); });
+    return 99;
   },
   // NGỌN LỬA CUỐI CÙNG: bay lên giữa sân, gồng rồi thiêu toàn đấu trường — chỉ chỗ khuất sau mỏm đá là an toàn
   lastflame(g, b, w) {
@@ -505,6 +503,10 @@ export function bossUpdate(g, b, dt) {
       if (D.bounce < 0) D.left = 0;
     }
     if (D.fire && g.surface && g.rand() < 0.6) g.surface.apply(b.x, b.y, 40, 'BURN', { rand: g.rand, life: 3 });
+    if (D.breath && (D.breathT -= dt) <= 0) { D.breathT = 0.08; const mx = b.x + Math.cos(D.a) * b.r * 0.9, my = b.y + Math.sin(D.a) * b.r * 0.9;   // luồng lửa từ miệng
+      haz(g, b, { kind: 'arc', x: mx, y: my, a: D.a, r: 250, arc: 0.85, t: 0.04, dmg: 20, hidden: true });
+      if (g.surface) g.surface.apply(mx + Math.cos(D.a) * 150, my + Math.sin(D.a) * 150, 46, 'BURN', { rand: g.rand, life: 2.5 });
+      g.emit('breath', { x: b.x, y: b.y, a: D.a, dash: true }); }
     g.world.damageObstacles(b.x + Math.cos(D.a) * b.r * 0.5, b.y + Math.sin(D.a) * b.r * 0.5, b.r * 0.5, 40);
     if (D.bounce === undefined && g.world.blocked(b.x, b.y, b.r * 0.55)) {
       g.world.damageObstacles(b.x + Math.cos(D.a) * b.r, b.y + Math.sin(D.a) * b.r, b.r * 0.7, 999);

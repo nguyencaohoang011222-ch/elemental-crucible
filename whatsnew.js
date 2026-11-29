@@ -38,6 +38,7 @@ export const RELEASES = [{
       C('bolt', 'Brutal never rests', 'Brutal titans chain moves almost without pause and keep moving while they cast.', null, 'Nonstop', 'new'),
       C('heart', 'Tougher late titans', 'Health now grows with the stage, so a strong build still gets a real fight.', 'Seconds', 'About a minute or more', 'nerf'),
       C('shield', 'First titan eased', 'With healing gone, the Ashen Colossus now hits softer.', null, 'Less damage', 'buff'),
+      C('flame', 'Ignivar breathes on the run', 'The dragon now lowers its head and charges while breathing a cone of fire, and its wings widen the reach of every dive.', 'Flame walls', 'Flame charge', 'new'),
       C('restart', 'Clean arena', 'Cracks, poison and lava left by a titan vanish when it falls. A Brutal bug that froze the first titan against rocks is fixed.', null, 'Fixed', 'fix')
     ] },
     { id: 'survive', name: 'Survival', icon: 'heart', cards: [

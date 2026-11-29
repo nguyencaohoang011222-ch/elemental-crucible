@@ -266,7 +266,8 @@ function dragon(P) {
   else if (st === 'cast') { hx = 100; hy = 24; mouth = 3; throat = 3; flare = 0.6; lean = 3; }                       // vươn cổ phun lửa
   else if (st === 'slam') { rear = [9, -2, -2, 0][f]; by = [-2, 3, 3, 1][f]; hx = [82, 104, 104, 96][f]; hy = [6, 24, 24, 18][f]; mouth = [1, 3, 3, 1][f]; throat = [1, 3, 3, 1][f]; flare = [0.7, 0.4, 0.4, 0.2][f]; lean = [0, 5, 5, 2][f]; }   // lao đầu tới, há to gầm
   else if (st === 'cleave') { tailEnd = [[10, 4], [24, 84], [86, 84], [18, 74]][f]; lean = [-2, 2, 3, 1][f]; hx = [86, 90, 92, 90][f]; hy = [10, 16, 18, 14][f]; }
-  else if (st === 'dash') { lean = 6; by = 3; hx = 104; hy = 26; flare = 0.8; mouth = 1; step = f % 2 ? 1 : -1; }
+  else if (st === 'dash') { lean = 6; by = 3; hx = 104; hy = 26; flare = 1.15; mouth = 1; step = f % 2 ? 1 : -1; }   // lao: xoè cánh hết cỡ
+  else if (st === 'dashBreath') { lean = 9; by = 5; hx = 110; hy = 36 + (f % 2); flare = 1.2 + (f % 2) * 0.1; mouth = 3; throat = 3; breath = 2; embers = 2; step = f % 2 ? 1 : -1; droop = 0; }   // lướt phun lửa: cúi gằm, cổ duỗi thẳng sát đất, há miệng, cánh dang rộng
   else if (st === 'rise') { air = 1; flare = f % 2 ? 1.2 : -0.6; by = -3 + f * 2; }
   else if (st === 'stagger') { hx = 92; hy = 40; mouth = 1; by = 3; droop = 1; }
   const fy = 80 - air * 8, R = (x, y) => y - rear * Math.max(0, (x - 30) / 50);     // nửa trước nhấc lên khi chồm

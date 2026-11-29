@@ -300,7 +300,7 @@ export const ANIM = {
   idle: { d: [0.13, 0.13, 0.13, 0.13], loop: true },
   beamWind: { d: [0.18, 0.18], loop: true }, beam: { d: [0.1, 0.1, 0.1], loop: true }, prisonWind: { d: [0.25, 0.35], loop: false }, prisonSlam: { d: [0.08, 0.14, 0.25], loop: false }, fanWind: { d: [0.2, 0.3], loop: false }, fanSwing: { d: [0.05, 0.07, 0.2], loop: false }, walk: { d: [0.1, 0.1, 0.1, 0.1], loop: true },
   wind: { d: [0.07, 0.1, 0.12], loop: false }, slam: { d: [0.05, 0.16, 0.1, 0.2], loop: false }, cleave: { d: [0.05, 0.14, 0.1, 0.2], loop: false },
-  cast: { d: [0.09, 0.09, 0.09, 0.09], loop: true }, spin: { d: [0.06, 0.06, 0.06, 0.06], loop: true }, dash: { d: [0.08, 0.08, 0.08, 0.08], loop: true }, stagger: { d: [0.15, 0.15], loop: true }, rise: { d: [0.1, 0.1], loop: true }
+  cast: { d: [0.09, 0.09, 0.09, 0.09], loop: true }, spin: { d: [0.06, 0.06, 0.06, 0.06], loop: true }, dash: { d: [0.08, 0.08, 0.08, 0.08], loop: true }, dashBreath: { d: [0.07, 0.07, 0.07, 0.07], loop: true }, stagger: { d: [0.15, 0.15], loop: true }, rise: { d: [0.1, 0.1], loop: true }
 };
 export function animFrame(st, el) {
   const A = ANIM[st] || ANIM.idle, tot = A.d.reduce((a, b) => a + b, 0);
@@ -312,7 +312,7 @@ export function animFrame(st, el) {
 export function bossAnimState(b, sim, moving) {
   if (b.stagger > 0) return 'stagger';
   if (b.leap || b.fly || b.soar) return 'rise';
-  if (b.dashing) return b.dashing.spin ? 'spin' : 'dash';
+  if (b.dashing) return b.dashing.spin ? 'spin' : b.dashing.breath ? 'dashBreath' : 'dash';
   if (b.type === 'WARDEN') {                                                         // Frost Warden: khung riêng cho từng chiêu (tia đôi / ngục gai / sóng quạt)
     const own = sim.hazards.filter(h => h.owner === b), bm = own.find(h => h.kind === 'beam'), arc = own.find(h => h.kind === 'arc'), cir = own.find(h => h.kind === 'circle');
     if (bm) return bm.active ? 'beam' : 'beamWind';
