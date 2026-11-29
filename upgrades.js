@@ -55,7 +55,7 @@ export const MINOR = [
   { id: 'ricochet', name: 'Ricochet', cls: 'RANGER', max: 1, color: '#7fd18b', text: 'Arrows bounce to +1 nearby enemy.', apply: m => { m.ricochet++; } },
   { id: 'volleych', name: 'Volley Charge', cls: 'RANGER', max: 1, color: '#dfe8ff', text: 'Fully charged shots also fire two silver arrows.', apply: m => { m.volleyCharge = 1; } },
   { id: 'twinorb', name: 'Twin Orb', cls: 'MAGE', max: 1, color: '#9b8cff', text: 'Cast +1 extra orb with every attack.', apply: m => { m.atkExtra++; } },
-  { id: 'arcmastery', name: 'Arc Mastery', cls: 'MAGE', max: 1, color: '#bfe8ff', text: 'Chain lightning hits +2 enemies and triggers from 70% charge.', apply: m => { m.chainExtra++; } },
+  { id: 'arcmastery', name: 'Arc Mastery', innate: true, cls: 'MAGE', max: 1, color: '#bfe8ff', text: 'Chain lightning hits +2 enemies and triggers from 70% charge.', apply: m => { m.chainExtra++; } },
   { id: 'orbburst', name: 'Orb Burst', cls: 'MAGE', max: 1, color: '#c8b8ff', text: 'Orbs burst into 4 sparks when they explode.', apply: m => { m.orbBurst = 1; } },
   { id: 'bulwark', name: 'Bulwark',          cls: 'KNIGHT', max: 3, color: '#e6c36a', text: 'Take 8% less damage.', apply: m => { m.dr = 1 - (1 - m.dr) * 0.92; } },
   { id: 'quick',   name: 'Quickdraw',        cls: 'RANGER', max: 3, color: '#7fd18b', text: 'Basic attacks are 15% faster.', apply: m => { m.atkSpeed *= 1.15; } },
@@ -70,6 +70,7 @@ export function rollMinor(g, n = 3) {
   const p = g.p, tags = g.ownedTags();
   const pool = MINOR.filter(u => {
     if ((g.upgrades[u.id] || 0) >= u.max) return false;
+    if (u.innate && p.perks && !p.perks.innate) return false;   // cần nội tại đã mở
     if (u.el && !p.owned.has(u.el)) return false;
     if (u.cls && u.cls !== p.cls) return false;
     if (u.tag && !u.tag.split('|').some(t => tags.has(t))) return false;

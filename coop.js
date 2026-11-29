@@ -4,6 +4,7 @@
 import { Link, makeCode, cleanCode } from './net.js';
 import { onlineReady } from './online.js';
 import { CLASSES } from './sim.js';
+import { clampLevel } from './heroes.js';
 import { EL, EL_INFO } from './kits.js';
 import { iconElement } from './gfx/icons.js';
 import { renderPixelIcon as PXI } from './gfx/pixelIcons.js';
@@ -48,7 +49,7 @@ async function join() {
   $('cp-go').disabled = true; $('cp-js').textContent = 'Connecting…'; newLink();
   try { await link.join(code); } catch (e) { $('cp-js').textContent = e.message; $('cp-go').disabled = false; }
 }
-function sendPick() { if (link) link.send({ t: 'pick', ...mine, name: A.myName(), skin: A.skinOf(mine.cls), skinFx: A.skinFx(mine.cls) }); }
+function sendPick() { if (link) link.send({ t: 'pick', ...mine, name: A.myName(), skin: A.skinOf(mine.cls), skinFx: A.skinFx(mine.cls), level: A.heroLevel(mine.cls) }); }
 function onMsg(m) {
   if (m.t === 'pick') { theirs = m; renderLobby(); }
   else if (m.t === 'start') begin(m);
@@ -75,14 +76,14 @@ function renderLobby() {
 const escName = s => String(s || 'Friend').replace(/[<>&"]/g, '').slice(0, 16);
 function start() {
   if (!theirs || !link) return;
-  const seed = (Date.now() % 1e6) | 0, me = { ...mine, name: A.myName(), skin: A.skinOf(mine.cls), skinFx: A.skinFx(mine.cls) };
+  const seed = (Date.now() % 1e6) | 0, me = { ...mine, name: A.myName(), skin: A.skinOf(mine.cls), skinFx: A.skinFx(mine.cls), level: A.heroLevel(mine.cls) };
   const m = { t: 'start', seed, cfgs: [me, theirs] };
   link.send(m); begin(m);
 }
 function begin(m) {
   CO.me = link.role === 'host' ? 0 : 1; CO.frame = 0; CO.acc = 0; CO.wait = 0; CO.pend = []; CO.cbs.clear(); CO.hashes.clear(); CO.rwBusy = false;
   CO.inp = [new Map(), new Map()]; for (let f = 0; f < CO.D; f++) for (const M of CO.inp) M.set(f, {});
-  const cfgs = m.cfgs.map(c => ({ cls: HEROES.includes(c.cls) ? c.cls : 'KNIGHT', element: EL.includes(c.element) ? c.element : 'FIRE', skin: c.skin || '', skinFx: c.skinFx || null }));
+  const cfgs = m.cfgs.map(c => ({ cls: HEROES.includes(c.cls) ? c.cls : 'KNIGHT', element: EL.includes(c.element) ? c.element : 'FIRE', level: clampLevel(c.level), skin: c.skin || '', skinFx: c.skinFx || null }));
   CO.names = m.cfgs.map((c, i) => escName(c.name) || 'Player ' + (i + 1));
   CO.on = true; A.closeModal('coop'); A.start(m.seed, cfgs, CO.me);
 }

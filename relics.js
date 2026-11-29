@@ -13,7 +13,7 @@ export const RELICS = [
   { id: 'overclock', name: 'Overclock', price: 260, pro: 'For 2s after every cast: +40% attack speed.', con: 'No energy gain during those 2s. Skills cost 10% more.', apply: m => { m.overclock = 1; m.cd *= 1.1; } },
   { id: 'chain', name: 'Chain Reaction', price: 300, pro: 'Enemies killed by basic attacks explode for 20% of their max HP (chains up to 4 times).', con: 'Standing within 60px of a blast hurts you for 5.', apply: m => { m.chainReact = 1; } },
   { id: 'glass', name: 'Glass Cannon', price: 340, pro: '+40% to all damage.', con: '−35% max HP and you take 15% more damage.', apply: m => { m.dmg *= 1.4; m.basic *= 1.4; m.hpMul = (m.hpMul || 1) * 0.65; m.takenMul = (m.takenMul || 1) * 1.15; } },
-  { id: 'gambit', name: "Hunter's Gambit", cls: 'RANGER', price: 340, pro: 'Fully charged arrows deal +50% damage and fly 50% farther.', con: 'Each dash burns 15% Focus. Quick arrows −20% damage.', apply: m => { m.gambit = 1; } },
+  { id: 'gambit', name: "Hunter's Gambit", innate: true, cls: 'RANGER', price: 340, pro: 'Fully charged arrows deal +50% damage and fly 50% farther.', con: 'Each dash burns 15% Focus. Quick arrows −20% damage.', apply: m => { m.gambit = 1; } },
   { id: 'boomerang', name: 'Boomerang Blade', cls: 'KNIGHT', price: 360, pro: 'A full charge hurls your sword 300px; it spins back, piercing on the way out and back (80% charged damage each way).', con: 'You cannot swing until it returns, and move 10% slower while it flies.', apply: m => { m.boomerang = 1; } },
   { id: 'blackhole', name: 'Black Hole Orb', cls: 'MAGE', price: 360, pro: 'Hold to charge an orb past 90% (it turns violet): it collapses into a 1.5s black hole that drags enemies in (4 damage every 0.25s).', con: 'Charging takes 25% longer.', apply: m => { m.blackHole = 1; m.chargeSpd /= 1.25; } },
   // ---- relic cho chiêu (mọi lớp) ----
@@ -35,7 +35,7 @@ const BASIC_KINDS = new Set(['slash', 'arrow', 'pierce', 'silver', 'orb', 'blast
 
 // ---------- shop ----------
 export function rollRelics(g) {
-  const p = g.p, pool = RELICS.filter(r => (!r.cls || r.cls === p.cls) && !(p.relics && p.relics.has(r.id)));
+  const p = g.p, pool = RELICS.filter(r => (!r.cls || r.cls === p.cls) && !(p.relics && p.relics.has(r.id)) && !(r.innate && p.perks && !p.perks.innate));
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(g.rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   g.relicOffer = pool.slice(0, RELIC_OFFER).map(r => r.id); return g.relicOffer;
 }

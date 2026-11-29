@@ -9,7 +9,7 @@ const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
 
 // n: stage sắp vào (gọi ngay trước startStage(n))
 export function snapshotRun(g, n = g.stage) {
-  const p = g.p, o = { v: RUN_VER, at: Date.now(), seed: g.seed, cls: p.cls, difficulty: g.difficulty, stage: n, g: {}, p: {} };
+  const p = g.p, o = { v: RUN_VER, at: Date.now(), seed: g.seed, heroLv: p.perks.level, cls: p.cls, difficulty: g.difficulty, stage: n, g: {}, p: {} };
   for (const k of G_KEYS) if (g[k] !== undefined) o.g[k] = clone(g[k]);
   for (const k of P_KEYS) if (p[k] !== undefined) o.p[k] = clone(p[k]);
   o.p.forged = [...p.forged]; o.p.relics = [...p.relics]; o.g.discovered = [...g.discovered];
@@ -20,7 +20,8 @@ export const validRun = s => !!(s && s.v === RUN_VER && s.stage >= 2 && s.cls &&
 
 // opts: skin, skinFx (lấy từ hồ sơ hiện tại)
 export function restoreRun(s, opts = {}) {
-  const g = new Game(s.seed, s.cls, { difficulty: s.difficulty, skin: opts.skin, skinFx: opts.skinFx });
+  // cấp tướng giữ theo lượt đã bắt đầu; bản lưu cũ chưa có thì lấy cấp hiện tại
+  const g = new Game(s.seed, s.cls, { difficulty: s.difficulty, skin: opts.skin, skinFx: opts.skinFx, heroLevel: s.heroLv ?? opts.heroLevel });
   const p = g.p;
   for (const k of G_KEYS) if (s.g[k] !== undefined) g[k] = clone(s.g[k]);
   for (const k of P_KEYS) if (s.p[k] !== undefined) p[k] = clone(s.p[k]);

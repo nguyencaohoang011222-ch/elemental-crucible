@@ -6,6 +6,7 @@ import { hasForgeUp } from './forgeups.js';
 import { rollRelics } from './relics.js';
 import { healMul } from './relics.js';
 import { POWER } from './upgrades.js';
+import { FORGE_LEVEL, MAX_LEVEL } from './heroes.js';
 
 // ---------- nguồn vàng ----------
 // [xác suất rơi, ít nhất, nhiều nhất] — quái thường không phải con nào cũng rơi vàng; boss rơi mưa vàng
@@ -97,7 +98,8 @@ export const FORGE_COST = { el: 220, duo: 380, inf: 450, tri: 850 };
 export const FORGE_NEED = { el: { casts: 25, titans: 0 }, duo: { casts: 30, titans: 1 }, inf: { casts: 30, titans: 2 }, tri: { casts: 12, titans: 2 } };
 export function forgeProgress(g, core) {
   const need = FORGE_NEED[core.type], casts = (g.p.castN || {})[g.coreSkill(core).key] || 0, titans = (g.stats && g.stats.bossKills) || 0;
-  return { casts, titans, need, ok: !!g.lab || (casts >= need.casts && titans >= need.titans) };
+  const level = g.p.perks ? g.p.perks.level : MAX_LEVEL, needLv = FORGE_LEVEL[core.type];
+  return { casts, titans, level, needLv, need, ok: !!g.lab || (level >= needLv && casts >= need.casts && titans >= need.titans) };
 }
 export function forgeKeyOf(g, core) { return core.type === 'inf' ? 'INF:' + core.els.join('>') + '+' + core.add : coreDef(g.p.cls, core).key; }
 export function canForge(g, core) {
@@ -106,7 +108,7 @@ export function canForge(g, core) {
   if (g.p.forged.has(k)) return { error: 'Already forged.' };
   if (core.type !== 'inf' && !hasForgeUp(coreDef(g.p.cls, core))) return { error: 'This skill cannot be forged.' };
   const cost = FORGE_COST[core.type], pr = forgeProgress(g, core);
-  if (!pr.ok) return { error: pr.titans < pr.need.titans ? 'Defeat ' + pr.need.titans + ' titan' + (pr.need.titans > 1 ? 's' : '') + ' first (' + pr.titans + '/' + pr.need.titans + ').' : 'Cast it ' + pr.need.casts + ' times first (' + pr.casts + '/' + pr.need.casts + ').', cost, locked: true };
+  if (!pr.ok) return { error: pr.level < pr.needLv ? 'Needs hero level ' + pr.needLv + ' (Heroes menu).' : pr.titans < pr.need.titans ? 'Defeat ' + pr.need.titans + ' titan' + (pr.need.titans > 1 ? 's' : '') + ' first (' + pr.titans + '/' + pr.need.titans + ').' : 'Cast it ' + pr.need.casts + ' times first (' + pr.casts + '/' + pr.need.casts + ').', cost, locked: true };
   if (g.p.gold < cost) return { error: 'Not enough gold.', cost };
   if (core.type === 'tri' && !g.labShards && !(g.p.shards > 0)) return { error: 'Needs 1 Fusion Shard.', cost };
   return { ok: true, cost, key: k };

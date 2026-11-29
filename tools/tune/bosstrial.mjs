@@ -13,6 +13,7 @@ import { RELIC_BY_ID } from '../../relics.js';
 
 // bộ đồ mạnh nhất có thể có tới stage S: dồn sát thương / giá mana, relic Glass Cannon, rèn hết chiêu (kiểu người chơi dồn một hướng)
 export function strongBuild(g, S, el) {
+  if (!g._maxed) { g._maxed = true; g.p.mods.hpPct += 0.12; g.p.mods.dmgAdd += 0.12; g.p.mods.basic *= 1.12; }   // người chơi dồn một hướng: tướng cấp max
   const k = Math.min(1, S / 22), m = g.p.mods, n = v => Math.round(v * k);
   for (const [id, v] of [['power', 5], [el.toLowerCase(), 5], ['focus', 5]]) while ((g.upgrades[id] || 0) < n(v) && MINOR_BY_ID[id]) { g.upgrades[id] = (g.upgrades[id] || 0) + 1; MINOR_BY_ID[id].apply(m, g); }
   const asc = S >= 8 ? POWER.ascendMax : 1, have = g.upgradeLog.filter(s => s === 'Ascension').length;

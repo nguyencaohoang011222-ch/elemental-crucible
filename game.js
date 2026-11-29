@@ -6,6 +6,7 @@ import { EL, skillDef, coreDef, coreKey, coreEls, mergeResult, skillPower } from
 import { defaultMods, rollMinor, rollMajor, MINOR_BY_ID, POWER, dmgMul, elMul, costMul } from './upgrades.js';
 import { BOSS_DEFS, makeBoss, bossUpdate, updateHazards, bossWinMul } from './boss.js';
 import { themeForStage, SURF_FX } from './env.js';
+import { heroPerks } from './heroes.js';
 import { buildArena, teardownArena, ARENA_R } from './arena.js';
 import { ultOnCast, castUlt, updateUlts } from './ults.js';
 import { tickDefense, withPhantom, dmgTakenMul, critMul, clearShots, heal, tickHeal } from './defense.js';
@@ -111,6 +112,8 @@ export class Game extends Sim {
     const ob = this.world.onBreak; this.world.onBreak = o => { ob(o); this.rollDrop(o.supply ? 'supply' : o.type === 'crate' && o.v > 0.85 ? 'treasure' : o.type, o.x, o.y); };
     this.rerolls = 3; this.paidRerolls = 0; this.revived = false; p.skin = opts.skin || ''; p.skinFx = opts.skinFx || null;
     initEnv(this, opts); this.lab = !!opts.lab; if (this.lab) this.labTheme = opts.theme || 'forest'; setTheme(this, opts.theme || 'forest');
+    // cấp tướng (mua bằng gem): mở nội tại, quyền rèn, cộng chỉ số nhỏ vào nhóm cộng dồn
+    p.perks = heroPerks(opts.heroLevel); { const k = p.perks; p.mods.hpPct += k.hp; p.mods.dmgAdd += k.dmg; p.mods.basic *= 1 + k.dmg; if (k.potion && !this.training) p.potions.hp = 1; if (k.reroll) this.rerolls++; }
     this.refreshStats(true);
     if (this.training) {
       for (const [x, y] of [[230, -90], [270, 20], [230, 130]]) this.spawnAt('DUMMY', x, y);
@@ -943,10 +946,10 @@ export class Game extends Sim {
   // dựng ván co-op: cfgs = [{ cls, element, skin, skinFx }, ...] theo thứ tự cố định (chủ phòng trước)
   static coop(seed, cfgs, opts = {}) {
     const N = cfgs.length, base = { ...opts, coopN: N };
-    const g = new Game(seed, cfgs[0].cls, { ...base, element: cfgs[0].element, skin: cfgs[0].skin, skinFx: cfgs[0].skinFx });
+    const g = new Game(seed, cfgs[0].cls, { ...base, heroLevel: cfgs[0].level, element: cfgs[0].element, skin: cfgs[0].skin, skinFx: cfgs[0].skinFx });
     g.coop = N > 1;
     for (let i = 1; i < N; i++) {
-      const t = new Game(seed, cfgs[i].cls, { ...base, element: cfgs[i].element, skin: cfgs[i].skin, skinFx: cfgs[i].skinFx }), q = t.p;
+      const t = new Game(seed, cfgs[i].cls, { ...base, heroLevel: cfgs[i].level, element: cfgs[i].element, skin: cfgs[i].skin, skinFx: cfgs[i].skinFx }), q = t.p;
       q.x = g.p.x + 56 * i; q.y = g.p.y + 20; g.players.push(q);
     }
     g.players.forEach((q, i) => { q.pi = i; });

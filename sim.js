@@ -1,6 +1,8 @@
 // A0 — cảm giác đánh. Mô phỏng tất định, không DOM.
 import { axiomTick, axiomDash, axiomAttack } from './axiom.js';
 export const SWING_HEAL = 1.2;
+// nội tại riêng của tướng đã mở chưa (không có thông tin cấp = mở)
+export const innate = p => !p.perks || p.perks.innate;
 export const TILE = 48, CHUNK = 12; // chunk = 12x12 ô
 
 export function rng(s) {
@@ -185,7 +187,7 @@ export class Sim {
     if (p.cls === 'RANGER') {
       if (p.focus === undefined) p.focus = 1;
       const drawing = it.fireHeld && p.atkT <= 0;
-      if (drawing && p.charge === 0) p.focusOn = p.focus >= FOCUS_MIN;
+      if (drawing && p.charge === 0) p.focusOn = p.focus >= FOCUS_MIN && innate(p);   // slow motion: nội tại mở theo cấp tướng
       if (!it.fireHeld) p.focusOn = false;
     }
     if (it.fireHeld && p.atkT <= 0) { p.charge = Math.min(1, p.charge + dt / CH);
@@ -245,7 +247,7 @@ export class Sim {
         this.hurtEnemy(e, dmg, p.aim, kb, 'slash'); hits++; hit.add(e);
       }
       this.damageObs(p.x + Math.cos(p.aim) * reach * 0.6, p.y + Math.sin(p.aim) * reach * 0.6, reach * 0.5, dmg);
-      if (c >= 0.7) { // tụ đủ: sóng đẩy lùi quanh người
+      if (c >= 0.7 && innate(p)) { // tụ đủ: sóng đẩy lùi quanh người (nội tại)
         const R = reach + 150;
         for (const e of this.enemies) if (!hit.has(e) && !e.dead && dist(p.x, p.y, e.x, e.y) < R + e.r) this.hurtEnemy(e, 10 * bm, Math.atan2(e.y - p.y, e.x - p.x), 560, 'wave');
         this.emit('knightWave', { x: p.x, y: p.y, r: R });
@@ -266,7 +268,7 @@ export class Sim {
     } else {
       const sp = 580 - 300 * c, r = 8 + 14 * c;
       const full = c >= 0.95, arcLv = M.chainExtra || 0, chained = c >= (arcLv ? 0.7 : 0.95), n = (M.atkExtra || 0);
-      for (let k = 0; k <= n; k++) this.shoot({ kind: 'orb', dmg: ((c > 0 ? 11 : 16) + 40 * c) * (k ? 0.7 : 1), speed: sp, life: (420 + 120 * c) / sp, r: (full ? r + 4 : r) * sz, pierce: 0, kb: 200 + 200 * c, aoe: (70 + 80 * c) * (full ? 1.45 : 1) * sz, aoeDmg: (10 + 38 * c) * (k ? 0.7 : 1), charge: c, energy: k ? 0 : c >= 0.6 ? 2 + 6 * c : 0.4, chain: chained ? 4 + arcLv * 2 : 0, full, burst: M.orbBurst ? 4 : 0, off: (k - n / 2) * 0.26, noRecoil: k > 0 });
+      for (let k = 0; k <= n; k++) this.shoot({ kind: 'orb', dmg: ((c > 0 ? 11 : 16) + 40 * c) * (k ? 0.7 : 1), speed: sp, life: (420 + 120 * c) / sp, r: (full ? r + 4 : r) * sz, pierce: 0, kb: 200 + 200 * c, aoe: (70 + 80 * c) * (full ? 1.45 : 1) * sz, aoeDmg: (10 + 38 * c) * (k ? 0.7 : 1), charge: c, energy: k ? 0 : c >= 0.6 && innate(p) ? 2 + 6 * c : 0.4, chain: chained && innate(p) ? 4 + arcLv * 2 : 0, full, burst: M.orbBurst ? 4 : 0, off: (k - n / 2) * 0.26, noRecoil: k > 0 });
       p.atkT = (c > 0 ? 0.45 : 0.48) / as;
     }
   }
