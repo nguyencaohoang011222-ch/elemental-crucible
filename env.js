@@ -119,14 +119,14 @@ export class Surface {
     if (el === 'WATER') this.w.near(x, y, r + 40, o => { if (o.burning && dist(o.x, o.y, x, y) < r + o.r) { o.burning = 0; this.burning.delete(o); } });
     return out;
   }
-  ignite(o) { if (o.burning > 0) return; o.burning = 5; this.burning.add(o); }
+  ignite(o) { if (o.burning > 0) return; o.burnFx = this._tag !== undefined ? this._tag : this.tagFn ? this.tagFn() : null; o.burning = 5; this.burning.add(o); }
   // cập nhật theo nhịp: lửa lan và tắt, băng/nước/độc hết hạn, vật cản đang cháy
   update(dt, rand, onReact) {
     this.tick -= dt;
     for (const o of this.burning) {
       if (o.dead || !(o.burning > 0)) { this.burning.delete(o); continue; }
       o.burning -= dt; o.hp -= 16 * dt; o.hit = Math.max(o.hit || 0, 0.02);
-      if (rand() < dt * 2.5) this.apply(o.x + (rand() - 0.5) * o.r * 2, o.y + (rand() - 0.5) * o.r * 2, 30, 'FIRE', { rand, chance: 0.8 });
+      this._tag = o.burnFx || null; if (rand() < dt * 2.5) this.apply(o.x + (rand() - 0.5) * o.r * 2, o.y + (rand() - 0.5) * o.r * 2, 30, 'FIRE', { rand, chance: 0.8 }); this._tag = undefined;
       if (rand() < dt * 0.6) this.w.near(o.x, o.y, 110, q => { if (q !== o && !q.dead && (q.type === 'tree' || q.type === 'crate') && dist(q.x, q.y, o.x, o.y) < 110) this.ignite(q); });
       if (o.hp <= 0) { o.charred = true; this.burning.delete(o); this.w.breakObs(o); }
     }

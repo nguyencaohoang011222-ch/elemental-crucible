@@ -518,7 +518,7 @@ export class Game extends Sim {
     if (sk) { e._lastSk = sk; if (sk.forge && dmg > 0) onHit(this, e, sk); }
     if (eff.freeze) e.frozeHit = 0.6;
     if (eff.burn && e.wet > 0) { e.wet = 0; dmg *= 1.3; this.emit('steamPop', { x: e.x, y: e.y }); }
-    else if (eff.burn) e.burn = Math.max(e.burn, eff.burn);
+    else if (eff.burn) { e.burn = Math.max(e.burn, eff.burn); e.burnFx = this._fx || null; }   // lửa trên người quái lan xuống đất mang nhãn skin
     if (eff.wet) { e.wet = Math.max(e.wet, eff.wet); if (!eff.burn) e.burn = 0; }
     if (eff.slow) this.cc(e, 'slow', eff.slow[1], eff.slow[0]);
     if (eff.freeze) this.cc(e, 'freeze', eff.freeze * (e.wet > 0 ? 1.5 : 1));
@@ -580,8 +580,9 @@ export class Game extends Sim {
   // ---------- cập nhật chiêu, vùng, bẫy ----------
   updateSkills(dt) {
     const p = this.p;
+    const fxD = this._fx;   // dấu vết của chiêu lướt / bẫy / vùng mang loại chiêu để skin vẽ theo chủ đề
     if (p.sdashT > 0) {
-      const s = p.sdash; p.sdashT -= dt;
+      const s = p.sdash; p.sdashT -= dt; this._fx = (sk2 => sk2 && sk2.els ? this.fxCat(sk2) : null)(s.sk) || fxD;
       p.x += s.dx * s.speed * dt; p.y += s.dy * s.speed * dt; p.vx = s.dx * 200; p.vy = s.dy * 200; this.world.collide(p, p.r);
       if (s.sk.trail) { s.trailT -= dt; if (s.trailT <= 0) { s.trailT = 0.035; this.addZone('fire', p.x, p.y, 30, 2.4 * p.mods.zoneLife); } }
       if (s.kind === 'charge') for (const e of this.enemies) if (!e.dead && !s.hit.has(e) && dist(p.x, p.y, e.x, e.y) < e.r + 26) { s.hit.add(e); this.applyHit(e, s.sk, Math.atan2(e.y - p.y, e.x - p.x), s.sk); }
@@ -596,7 +597,7 @@ export class Game extends Sim {
       }
     }
     if (p.leap) {
-      const L = p.leap; L.t += dt; const k = Math.min(1, L.t / L.T);
+      const L = p.leap; L.t += dt; this._fx = (sk2 => sk2 && sk2.els ? this.fxCat(sk2) : null)(L.sk) || fxD; const k = Math.min(1, L.t / L.T);
       p.x = L.x0 + (L.x1 - L.x0) * k; p.y = L.y0 + (L.y1 - L.y0) * k; p.vx = p.vy = 0; p.z = Math.sin(k * Math.PI) * 60;
       if (k >= 1) {
         p.leap = null; p.z = 0; this.world.collide(p, p.r);
@@ -610,7 +611,7 @@ export class Game extends Sim {
     for (const q of this.pending) { q.t -= dt; if (q.tele && q.tele.follow) { q.tele.x = p.x; q.tele.y = p.y; } if (q.t <= 0) { q.done = true; q.fn(); } }
     this.pending = this.pending.filter(q => !q.done);
     for (const z of this.zones) {
-      z.life -= dt; z.tickT -= dt; if (z.follow) { z.x = p.x; z.y = p.y; }
+      this._fx = z.fx || fxD; z.life -= dt; z.tickT -= dt; if (z.follow) { z.x = p.x; z.y = p.y; }
       if (z.fsk) onZone(this, z, dt, dist(z.x, z.y, p.x, p.y) < z.r);
       const tick = z.tickT <= 0; if (tick) z.tickT = z.tick || 0.3;
       for (const e of this.enemies) {
@@ -629,7 +630,7 @@ export class Game extends Sim {
     }
     this.zones = this.zones.filter(z => z.life > 0);
     for (const t of this.traps) {
-      t.arm -= dt; t.life -= dt;
+      t.arm -= dt; t.life -= dt; this._fx = (sk2 => sk2 && sk2.els ? this.fxCat(sk2) : null)(t.sk) || fxD;
       if (t.arm <= 0 && this.enemies.some(e => !e.dead && dist(t.x, t.y, e.x, e.y) < t.r * 0.55 + e.r)) {
         const sk = t.sk; t.life = 0;
         this.hitCircle(t.x, t.y, t.r, sk, sk); onTrap(this, t);
@@ -641,13 +642,16 @@ export class Game extends Sim {
     this.traps = this.traps.filter(t => t.life > 0);
     for (const w of this.walls) w.life -= dt;
     this.walls = this.walls.filter(w => w.life > 0);
+    this._fx = fxD;
   }
 
   updateShots(dt) {
     const mine = this.shots.filter(s => SKILL_SHOTS.has(s.kind));
     this.shots = this.shots.filter(s => !SKILL_SHOTS.has(s.kind));
     relicShots(this, dt, () => super.updateShots(dt));
+    const fxS = this._fx;
     for (const s of mine) {
+      this._fx = (sk2 => sk2 && sk2.els ? this.fxCat(sk2) : null)(s.sk) || fxS;
       s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt;
       if (s.sk && s.sk.forge) onShot(this, s);
       this._quietHit = s.quiet;
@@ -678,7 +682,7 @@ export class Game extends Sim {
       }
       if (s.life <= 0) this.endShot(s);
     }
-    this._quietHit = false;
+    this._quietHit = false; this._fx = fxS;
     this.shots.push(...mine.filter(s => s.life > 0 && !s.ended));
   }
   endShot(s) {

@@ -146,4 +146,11 @@ const ultG = (cls, els, setup) => { const g = lab(cls); const es = setup ? setup
   const near = [...k.surface.cells.values()].filter(c => c.type === 'fire' && Math.hypot((c.i + 0.5) * 24 - k.p.x, (c.j + 0.5) * 24 - k.p.y) < 70);
   ok(!near.length, 'Flame Cleave leaves its fire at the end of the slash, not under your feet'); }
 
+// mọi dấu vết dưới đất của mọi chiêu (cả lướt, bẫy, đạn, tuyệt kỹ, lửa lan) đều mang nhãn loại chiêu → skin luôn vẽ được
+{ const { EL } = await import('../kits.js'); const cores = []; for (const a of EL) for (const b of EL) cores.push(a === b ? { type: 'el', el: a } : { type: 'duo', els: [a, b] }); for (const m of EL) cores.push({ type: 'tri', els: EL.filter(e => e !== m) });
+  const bad = []; for (const cls of ['KNIGHT', 'RANGER', 'MAGE']) for (const core of cores) { const g = lab(cls); for (const e of g.enemies) e.hp = e.max = 1e6; const sk = g.coreSkill(core); let miss = 0; g.castNow(sk, g.p.x + 150, g.p.y);
+    for (let k = 0; k < 150; k++) { g.step(1 / 60, { ax: g.p.x + 150, ay: g.p.y }); g.events.length = 0; for (const z of g.zones) if (!z.fx && z.kind !== 'barrier') miss++; for (const q of g.surface.cells.values()) if (!q.fx) miss++; for (const o of g.world.temp) if (o.earth && !o.fx) miss++; for (const q of g.pending) if (q.tele && !q.fx) miss++; }
+    if (miss) bad.push(cls + ' ' + sk.name); }
+  ok(!bad.length, 'every skill leaves only skin-tagged ground' + (bad.length ? ': ' + bad.join(', ') : '')); }
+
 if (fail) { console.log(fail + ' failed'); process.exit(1); } else console.log('all passed');

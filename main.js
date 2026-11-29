@@ -18,6 +18,7 @@ import * as PR from './profile.js';
 import { GAME_VERSION, BOARD_VERSIONS, runVersion } from './version.js';
 import { openNews, newsUnseen, updateNewsDot } from './whatsnew.js';
 import { initHeroesUI, openHeroes } from './heroesui.js';
+import { dashSet, dashFrame, dashDraw } from './gfx/dashfx.js';
 import { INNATE, INNATE_LV, MAX_LEVEL, heroPerks, revealed } from './heroes.js';
 import { ENEMIES } from './sim.js';
 import { skinWeapon, weapon, HERO_MX, HERO_MY } from './gfx/rig.js';
@@ -194,23 +195,22 @@ function openShop() { renderShop(); openModal('shop'); PR.save(); }
 let FXV = [], fxRaf = 0;
 function fxStop() { FXV = []; if (fxRaf) cancelAnimationFrame(fxRaf); fxRaf = 0; }
 function fxStart() { if (!fxRaf) fxRaf = requestAnimationFrame(fxTick); }
+// xem trước hiệu ứng lướt: hiệp sĩ đi bộ rồi lướt một nhịp mỗi vòng (toạ độ thế giới, vẽ ở tỉ lệ 2/3)
 function fxTick(now) {
   fxRaf = 0; if (!FXV.length || !$('shop').classList.contains('on') || shopTab !== 'fx') { FXV = []; return; }
-  const t = now / 1000, cls = 'KNIGHT', skin = PR.skinOf(cls);
+  const t = now / 1000, cls = 'KNIGHT', skin = PR.skinOf(cls), K = 2 / 3;
   for (const v of FXV) {
-    const g = v.c.getContext('2d'); g.imageSmoothingEnabled = false; const W = v.c.width, Hh = v.c.height;
+    const g = v.c.getContext('2d'); g.imageSmoothingEnabled = false; const W = v.c.width, Hh = v.c.height, dt = Math.min(0.05, v.last ? t - v.last : 0.016); v.last = t;
     for (let y = 0; y < Hh; y += 4) for (let x = 0; x < W; x += 4) { g.fillStyle = ((x * 7 + y * 13) >> 2) % 5 ? '#2e5232' : '#386a3c'; g.fillRect(x, y, 4, 4); }
-    const u = ((t * 0.55 + v.ph) % 1), x = -14 + u * (W + 28), y = 33, f = Math.floor(t / 0.085) % 6;
-    const px = (X, Y, c, s = 1) => { g.fillStyle = c; g.fillRect(Math.round(X), Math.round(Y), s, s); };
-    for (let k = 1; k <= 14; k++) { const tx = x - k * 3, ty = y - 6 + Math.sin(k * 0.9 + t * 9) * (v.id === 'leaves' ? 3 : 1); if (tx < 0) continue; const a = 1 - k / 15, h = (k * 37 + Math.floor(t * 20)) % 7;
-      if (v.id === 'flame') { px(tx, ty - (h % 3), a > 0.6 ? '#ffd36b' : '#ff7a3c', 2); if (h < 2) px(tx + 1, ty - 4 - h, '#fff1b0'); }
-      else if (v.id === 'crown') { px(tx, ty + ((k + Math.floor(t * 30)) % 3) - 1, k & 1 ? '#7fe0ff' : '#ffe27a', 2); if (h === 0) px(tx, ty - 5, '#ffffff'); }
-      else if (v.id === 'stars') { if (h < 3) { const c = ['#ffffff', '#ffe27a', '#c08aff', '#7fe0ff'][h]; px(tx, ty - h * 2, c); if (h === 0) { px(tx - 1, ty, c); px(tx + 1, ty, c); px(tx, ty - 1, c); px(tx, ty + 1, c); } } }
-      else if (v.id === 'leaves') { if (h < 3) { px(tx, ty - h, h & 1 ? '#6aa84c' : '#a8e070', 2); px(tx + 2, ty - h - 1, '#3e7a2a'); } }
-      else if (k % 4 === 0) px(tx, y + 3 - (k % 3), '#a89470', 2);   // không hiệu ứng: chỉ bụi chân
-    }
-    const fr = R.rig.frame('h', cls + (skin ? ':' + skin : ''), { by: f % 3 === 1 ? -1 : 0, lx: Math.round(Math.sin(f) * 1.5), rx: Math.round(-Math.sin(f) * 1.5), cape: 1 + (f & 1), eyes: 'open' }).img;
-    g.drawImage(fr, Math.round(x - fr.width / 2), y + 4 - fr.height);
+    const cyc = 1.8, u = ((t + v.ph * cyc) % cyc) / cyc, walk = 0.45, dashE = 0.62, WW = W / K;   // đi bộ → lướt → đi bộ
+    const pos = u < walk ? u / walk * 0.3 : u < dashE ? 0.3 + (u - walk) / (dashE - walk) * 0.45 : 0.75 + (u - dashE) / (1 - dashE) * 0.25, dashing = u >= walk && u < dashE;
+    const wx = 40 + pos * (WW - 80), wy = (Hh - 12) / K;
+    if (u < 0.02) v.S.list.length = 0;
+    dashFrame(v.S, v.id || (v.col ? 'custom' : ''), dashing, wx, wy, 1, 0, dt, v.col);
+    g.save(); g.scale(K, K); dashDraw(g, v.S, 3); g.restore();
+    const f = Math.floor(t / 0.085) % 6, fr = R.rig.frame('h', cls + (skin ? ':' + skin : ''), dashing ? { by: 0, lx: 2, rx: -2, cape: 2, eyes: 'open' } : { by: f % 3 === 1 ? -1 : 0, lx: Math.round(Math.sin(f) * 1.5), rx: Math.round(-Math.sin(f) * 1.5), cape: 1 + (f & 1), eyes: 'open' }).img;
+    if (dashing) { g.globalAlpha = 0.3; g.drawImage(fr, Math.round(wx * K - fr.width - 12), Math.round(wy * K - fr.height * 2 + 4), fr.width * 2, fr.height * 2); g.globalAlpha = 1; }
+    g.drawImage(fr, Math.round(wx * K - fr.width), Math.round(wy * K - fr.height * 2 + 4), fr.width * 2, fr.height * 2);
   }
   fxRaf = requestAnimationFrame(fxTick);
 }
@@ -262,11 +262,12 @@ function renderShop() {
   else if (shopTab === 'fx') {
     const grid = document.createElement('div'); grid.className = 'fxgrid'; B.appendChild(grid);
     for (const t of PR.TRAILS) {
+      if (t.how && !PR.ownsTrail(t.id)) continue;   // hiệu ứng độc quyền mùa / Brutal: chỉ hiện khi đã có
       const own = PR.ownsTrail(t.id), eq = PR.P.trail === t.id, d = document.createElement('div'); d.className = 'fxcard' + (eq ? ' eq' : '') + (t.exclusive ? ' excl' : '');
-      d.innerHTML = '<div class="fxhead">' + (t.exclusive ? '<span class="fxtag">' + (t.how ? 'Exclusive' : 'Victory') + '</span>' : '') + (eq ? '<span class="fxtag on">Equipped</span>' : '') + '</div><canvas width="96" height="40"></canvas><b>' + t.name + '</b>';
+      d.innerHTML = '<div class="fxhead">' + (t.exclusive ? '<span class="fxtag">' + (t.how ? 'Exclusive' : 'Victory') + '</span>' : '') + (eq ? '<span class="fxtag on">Equipped</span>' : '') + '</div><canvas width="192" height="80"></canvas><b>' + t.name + '</b>' + (t.desc ? '<small class="fxdesc">' + t.desc + '</small>' : '');
       const bt = document.createElement('button'); bt.className = 'skbuy' + (own || eq ? '' : ' buy'); bt.innerHTML = eq ? 'Equipped' : own ? 'Equip' : t.exclusive ? (t.how || 'Win a run') : GEM(14) + t.price; bt.disabled = eq || (!own && t.exclusive);
       bt.onclick = () => { if (own) PR.equipTrail(t.id); else if (!PR.buyTrail(t.id)) return showShopMsg('Not enough gems.'); applyTrail(); renderShop(); };
-      d.appendChild(bt); grid.appendChild(d); FXV.push({ c: d.querySelector('canvas'), id: t.id, ph: Math.random() });
+      d.appendChild(bt); grid.appendChild(d); FXV.push({ c: d.querySelector('canvas'), id: t.fx ? t.id : '', col: t.c, ph: Math.random(), S: dashSet(), last: 0 });
     }
     fxStart();
   }
@@ -364,7 +365,7 @@ function renderChests(B) {
   $('or1').onclick = () => go('croyal', PR.openRoyal(1));
 }
 function showShopMsg(s) { const p = document.createElement('p'); p.style.color = 'var(--bad)'; p.textContent = s; $('shopbody').prepend(p); setTimeout(() => p.remove(), 1600); }
-function applyTrail() { const t = PR.TRAILS.find(x => x.id === PR.P.trail); R.opts.trail = t && t.c ? t.c : null; R.opts.aura = t && t.aura ? t.aura : null; }
+function applyTrail() { const t = PR.TRAILS.find(x => x.id === PR.P.trail); R.opts.trail = t && t.c ? t.c : null; R.opts.trailId = t && t.fx ? t.id : ''; R.opts.aura = t && t.aura ? t.aura : null; }
 applyTrail();
 function GEM(s) { return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M7.5 3.5h9L20 9l-8 12.5L4 9z" fill="#0ea5e9"/><path d="M7.5 3.5h9L20 9H4z" fill="#7dd3fc"/><path d="M4 9h5l3 12.5z" fill="#38bdf8"/><path d="M20 9h-5l-3 12.5z" fill="#0284c7"/><path d="M9 9l3-5.5L15 9z" fill="#bae6fd"/><path d="M7.5 3.5h9L20 9l-8 12.5L4 9z" fill="none" stroke="#082f49" stroke-width=".9" stroke-linejoin="round"/></svg>`; }
 const FLAME = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#f2a33a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>`;

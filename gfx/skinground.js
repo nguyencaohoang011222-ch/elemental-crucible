@@ -13,7 +13,8 @@ export const groundPal = theme => THEMES[theme].pal;
 // ---------- nhuộm màu theo độ sáng ----------
 const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 const PALRGB = new Map();
-const palRgb = pal => { const k = pal.join(); let v = PALRGB.get(k); if (!v) PALRGB.set(k, v = pal.map(hex)); return v; };
+// dải nhuộm: tối → giữa → sáng → sáng pha trắng (không dùng màu nhấn thứ 4 cho vùng sáng nhất: hơi nước trắng không biến thành vàng)
+const palRgb = pal => { const k = pal.join(); let v = PALRGB.get(k); if (!v) { const s3 = hex(pal[2]); PALRGB.set(k, v = [hex(pal[0]), hex(pal[1]), s3, s3.map(q => Math.round(q + (255 - q) * 0.65))]); } return v; };
 const TINT = new Map();
 // màu mặc định → màu cùng độ sáng trên dải [tối, giữa, sáng, trắng] của skin; giữ độ trong suốt
 export function tint(c, pal) {

@@ -12,9 +12,9 @@ const hit = (g, sk, x, y, r, eff) => g.hitCircle(x, y, r, eff, sk);
 function ring(g, sk, x, y, r, w, eff) { let n = 0; for (const e of alive(g)) { const d = dist(x, y, e.x, e.y); if (d > r - w - e.r && d < r + w + e.r) { g.applyHit(e, eff, Math.atan2(e.y - y, e.x - x), sk); n++; } } return n; }
 function launch(g, e, t = 0.9) { if (e.boss) { g.cc(e, 'stun', t * 0.5); return; } g.cc(e, 'stun', t); e.airT = t; e.airH = t; }
 function pullIn(g, x, y, r, force, dt) { for (const e of alive(g)) { const d = dist(x, y, e.x, e.y); if (d < r && d > 8) { const m = e.boss ? 40 : (ENEMIES[e.type] || {}).mass || 1; e.kx += (x - e.x) / d * force * dt * 8 / m; e.ky += (y - e.y) / d * force * dt * 8 / m; } } }
-function ent(g, sk, o) { o.t = 0; o.sk = sk; o.pal = sk.pal; o.uid = g.ultUid = (g.ultUid || 0) + 1; g.ults.push(o); return o; }
+function ent(g, sk, o) { o.fx = g._fx || null; o.t = 0; o.sk = sk; o.pal = sk.pal; o.uid = g.ultUid = (g.ultUid || 0) + 1; g.ults.push(o); return o; }
 // di chuyển người chơi theo đường (nhảy/lướt) — không bị input chen ngang
-function moveP(g, x1, y1, T, arc, onEnd) { const p = g.p; p.ultMove = { x0: p.x, y0: p.y, x1, y1, t: 0, T, arc, onEnd }; p.inv = Math.max(p.inv, T + 0.12); }
+function moveP(g, x1, y1, T, arc, onEnd) { const p = g.p; p.ultMove = { fx: g._fx || null, x0: p.x, y0: p.y, x1, y1, t: 0, T, arc, onEnd }; p.inv = Math.max(p.inv, T + 0.12); }
 const clampR = (g, x0, y0, x, y, r) => { const d = dist(x0, y0, x, y); return d <= r ? [x, y] : [x0 + (x - x0) / d * r, y0 + (y - y0) / d * r]; };
 const surf = (g, x, y, r, el, life) => { if (g.surface) g.surface.apply(x, y, r, el, { rand: g.rand, life }); };
 // đặc sản: đánh dấu quái nhận thêm amt sát thương từ mọi nguồn trong dur giây (game.js hurtEnemy đọc e.vuln / e.vulnUntil; boss có trần)
@@ -178,12 +178,12 @@ export function castUlt(g, sk, ax, ay) {
 export function updateUlts(g, dt) {
   const p = g.p;
   if (p.ultMove) { const M = p.ultMove; M.t += dt; const k = Math.min(1, M.t / M.T); p.x = M.x0 + (M.x1 - M.x0) * k; p.y = M.y0 + (M.y1 - M.y0) * k; p.vx = p.vy = 0; p.z = M.arc ? Math.sin(k * Math.PI) * M.arc : 0;
-    if (k >= 1) { p.ultMove = null; p.z = 0; g.world.collide(p, p.r); if (g.arena) g.clampArena(p, p.r); if (M.onEnd) M.onEnd(); } }
+    if (k >= 1) { p.ultMove = null; p.z = 0; g.world.collide(p, p.r); if (g.arena) g.clampArena(p, p.r); if (M.onEnd) { const f0 = g._fx; g._fx = M.fx || f0; try { M.onEnd(); } finally { g._fx = f0; } } } }
   if (p.ultLift > 0) { p.ultLift -= dt; p.z = 26 + Math.sin(g.t * 8) * 4; p._lifted = true; if (p.ultLift <= 0) p.z = 0; }
   else if (p._lifted) { p._lifted = false; if (!p.ultMove && !p.leap) p.z = 0; }   // lift bị ngắt giữa chừng (chiêu kết thúc gán ultLift = 0): luôn hạ người xuống đất
   for (const k of ['ultSpin', 'hasteT', 'ghostT', 'giant']) if (p[k] > 0) p[k] = Math.max(0, p[k] - dt);
   for (const e of g.enemies) { if (e.airT > 0) e.airT -= dt; if (e.markT > 0) e.markT -= dt; }
-  for (const o of g.ults) { o.t += dt; g._quietHit = !!o.quiet; try { o.update(g, dt, o); } finally { g._quietHit = false; } }
+  for (const o of g.ults) { o.t += dt; g._quietHit = !!o.quiet; const f0 = g._fx; g._fx = o.fx || f0; try { o.update(g, dt, o); } finally { g._quietHit = false; g._fx = f0; } }
   g.ults = g.ults.filter(o => !o.dead && o.t < o.life);
 }
 export const ULT_IDS = Object.keys(U);

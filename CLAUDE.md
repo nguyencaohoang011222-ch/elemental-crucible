@@ -28,6 +28,10 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 
 - Ground left by a skill (zones, surface cells, cast warning rings, raised earth, walls) carries the cast category in `fx` (`g._fx`, set in `castNow` and kept through `pend`; `Surface.tagFn`). When the player's skin covers that category, `gfx/skinground.js` tints it into the skin palette (`tint`, `tintCtx`) and raised earth uses the theme material (`SKIN_EARTH`, sprite theme `sk:<theme>`). New ground effects must keep the `fx` tag.
 
+## Dash effects (Shop)
+
+- `TRAILS` entries with `fx: true` are drawn only while dashing by `gfx/dashfx.js` (`dashFrame` / `dashDraw`: burst on start, trail while dashing, finish on stop), in game (`render.js`, `R.opts.trailId`) and in the Shop preview (`fxTick`). Price `DASH_PRICE` = a quarter of an Epic skin. Exclusive season / Brutal trails are hidden from the Shop until owned.
+
 ## Trailer Director
 
 - `trailer.js`: press **T** on the title screen for a 32 s scripted trailer (Esc exits, H hides letterbox + captions). Each shot builds a real `Game` (god mode, infinite energy) driven by a bot; the camera uses `R.camZoom` / `R.camTarget` (renderer) for zooms, boss pans and slow-motion punches.

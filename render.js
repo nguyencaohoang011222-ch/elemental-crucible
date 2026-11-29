@@ -20,6 +20,7 @@ import { pickupSprite } from './gfx/icons.js';
 import { gateLayers, GATE, GATE_LIGHTS, GATE_INFO } from './gfx/gates.js';
 import { drawSurface, drawMapHazards } from './gfx/surface.js';
 import { groundTheme, groundPal, tintCtx } from './gfx/skinground.js';
+import { dashSet, dashFrame, dashDraw } from './gfx/dashfx.js';
 import { WARN } from './env.js';
 import { bossAnimState, animFrame, squash, HEAVY } from './gfx/bosspix.js';
 import { tintOf } from './gfx/pixel.js';
@@ -693,7 +694,8 @@ export class Renderer {
     if (p.cls === 'AXIOM') axiomUnder(this, ctx, sim, this.dtNow || 0.016, { img: fr.white, X, Y, W, H });
     if (skm) SKV.dash(this, ctx, p, fr, skm, X, Y, W, H, dashing, dtn);   // bóng ảnh nhiều khung theo tư thế thật
     else if (dashing) for (let i = 1; i <= 3; i++) { ctx.save(); ctx.globalAlpha = 0.28 / i; ctx.translate(sn(p.x - dx * i * 15), sn(p.y - dy * i * 15 - z)); ctx.scale(p.face, 1); ctx.drawImage(fr.white, X, Y, W, H); ctx.restore(); }
-    if (dashing && this.opts.trail) for (let i = 0; i < 3; i++) this.parts.push({ x: p.x + (Math.random() - 0.5) * 20, y: p.y - 10 + (Math.random() - 0.5) * 30, vx: -dx * 60 + (Math.random() - 0.5) * 40, vy: -dy * 60 - 20, life: 0.5, max: 0.5, c: this.opts.trail[i % 2], s: 4 });
+    // hiệu ứng lướt mua trong Shop: chỉ khi lướt (bùng lúc bắt đầu, vệt khi lướt, kết lúc dừng)
+    if (p === sim.p) { const S = this._dfx || (this._dfx = dashSet()); dashFrame(S, this.opts.trailId || (this.opts.trail ? 'custom' : ''), dashing, p.x, p.y, dx || 0, dy || 0, dtn, this.opts.trail); ctx.save(); ctx.setTransform(ctx.getTransform()); dashDraw(ctx, S, WPP); ctx.restore(); }
     const blink = (p.inv > 0 && !dashing && Math.floor(t * 24) % 2) || (p.down && Math.floor(t * 3) % 3 === 0);
     ctx.save(); ctx.translate(sn(p.x), sn(p.y - z)); ctx.scale(p.face, 1); if (gs > 1) { ctx.translate(0, 10 + z); ctx.scale(gs, gs); ctx.translate(0, -(10 + z)); } if (p.ghostT > 0) ctx.globalAlpha = 0.28; if (p.stealthT > 0) { ctx.globalAlpha = 0.22 + 0.06 * Math.sin(t * 9); ctx.translate(Math.round(Math.sin(t * 23) * 1.5) * WPP, 0); }
     if (p.hp < (this.lastHp ?? p.hp) - 0.01) { this.hurtFlash = 0.2; if (this.opts.shake) this.addShake(2.5); } this.lastHp = p.hp; this.hurtFlash = Math.max(0, (this.hurtFlash || 0) - (this.dtNow || 0.016));

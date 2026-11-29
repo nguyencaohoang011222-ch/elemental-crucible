@@ -82,7 +82,9 @@ export function rollBossShard(bossId, rand = Math.random) {
 }
 // mảnh ngẫu nhiên (boss bất kỳ, tướng bất kỳ còn thiếu skin) cho rương; null nếu đã có đủ mọi skin boss
 function randomShard(rand) { const opts = Object.keys(BOSS_SKINS).flatMap(b => shardOpen(b).map(c => [b, c])); if (!opts.length) return null; const [b, c] = opts[Math.floor(rand() * opts.length)]; return addShard(b, c); }
-export const TRAILS = [{ id: '', name: 'None', price: 0 }, { id: 'crown', name: 'Crown Lightning', price: 0, exclusive: true, c: ['#7fe0ff', '#ffe27a'] }, { id: 'flame', name: 'Flame Dash', price: 50, c: ['#ff7a3c', '#ffd36b'] }, { id: 'stars', name: 'Stardust Dash', price: 50, c: ['#ffffff', '#ffe27a'] }, { id: 'leaves', name: 'Leaf Dash', price: 50, c: ['#6aa84c', '#a8e070'] },
+// hiệu ứng lướt: 1/4 giá skin Epic (Obsidian)
+export const DASH_PRICE = Math.round(PRICE.epic / 4);
+export const TRAILS = [{ id: '', name: 'None', price: 0 }, { id: 'crown', name: 'Crown Lightning', price: 0, exclusive: true, fx: true, c: ['#7fe0ff', '#ffe27a'], desc: 'A lightning bolt links where you start and where you land.' }, { id: 'flame', name: 'Flame Dash', price: DASH_PRICE, fx: true, c: ['#ff7a3c', '#ffd36b'], desc: 'Bursts into fire and leaves a trail of flickering flames.' }, { id: 'stars', name: 'Stardust Dash', price: DASH_PRICE, fx: true, c: ['#ffffff', '#ffe27a'], desc: 'Four-point stars flare at both ends, stardust in between.' }, { id: 'leaves', name: 'Leaf Dash', price: DASH_PRICE, fx: true, c: ['#6aa84c', '#a8e070'], desc: 'A gust that scatters fluttering leaves.' },
   // độc quyền Brutal: không mua được, không ra từ rương. aura: vòng sáng dưới chân luôn bật khi trang bị
   { id: 'brutal', name: 'Brutal Ember', price: 0, exclusive: true, c: ['#ff2a1a', '#2a0806'], aura: '#ff3a2a', how: 'First Brutal victory' },
   { id: 'champion', name: 'Season Champion', price: 0, exclusive: true, c: ['#ffe27a', '#b47ae8'], aura: '#ffd34a', how: 'Brutal season #1' },

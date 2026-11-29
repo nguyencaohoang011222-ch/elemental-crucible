@@ -265,7 +265,7 @@ export function envStep(g, dt) {
     const s = g.surface.at(e.x, e.y), f = SURF_FX_E[s], d = ENEMIES[e.type] || {};
     if (f && f.blind && g.rand() < dt * 1.5) e.blind = Math.max(e.blind || 0, 0.6);
     if (f) { if (f.burn) e.burn = Math.max(e.burn || 0, 1); if (s === 'water') e.wet = Math.max(e.wet || 0, 1); if (f.dps && tick && !e.boss && !(s === 'poison' && (d.onHit === 'poison' || d.immune === 'poison'))) g.hurtEnemy(e, f.dps * 0.6, 0, 0, 'env'); }
-    if (e.burn > 0 && g.rand() < dt * 0.6) applyEl(g, e.x, e.y, 22, 'FIRE', { chance: 0.6 });
+    if (e.burn > 0 && g.rand() < dt * 0.6) { const f0 = g._fx; g._fx = e.burnFx || null; applyEl(g, e.x, e.y, 22, 'FIRE', { chance: 0.6 }); g._fx = f0; }
     if (d.trail && !e.spawn) { e.trailT = (e.trailT || 0) - dt; const moving = d.ai === 'charger' ? e.state === 'charge' : e.state !== 'stagger'; if (moving && e.trailT <= 0) { e.trailT = d.ai === 'charger' ? 0.05 : 0.3; applyEl(g, e.x, e.y, 20, d.trail === 'ice' ? 'ICE' : d.trail === 'poison' ? 'POISON' : 'BURN', { life: d.trail === 'ice' ? 9 : d.trail === 'poison' ? 4 : 3 }); } }
   }
   // vùng lửa/đầm lầy của chiêu tác động lên mặt đất
