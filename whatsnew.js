@@ -64,6 +64,7 @@ export const RELEASES = [{
       C('anvil', 'Skill Mastery', 'Cast a skill to fill its mastery bar (under each skill slot and on the smith card). A full bar lets the smith forge it.', 'Gold only', 'Mastery', 'nerf'),
       C('coin', 'Single skill', FORGE_NEED.el.casts + ' casts.', null, FORGE_COST.el + ' gold', 'nerf'),
       C('coin', 'Two elements', FORGE_NEED.duo.casts + ' casts.', null, FORGE_COST.duo + ' gold', 'nerf'),
+      C('coin', 'Infused skill', FORGE_NEED.inf.casts + ' casts.', null, FORGE_COST.inf + ' gold', 'nerf'),
       C('coin', 'Three elements', FORGE_NEED.tri.casts + ' casts and 1 shard.', null, FORGE_COST.tri + ' gold', 'nerf'),
       C('gem', 'Prestige skins', 'High-tier skins are far rarer purchases. Chests are the cheaper road.', 'Heroes 480', 'Heroes ' + PR.PRICE.heroes, 'nerf'),
       C('star', 'Dash effects reworked', 'Flame, Stardust and Leaf Dash now play only when you dash, each with its own burst, trail and finish. Crown Lightning links both ends of the dash with a bolt.', 'Walking sparkles', 'Real dash effects', 'new'),

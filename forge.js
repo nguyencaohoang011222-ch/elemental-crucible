@@ -77,7 +77,7 @@ export function drinkPotion(g, k) {
 // ---------- rèn chiêu ----------
 export const FORGE_COST = { el: 220, duo: 380, inf: 450, tri: 850 };
 // muốn rèn phải thuần thục (mastery) chiêu đó trong ván: số lần tự tung, bản sao miễn phí không tính. Không đòi hạ boss.
-export const FORGE_NEED = { el: { casts: 25 }, duo: { casts: 30 }, inf: { casts: 30 }, tri: { casts: 12 } };
+export const FORGE_NEED = { el: { casts: 25 }, duo: { casts: 12 }, inf: { casts: 10 }, tri: { casts: 6 } };   // ghép 2 / ghép 3 hồi chiêu lâu: cần ít lần hơn
 export const skillType = sk => sk.key.includes(':INF:') ? 'inf' : sk.key.includes(':TRI:') ? 'tri' : sk.els.length === 1 ? 'el' : 'duo';
 // mức thuần thục của một chiêu trong ván hiện tại (cho thanh tiến trình)
 export function mastery(g, sk, type = skillType(sk)) {
