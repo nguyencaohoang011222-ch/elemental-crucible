@@ -94,4 +94,8 @@ ok(!all('BEHEMOTH').has('rampage') && D.BEHEMOTH.phases.every(p => p.moves.inclu
 // trùm cuối: không phân thân ở phase 1–2, có phân thân ở phase 3
 for (const [hpk, want] of [[1, false], [0.5, false], [0.2, true]]) { const [g, b] = boss('SOVEREIGN', 21); g.labGod = true; b.hp = b.max * hpk; step(g, 90); let made = 0; for (let k = 0; k < 4; k++) { b.busy = 0; b.forceMove = 'mirror'; b.idle = 0; step(g, 40); made = Math.max(made, g.enemies.filter(e => e.cloneOf && !e.dead).length); }
   ok((made > 0) === want, `Storm Sovereign at ${hpk * 100}% HP (phase ${b.phase + 1}): ${want ? 'splits into mirror images' : 'no mirror images'} (${made})`); }
+// sàn nóng: dung nham / lửa của boss không phủ quá HOT.max vùng quanh người chơi, dù boss rải liên tục
+{ const M = await import('../boss.js'); const [g, b] = boss('DRAGON', 4); b.phase = 2; b.hp = b.max * 0.3; g.infHp = true; b.idle = 0; let mx = 0;
+  for (let i = 0; i < 60 * 40; i++) { g.p.hp = g.p.max; g.step(1 / 60, {}); if (i % 15 === 0) mx = Math.max(mx, M.hotShare(g)); }
+  ok(mx <= M.HOT.max + 0.03, `Ignivar's burning floor stays under ${M.HOT.max * 100}% around a standing player (max ${Math.round(mx * 100)}%)`); }
 process.exitCode = fail ? 1 : 0;

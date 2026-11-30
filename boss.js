@@ -79,8 +79,24 @@ function vortexAt(g, b, x, y, force, dur, w) {
 }
 // đổi mảng sàn (tránh chỗ người chơi đang đứng)
 function terra(g, b, el, n, life) {
-  if (!g.surface) return; const A = g.arena || b;
-  for (let i = 0; i < n; i++) for (let k = 0; k < 8; k++) { const a = g.rand() * TAU, d = 100 + g.rand() * 440, x = A.x + Math.cos(a) * d, y = A.y + Math.sin(a) * d; if (dist(x, y, g.p.x, g.p.y) < 160) continue; g.surface.apply(x, y, 60 + g.rand() * 35, el, { rand: g.rand, life }); break; }
+  if (!g.surface) return; const A = g.arena || b, lava = el === 'LAVA', keep = lava ? 280 : 160;
+  for (let i = 0; i < n; i++) for (let k = 0; k < 8; k++) { const a = g.rand() * TAU, d = 100 + g.rand() * 440, x = A.x + Math.cos(a) * d, y = A.y + Math.sin(a) * d; if (dist(x, y, g.p.x, g.p.y) < keep) continue; if (lava) hot(g, x, y, 50 + g.rand() * 25, el, life); else g.surface.apply(x, y, 60 + g.rand() * 35, el, { rand: g.rand, life }); break; }
+}
+// Sàn nóng (dung nham / lửa của boss): quanh người chơi (bán kính HOT.r) không bao giờ phủ quá HOT.max diện tích — vượt thì vũng mới
+// không đặt xuống nữa. Trước đây sàn quanh người có lúc gần một nửa là dung nham: không còn chỗ né.
+export const HOT = { r: 260, max: 0.2 };
+export function hotShare(g) {
+  if (!g.surface) return 0; let n = 0; const R2 = HOT.r * HOT.r;
+  for (const c of g.surface.cells.values()) { if (c.type !== 'lava' && c.type !== 'fire') continue; const dx = (c.i + 0.5) * 24 - g.p.x, dy = (c.j + 0.5) * 24 - g.p.y; if (dx * dx + dy * dy < R2) n++; }
+  return n * 576 / (Math.PI * R2);
+}
+function hot(g, x, y, r, el, life) {
+  if (!g.surface) return;
+  if (dist(x, y, g.p.x, g.p.y) < HOT.r + r) {   // vũng chạm vùng quanh người chơi: chỉ đặt phần còn chỗ (thu nhỏ bán kính), hết chỗ thì bỏ
+    const room = (HOT.max - hotShare(g)) * Math.PI * HOT.r * HOT.r; if (room <= 0) return;
+    r = Math.min(r, Math.sqrt(room / Math.PI)); if (r < 18) return;
+  }
+  g.surface.apply(x, y, r, el, { rand: g.rand, life });
 }
 
 // ---------- bộ đòn ----------
@@ -191,7 +207,7 @@ const MOVES = {
     const a0 = aimAt(b, g.p), dir = g.rand() < 0.5 ? 1 : -1, n = 7, step = 0.26, mx = b.x + Math.cos(a0) * b.r * 0.9, my = b.y + Math.sin(a0) * b.r * 0.9; // gốc quạt lửa: ngay dưới hàm rồng (đầu vươn trước thân)
     let cur = a0 - (n + 1) / 2 * step * dir;
     for (let i = 0; i < n; i++) {
-      at(b, i * 0.1, () => { cur += step * dir; cur += angDiff(Math.atan2(g.p.y - my, g.p.x - mx), cur) * 0.35; const a = cur; haz(g, b, { kind: 'arc', x: mx, y: my, a, r: 330, arc: 0.42, t: 0.75 * w, dmg: 30, after: () => { if (g.surface) for (let k = 1; k <= 4; k++) g.surface.apply(mx + Math.cos(a) * k * 75, my + Math.sin(a) * k * 75, 34, 'BURN', { rand: g.rand, life: 3 }); g.emit('breath', { x: b.x, y: b.y, a }); } }); });   // quét bám theo: chạy ngang theo hướng quét không thoát được
+      at(b, i * 0.1, () => { cur += step * dir; cur += angDiff(Math.atan2(g.p.y - my, g.p.x - mx), cur) * 0.35; const a = cur; haz(g, b, { kind: 'arc', x: mx, y: my, a, r: 330, arc: 0.42, t: 0.75 * w, dmg: 30, after: () => { if (g.surface) for (let k = 1; k <= 4; k++) hot(g, mx + Math.cos(a) * k * 75, my + Math.sin(a) * k * 75, 34, 'BURN', 3); g.emit('breath', { x: b.x, y: b.y, a }); } }); });   // quét bám theo: chạy ngang theo hướng quét không thoát được
     }
     b.glow = 0.6 * w; b.face = a0; b.chanT = n * 0.1 + 0.75 * w;
     return n * 0.1 + 0.75 * w + 0.6;
@@ -218,7 +234,7 @@ const MOVES = {
   // Bay lên rồi trút thiên thạch NHẮM DỰ ĐOÁN: mỗi bộ 3 viên = chỗ đứng / chỗ sắp tới / xa hơn theo hướng chạy (chặn cả đi thẳng lẫn một cú lướt)
   skyfall(g, b, w) {
     const T = 2.8; b.fly = { t: 0, T };
-    for (let i = 0; i < 12; i++) at(b, 0.4 + i * 0.16, () => { const m = i % 3, [x, y] = m === 0 ? [g.p.x, g.p.y] : lead(g, 0.9, m === 1 ? 1 : 1.9, 24); haz(g, b, { kind: 'circle', x, y, r: 68, t: 0.9, dmg: 30, after() { if (g.surface) g.surface.apply(this.x, this.y, 46, 'LAVA', { rand: g.rand, life: 7 }); } }); });
+    for (let i = 0; i < 12; i++) at(b, 0.4 + i * 0.16, () => { const m = i % 3, [x, y] = m === 0 ? [g.p.x, g.p.y] : lead(g, 0.9, m === 1 ? 1 : 1.9, 24); haz(g, b, { kind: 'circle', x, y, r: 68, t: 0.9, dmg: 30, after() { if (m === 0) hot(g, this.x, this.y, 40, 'LAVA', 4); } }); });   // chỉ viên rơi đúng chỗ đứng để lại vũng nhỏ
     at(b, T - 1.0, () => haz(g, b, { kind: 'circle', r: 150, t: 1.0, dmg: 40, track: 'player', lock: 0.45, shock: { speed: 300, max: 300, thick: 24, dmg: 18 } }));
     return T + 0.6;
   },
@@ -227,7 +243,7 @@ const MOVES = {
     const A = g.arena || { x: b.x, y: b.y, r: 600 }, a0 = g.rand() * TAU, dir = g.rand() < 0.5 ? 1 : -1, steps = 15;
     for (let arm = 0; arm < 3; arm++) for (let s = 0; s < steps; s++) {
       const r = A.r - 50 - s * (A.r - 110) / steps, a = a0 + arm * TAU / 3 + dir * s * 0.34;
-      haz(g, b, { kind: 'circle', x: A.x + Math.cos(a) * r, y: A.y + Math.sin(a) * r, r: 58, t: 0.95 * w + s * 0.13, dmg: 30, after() { if (g.surface) g.surface.apply(this.x, this.y, 36, 'BURN', { rand: g.rand, life: 2.5 }); } });
+      haz(g, b, { kind: 'circle', x: A.x + Math.cos(a) * r, y: A.y + Math.sin(a) * r, r: 58, t: 0.95 * w + s * 0.13, dmg: 30, after() { if (g.surface) hot(g, this.x, this.y, 36, 'BURN', 2.5); } });
     }
     b.glow = 0.9 * w; g.emit('bossRoar', { x: b.x, y: b.y }); b.chanT = 0.95 * w + steps * 0.13;
     return 0.95 * w + steps * 0.13 + 0.5;
@@ -245,21 +261,21 @@ const MOVES = {
     const n = b.phase > 0 ? 4 : 3; let t = 0;
     for (let i = 0; i < n; i++) { const last = i === n - 1 && b.phase > 0, wind = (i === 0 ? 0.6 : 0.34) * w;
       at(b, t, () => haz(g, b, { kind: 'arc', r: last ? 260 : 200, arc: last ? 3.4 : 1.9, t: wind, dmg: last ? 36 : 26, track: 'aim', lock: wind * 0.5, side: i % 2 ? 1 : -1, sty: 'fire',
-        after: () => { const a = aimAt(b, g.p); b.face = a; b.x += Math.cos(a) * 70; b.y += Math.sin(a) * 70; if (flies(b)) g.clampArena(b, b.r); else g.world.collide(b, b.r * 0.8); if (g.surface) g.surface.apply(b.x + Math.cos(a) * 90, b.y + Math.sin(a) * 90, 40, 'BURN', { rand: g.rand, life: 2 }); } }));
+        after: () => { const a = aimAt(b, g.p); b.face = a; b.x += Math.cos(a) * 70; b.y += Math.sin(a) * 70; if (flies(b)) g.clampArena(b, b.r); else g.world.collide(b, b.r * 0.8); if (g.surface) hot(g, b.x + Math.cos(a) * 90, b.y + Math.sin(a) * 90, 40, 'BURN', 2); } }));
       t += wind + 0.06; }
     return t + 0.5 * w;
   },
   // Mưa than hồng: 3 đợt vòng lửa rơi vào chỗ người chơi sắp tới (không bay lên, ra đòn liền tay)
   emberrain(g, b, w) {
     const waves = b.phase > 0 ? 4 : 3, per = b.phase > 0 ? 4 : 3;
-    for (let k = 0; k < waves; k++) for (let i = 0; i < per; i++) at(b, k * 0.45 + i * 0.08, () => { const [x, y] = i === 0 ? [g.p.x, g.p.y] : lead(g, 0.7, i, 20); haz(g, b, { kind: 'circle', x, y, r: 70, t: 0.8 * w, dmg: 26, after() { if (g.surface) g.surface.apply(this.x, this.y, 40, 'BURN', { rand: g.rand, life: 3 }); } }); });
+    for (let k = 0; k < waves; k++) for (let i = 0; i < per; i++) at(b, k * 0.45 + i * 0.08, () => { const [x, y] = i === 0 ? [g.p.x, g.p.y] : lead(g, 0.7, i, 20); haz(g, b, { kind: 'circle', x, y, r: 70, t: 0.8 * w, dmg: 26, after() { if (g.surface) hot(g, this.x, this.y, 40, 'BURN', 3); } }); });
     b.glow = 0.5; g.emit('bossWind', { x: b.x, y: b.y, kind: 'breath' });
     return waves * 0.45 + 0.8 * w + 0.3;
   },
   // Sà xuống vồ: vỗ cánh bay thấp, lướt tới chỗ người chơi sắp tới rồi đáp xuống cào lửa (chiêu áp sát khi người chơi đứng xa)
   swoop(g, b, w) {
     const T = 0.7 * w + 0.1, [x, y] = lead(g, T, 0.8, 0);
-    haz(g, b, { kind: 'circle', x, y, r: 150, t: T + 0.12, dmg: 34, after() { if (g.surface) g.surface.apply(this.x, this.y, 90, 'BURN', { rand: g.rand, life: 3 }); } });
+    haz(g, b, { kind: 'circle', x, y, r: 150, t: T + 0.12, dmg: 34, after() { if (g.surface) hot(g, this.x, this.y, 90, 'BURN', 3); } });
     b.face = Math.atan2(y - b.y, x - b.x); b.swoop = { t: 0, T, x0: b.x, y0: b.y, x1: x, y1: y };
     g.emit('bossWind', { x: b.x, y: b.y, kind: 'breath' });
     return T + 0.12 + 0.45 * w;
@@ -469,7 +485,7 @@ export function bossUpdate(g, b, dt) {
     g.hazards = g.hazards.filter(h => h.owner !== b || h.done);
     haz(g, b, { kind: 'ring', x: b.x, y: b.y, rr: b.r, speed: 520, max: 380, thick: 40, t: 0.01, dmg: 0, push: 480 });
     g.emit('bossPhase', { x: b.x, y: b.y, phase: b.phase });
-    if (ph[b.phase].terra) terra(g, b, ph[b.phase].terra, 8, ph[b.phase].terra === 'LAVA' || ph[b.phase].terra === 'QUAKE' ? 30 : 18);
+    if (ph[b.phase].terra) { const T = ph[b.phase].terra; terra(g, b, T, T === 'LAVA' ? 5 : 8, T === 'LAVA' ? 12 : T === 'QUAKE' ? 30 : 18); }   // dung nham: ít vũng hơn, tắt sau 12 s (trước 30 s, tràn sang cả pha sau)
     b.rage = true;
     if (b.type === 'BEHEMOTH' && b.phase === 1) { b.shrooms = 5; at(b, 1.0, () => { b.busy = MOVES.brood(g, b, 1); }); }
     if (b.type === 'DRAGON' && b.phase === 2) b.forceMove = 'lastflame';
@@ -482,7 +498,7 @@ export function bossUpdate(g, b, dt) {
   for (const s of b.sched) { s.t -= dt; if (s.t <= 0) { s.done = true; s.fn(); } }
   b.sched = b.sched.filter(s => !s.done);
   // bão sét nền (pha cuối của trùm)
-  if (P.firestorm) { b.stormT -= dt; if (b.stormT <= 0) { b.stormT = 0.9; const a = g.rand() * TAU, d = g.rand() * 200; haz(g, b, { kind: 'circle', x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 62, t: 1.0, dmg: 24, after() { if (g.surface) g.surface.apply(this.x, this.y, 40, 'BURN', { rand: g.rand, life: 3 }); } }); } }
+  if (P.firestorm) { b.stormT -= dt; if (b.stormT <= 0) { b.stormT = 0.9; const a = g.rand() * TAU, d = g.rand() * 200; haz(g, b, { kind: 'circle', x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 62, t: 1.0, dmg: 24, after() { if (g.surface) hot(g, this.x, this.y, 40, 'BURN', 3); } }); } }
   if (P.storm) { b.stormT -= dt; if (b.stormT <= 0) { b.stormT = 1.3; const [sx, sy] = lead(g, 1.0, 1.3, 60); haz(g, b, { kind: 'circle', x: sx, y: sy, r: 52, t: 1.0, dmg: 22, color: '#7fe0ff' }); } } // sét nền: rơi chỗ sắp tới (đổi hướng là né được)
   // không đứng im khi niệm: trôi chậm về phía người chơi hoặc đi ngang (38% tốc độ)
   if (b.chanT > 0) b.chanT -= dt;
@@ -523,10 +539,10 @@ export function bossUpdate(g, b, dt) {
       D.a = Math.atan2(dy, dx) + (g.rand() - 0.5) * 0.25; D.bounce--; D.hit = false; g.emit('shellBounce', { x: b.x, y: b.y }); g.hazards.push({ kind: 'line', owner: b, x: b.x, y: b.y, a: D.a, len: 260, width: b.r * 1.4, t: 0.25, T: 0.25, hold: 0, dmg: 0, visual: true, color: b.def.color });
       if (D.bounce < 0) D.left = 0;
     }
-    if (D.fire && g.surface && g.rand() < 0.6) g.surface.apply(b.x, b.y, 40, 'BURN', { rand: g.rand, life: 3 });
+    if (D.fire && g.surface && g.rand() < 0.6) hot(g, b.x, b.y, 40, 'BURN', 3);
     if (D.breath && (D.breathT -= dt) <= 0) { D.breathT = 0.08; const mx = b.x + Math.cos(D.a) * b.r * 0.9, my = b.y + Math.sin(D.a) * b.r * 0.9;   // luồng lửa từ miệng
       haz(g, b, { kind: 'arc', x: mx, y: my, a: D.a, r: 250, arc: 0.85, t: 0.04, dmg: 20, hidden: true });
-      if (g.surface) g.surface.apply(mx + Math.cos(D.a) * 150, my + Math.sin(D.a) * 150, 46, 'BURN', { rand: g.rand, life: 2.5 });
+      if (g.surface) hot(g, mx + Math.cos(D.a) * 150, my + Math.sin(D.a) * 150, 46, 'BURN', 2.5);
       g.emit('breath', { x: b.x, y: b.y, a: D.a, dash: true }); }
     g.world.damageObstacles(b.x + Math.cos(D.a) * b.r * 0.5, b.y + Math.sin(D.a) * b.r * 0.5, b.r * 0.5, 40);
     if (D.bounce === undefined && !flies(b) && g.world.blocked(b.x, b.y, b.r * 0.55)) {
