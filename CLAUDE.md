@@ -22,7 +22,9 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 - Games run on weak laptop GPUs and phones; the frame budget is mostly **draw calls**. Never draw a shape as many separate `fillRect` cells in a loop: put the cells of one colour into one path (`beginPath` → `rect` × n → `fill`), as `disc`, `line` and `ringPix` do in `gfx/*vfx.js`, `drawSurface` (layer/alpha/colour groups) and the particle loop in `render.js`.
 - Never create gradients or canvases per frame. Cache sprites: shadows (`shadow()` in `render.js`), light holes and glows (`gfx/light.js`), Rig frames (white/red tints are built lazily).
 - No O(n²) loops over enemies, tufts or props: use a coarse grid (`nearPairs` in `sim.js`, the enemy grid that tufts query in `render.js`).
-- Graphics quality: `SET.gfx` is `auto` / `high` / `low`; `R.lowQ` turns off coloured light glows, ambient motes and tuft sway, and caps lights (24) and particles (260). Auto switches to low after 3 s under ~45 FPS.
+- **Boss sprites** are rasterised from SDF parts (`part()` in `gfx/bosspix.js` skips ahead by the distance value, `PART.skip`); a frame still costs tens of ms, so `Renderer.warmBoss` / `runWarm` pre-build the next titan's frames (plus gold / white tints) only in calm moments (reward screen, stage clear, boss intro), never mid-fight.
+- **Touch scrolling:** only the game canvas `#c` and `#touchui` get `touch-action:none`; other canvases (Shop dioramas, previews) must stay scrollable. Shop dioramas are built and animated only while visible (`KD_SEEN` IntersectionObserver in `main.js`). Under a title-screen modal the background renders at 15 FPS. Use `dvh`, not `vh` (iPhone Safari's `vh` includes the address bar).
+- Graphics quality: `SET.gfx` is `auto` / `high` / `low`; `R.lowQ` turns off coloured light glows, ambient motes and tuft sway, and caps lights (24) and particles (260). Auto switches to low after 3 s under ~45 FPS, and starts low on touch-first devices (`pointer:coarse`).
 
 ## Skin ground effects
 

@@ -22,7 +22,8 @@ import { drawSurface, drawMapHazards } from './gfx/surface.js';
 import { groundTheme, groundPal, tintCtx } from './gfx/skinground.js';
 import { dashSet, dashFrame, dashDraw } from './gfx/dashfx.js';
 import { WARN } from './env.js';
-import { bossAnimState, animFrame, squash, HEAVY } from './gfx/bosspix.js';
+import { bossAnimState, animFrame, squash, HEAVY, ANIM } from './gfx/bosspix.js';
+import { BOSS_STAGES } from './game.js';
 import { tintOf } from './gfx/pixel.js';
 import { forgeHouse, smithSprite, forgeLantern, runeStone, forgeStock, forgeApron, forgeCounter, SMITH_POSES, FORGE_PAL } from './gfx/forge.js';
 import * as BVX from './gfx/bossvfx.js';
@@ -271,8 +272,19 @@ export class Renderer {
     }
   }
 
+  // dựng trước mọi khung của boss sắp gặp (kèm lớp vàng báo chiêu và lớp trắng khi trúng đòn): trước đây dựng lười
+  // ngay lúc boss đổi tư thế lần đầu → khựng hàng trăm ms trên điện thoại. Chạy rải rác, mỗi khung tốn tối đa vài ms.
+  warmBoss(type) {
+    if ((this._warmed = this._warmed || new Set()).has(type)) return; this._warmed.add(type); const Q = this._warmQ = this._warmQ || [];
+    for (const k of Object.keys(ANIM)) { const st = k === 'walkHeavy' ? 'walk' : k; for (let f = 0; f < ANIM[k].d.length; f++) for (const rage of [0, 1]) { const P = { st, f, rage, dim: st === 'stagger' ? 1 : 0 }; if (type === 'BEHEMOTH') P.sh = 5; Q.push([type, P]); } }
+  }
+  runWarm(budget) {
+    const Q = this._warmQ; if (!Q || !Q.length) return; const t0 = performance.now();
+    while (Q.length && performance.now() - t0 < budget) { const [type, P] = Q.shift(); try { const fr = this.rig.frame('b', type, P); if (!fr.gold) fr.gold = tintOf(fr.img, '#ffd34a'); void fr.white; } catch (e) { /* tư thế không có ở boss này */ } }
+  }
   draw(sim, ui) {
     const t0 = performance.now(), dt = ui.dt, p = sim.p, W = this.W, H = this.H; this.time += dt; this.dtNow = dt; this.simT = sim.t;
+    { const b = sim.boss, nb = BOSS_STAGES[(sim.stage || 0) + 1]; if (b && !b.dead) this.warmBoss(b.type); else if (nb !== undefined && BOSS_DEFS[nb]) this.warmBoss(BOSS_DEFS[nb].id); const calm = sim.state !== 'fight' || sim.clearT > 0 || (b && b.spawn > 0); if (calm) this.runWarm(this.lowQ ? 6 : 10); }   // chỉ dựng lúc nghỉ (chọn thẻ, dọn stage, boss đang xuất hiện): một khung boss vẫn tốn vài chục ms, không dựng giữa trận
     this.consume(sim, ui.sfx);
     const lx = Math.cos(p.aim) * Math.min(90, (ui.aimDist || 0) * 0.18), ly = Math.sin(p.aim) * Math.min(70, (ui.aimDist || 0) * 0.18);
     const ct = this.camTarget, k = 1 - Math.exp(-(ct && ct.k || 10) * dt), lead = (this.camLeadK || 0) * W / this.zoom, tx = ct ? ct.x : p.x + lx + lead, ty = ct ? ct.y : p.y + ly; this.camX += (tx - this.camX) * k; this.camY += (ty - this.camY) * k;

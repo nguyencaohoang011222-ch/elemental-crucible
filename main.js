@@ -10,8 +10,10 @@ import { renderPixelIcon as PXI, hydratePixelIcons } from './gfx/pixelIcons.js';
 import { drawDiorama, hasDiorama } from './gfx/dioramas.js';
 // diorama 64×48 cho mọi skin của cả 3 tướng (dựng từ sprite thật trong game): một nhịp 6 FPS chung cho mọi canvas đang hiện
 const KD_LIVE = new Set(); let kdFrame = 0;
-function heroDiorama(cls, id) { const c = document.createElement('canvas'); c.width = 64; c.height = 48; c.className = 'kdio'; c.dataset.cls = cls; c.dataset.kd = id || ''; drawDiorama(c, cls, c.dataset.kd, kdFrame); KD_LIVE.add(c); return c; }
-setInterval(() => { kdFrame = (kdFrame + 1) % 4; for (const c of KD_LIVE) { if (!c.isConnected) { KD_LIVE.delete(c); continue; } drawDiorama(c, c.dataset.cls, c.dataset.kd, kdFrame); } }, 1000 / 6);
+// chỉ dựng và chạy hoạt ảnh diorama khi nó hiện trên màn hình (Shop có ~36 thẻ: dựng hết một lúc làm khựng vài giây trên điện thoại)
+const KD_SEEN = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(es => { for (const e of es) { const c = e.target; if (e.isIntersecting) { if (!c._drawn) { c._drawn = true; drawDiorama(c, c.dataset.cls, c.dataset.kd, kdFrame); } KD_LIVE.add(c); } else KD_LIVE.delete(c); } }, { rootMargin: '120px' }) : null;
+function heroDiorama(cls, id) { const c = document.createElement('canvas'); c.width = 64; c.height = 48; c.className = 'kdio'; c.dataset.cls = cls; c.dataset.kd = id || ''; if (KD_SEEN) KD_SEEN.observe(c); else { c._drawn = true; drawDiorama(c, cls, c.dataset.kd, kdFrame); KD_LIVE.add(c); } return c; }
+setInterval(() => { kdFrame = (kdFrame + 1) % 4; for (const c of KD_LIVE) { if (!c.isConnected) { KD_LIVE.delete(c); if (KD_SEEN) KD_SEEN.unobserve(c); continue; } drawDiorama(c, c.dataset.cls, c.dataset.kd, kdFrame); } }, 1000 / 6);
 import { elemEmblem } from './gfx/elemicon.js';
 import { initLab, showLab, toggleLab, labClick, labMode, rebuildLab } from './lab.js';
 import * as PR from './profile.js';
@@ -1144,7 +1146,9 @@ function showEnd() {
 
 // ---------- chất lượng đồ hoạ: High / Low / Auto (Auto bắt đầu ở High, tự chuyển Low nếu máy chậm) ----------
 var autoLow = false, slowT = 0;   // var: saveSet() gọi applyGfx() từ đầu file, trước dòng này
-function applyGfx() { R.lowQ = SET.gfx === 'low' || (SET.gfx === 'auto' && autoLow); }
+// điện thoại / máy tính bảng (màn cảm ứng là chính): chế độ Auto bắt đầu ở đồ hoạ thấp, muốn đẹp thì chọn High trong Settings
+function coarse() { return typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches; }   // khai báo function (được nâng lên đầu): applyGfx được gọi rất sớm khi nạp cài đặt
+function applyGfx() { R.lowQ = SET.gfx === 'low' || (SET.gfx === 'auto' && (autoLow || coarse())); }
 // ---------- vòng lặp ----------
 let last = performance.now(), acc = 0;
 // input của người chơi trên máy này trong một khung (dùng chung cho chơi đơn và co-op)
@@ -1191,7 +1195,9 @@ function frame(now, manual) {
     }
   } else if (ui === 'title') { game.p.x += dt * 35; game.p.y += Math.sin(now / 4000) * dt * 15; game.p.aim = 0; }
   if (!isTraining && ui !== 'title') trackEvents(game.events);
-  try { R.draw(game, { dt, sfx: ui === 'play' || ui === 'reward' ? SFX : null, aimDist: ui === 'play' ? Math.hypot(wm.x - game.p.x, wm.y - game.p.y) : 0 }); }
+  // màn hình chính có bảng (Shop, chọn tướng…) che phía trên: nền chỉ vẽ 15 khung/giây, nhường máy cho giao diện
+  const covered = ui === 'title' && modals.length > 0; frame.skip = covered ? ((frame.skip || 0) + 1) % 4 : 0;
+  if (!frame.skip) try { R.draw(game, { dt: covered ? dt * 4 : dt, sfx: ui === 'play' || ui === 'reward' ? SFX : null, aimDist: ui === 'play' ? Math.hypot(wm.x - game.p.x, wm.y - game.p.y) : 0 }); }
   catch (err) { console.error(err); game.events.length = 0; R.ctx.setTransform(1, 0, 0, 1, 0, 0); R.ctx.globalAlpha = 1; }
   const c = R.ctx;
   if (ui === 'play') {

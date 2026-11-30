@@ -22,11 +22,14 @@ export const place = (pts, ox, oy, a) => { const c = Math.cos(a), s = Math.sin(a
 // tô một bộ phận: viền tối quanh mép (tạo nét tách khối), bên trong chia 4 bậc sáng theo pháp tuyến (đèn trên-trái)
 // lưới có độ dời (để chừa lề cho vũ khí/nấm mà không lệch tâm boss)
 export function mk(W, H, ox = 0, oy = 0) { const g = new Grid(W, H); return { w: W, h: H, ox, oy, set: (x, y, c) => g.set(x + ox, y + oy, c), get: (x, y) => g.get(Math.round(x) + ox, Math.round(y) + oy), rect: (x, y, w, h, c) => g.rect(x + ox, y + oy, w, h, c), ell: (cx, cy, rx, ry, c) => g.ell(cx + ox, cy + oy, rx, ry, c), line: (a, b, c2, d, col, th) => g.line(a + ox, b + oy, c2 + ox, d + oy, col, th), canvas: o => g.canvas(o) }; }
+// PART.skip: hàm khoảng cách (SDF) cho biết điểm đang xét cách hình bao xa → nhảy qua cả đoạn chắc chắn nằm ngoài
+// thay vì tính từng pixel (dựng một khung rồng trước đây ~250 ms, khựng game mỗi khi boss đổi tư thế lần đầu). Hệ số < 1 để an toàn với hình gần đúng.
+export const PART = { skip: 0.7 };
 export function part(g, f, pal, o = {}) {
-  const ox = g.ox || 0, oy = g.oy || 0;
-  for (let y = -oy; y < g.h - oy; y++) for (let x = -ox; x < g.w - ox; x++) {
-    const X = x + 0.5, Y = y + 0.5, d = f(X, Y);
-    if (d >= 1) continue;
+  const ox = g.ox || 0, oy = g.oy || 0, x1 = g.w - ox;
+  for (let y = -oy; y < g.h - oy; y++) for (let x = -ox, step = 1; x < x1; x += step) {
+    const X = x + 0.5, Y = y + 0.5, d = f(X, Y); step = 1;
+    if (d >= 1) { if (d >= 3) step = PART.skip ? Math.max(1, Math.floor((d - 1) * PART.skip)) : 1; continue; }
     if (d >= 0) { if (o.line !== false) g.set(x, y, OUT); continue; }
     const nx = f(X + 1, Y) - f(X - 1, Y), ny = f(X, Y + 1) - f(X, Y - 1), gl = Math.hypot(nx, ny) || 1, depth = Math.min(1, -d / 4);
     let lum = 0.5 + (-(nx / gl) * 0.42 - (ny / gl) * 0.5) * (1 - depth * 0.55) + depth * 0.12 + (o.lift || 0);
