@@ -786,7 +786,7 @@ export class Game extends Sim {
     removeForge(this);
     if (bi !== undefined) {
       this.enemies = this.enemies.filter(e => e.type === 'DUMMY');
-      this.hazards = []; this.foes = []; this.blizzard = null; p.bchill = 0;
+      this.hazards = []; this.foes = []; this.blizzard = null; this.prisons = null; p.bchill = 0;
       const gate = n < LAST_STAGE && !this.lab ? { x: p.x, y: p.y - ARENA_R + 70, theme: themeForStage(n + 1), state: 'sealed', t: 0 } : null;   // cổng sang biome kế: nằm giữa vách trên của đấu trường
       this.lootMul = 1; buildArena(this, BOSS_DEFS[bi].id, gate); this.portal = gate; p.energy = p.energyMax; // vào trận boss: nạp đầy năng lượng một lần
       let bx = p.x + 380, by = p.y;

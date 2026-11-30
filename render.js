@@ -420,6 +420,18 @@ export class Renderer {
       for (let i = 0; i < 8; i++) { const a = Math.random() * 6.283, d = Math.random() * RR; this.parts.push({ x: p2.x + Math.cos(a) * d, y: p2.y + Math.sin(a) * d - 60, vx: -140, vy: 110, life: 0.6, max: 0.6, c: '#ffffff', s: 3 }); }
       if (p2.bchill > 0) { const w2 = 40, c2 = Math.min(1, p2.bchill / 1.4); ctx.fillStyle = '#0a1420cc'; ctx.fillRect(sn(p2.x - w2 / 2) - 3, sn(p2.y + 22), w2 + 6, 9); ctx.fillStyle = c2 > 0.7 && Math.floor(this.time * 12) % 2 ? '#ffffff' : '#7fd0ff'; ctx.fillRect(sn(p2.x - w2 / 2), sn(p2.y + 22) + 3, sn(w2 * c2), 3); }
     }
+    // cửa ngục băng: vẽ SAU sương mù để luôn thấy lối ra (trước đây cửa nằm ngoài vùng nhìn được của bão tuyết)
+    if (sim.prisons) for (const q of sim.prisons) {
+      const left = q.until - sim.t; if (left <= 0 || Math.hypot(p.x - q.x, p.y - q.y) > q.R + 60) continue;
+      const ca = Math.cos(q.a), sa = Math.sin(q.a), pulse = 0.65 + 0.35 * Math.sin(this.time * 10), A1 = Math.min(1, left / 0.4);
+      ctx.save(); ctx.fillStyle = '#7aff8a'; ctx.globalAlpha = A1 * pulse; ctx.beginPath();
+      for (let k = 0; k < 3; k++) { const d = q.R - 34 + k * 26 + (this.time * 40) % 26, cx = q.x + ca * d, cy = q.y + sa * d, px = -sa, py = ca;   // mũi tên chạy ra ngoài qua cửa
+        ctx.moveTo(sn(cx + ca * 9), sn(cy + sa * 9)); ctx.lineTo(sn(cx - ca * 6 + px * 13), sn(cy - sa * 6 + py * 13)); ctx.lineTo(sn(cx - ca * 2), sn(cy - sa * 2)); ctx.lineTo(sn(cx - ca * 6 - px * 13), sn(cy - sa * 6 - py * 13)); ctx.closePath(); }
+      ctx.fill();
+      if (sim.blizzard) { const dx = q.x + ca * q.R - p.x, dy = q.y + sa * q.R - p.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, bx = p.x + ux * 40, by = p.y + uy * 40;   // mũi tên chỉ đường ngay cạnh nhân vật
+        ctx.globalAlpha = A1; ctx.beginPath(); ctx.moveTo(sn(bx + ux * 12), sn(by + uy * 12)); ctx.lineTo(sn(bx - uy * 8), sn(by + ux * 8)); ctx.lineTo(sn(bx + uy * 8), sn(by - ux * 8)); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
     // ---------- phóng to lên màn hình ----------
     const S = this.ctx; S.setTransform(1, 0, 0, 1, 0, 0); S.imageSmoothingEnabled = false; S.globalAlpha = 1;
     S.fillStyle = '#000'; S.fillRect(0, 0, W, H);

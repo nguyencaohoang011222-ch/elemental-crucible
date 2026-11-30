@@ -158,6 +158,19 @@ export class Sim {
     this.director(dt);
   }
 
+  // Lướt trong ngục băng về phía nửa có cửa: hướng lướt bẻ thẳng qua giữa cửa và kéo dài (tối đa 2.5 lần) cho tới khi ra hẳn ngoài vòng trụ,
+  // thay vì vướng mép cửa. Lướt về nửa kia thì như thường.
+  prisonSlip(p, D) {
+    for (const q of this.prisons) {
+      if (q.until <= this.t || Math.hypot(p.x - q.x, p.y - q.y) > q.R - 8) continue;
+      const ca = Math.cos(q.a), sa = Math.sin(q.a); if (p.dashX * ca + p.dashY * sa <= 0) continue;
+      const ex = q.x + ca * (q.R + 44), ey = q.y + sa * (q.R + 44), mx2 = q.x + ca * q.R, my2 = q.y + sa * q.R;
+      let dx = mx2 - p.x, dy = my2 - p.y, l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      const need = l + Math.hypot(ex - mx2, ey - my2), t = Math.min(D.time * 2.5, need / D.speed);
+      p.dashX = dx; p.dashY = dy; p.dashT = Math.max(p.dashT, t); p.inv = Math.max(p.inv, p.dashT + 0.08); p.slipTo = [[mx2, my2], [ex, ey]];   // qua giữa cửa rồi mới ra ngoài theo trục cửa
+      return;
+    }
+  }
   // ---------- người chơi ----------
   updatePlayer(dt, it) {
     const p = this.p, C = CLASSES[p.cls];
@@ -169,11 +182,12 @@ export class Sim {
     if (it.dash && !frozen && !rooted && p.dashCd <= 0 && p.dashT <= 0) {
       p.dashT = C.dash.time; p.dashCd = C.dash.cd * (p.dashCdMul || 1); p.inv = C.dash.time + 0.08;
       if (ml > 0) { p.dashX = mx; p.dashY = my; } else { p.dashX = Math.cos(p.aim); p.dashY = Math.sin(p.aim); }
+      if (this.prisons) this.prisonSlip(p, C.dash);
       this.emit('dash', { x: p.x, y: p.y });
       if (p.cls === 'AXIOM') axiomDash(this);
     }
     const slow = p.charge > 0.12 ? (p.cls === 'KNIGHT' && p.mods && p.mods.relentless ? 1 : 0.5) : (p.swing > 0 ? 0.6 : 1);   // Relentless Blade: tụ lực không bị chậm
-    if (p.dashT > 0) { p.dashT -= dt; p.vx = p.dashX * C.dash.speed; p.vy = p.dashY * C.dash.speed; }
+    if (p.dashT > 0) { p.dashT -= dt; if (p.slipTo) { let [tx, ty] = p.slipTo[0], l = Math.hypot(tx - p.x, ty - p.y); if (l < 14 && p.slipTo.length > 1) { p.slipTo.shift(); [tx, ty] = p.slipTo[0]; l = Math.hypot(tx - p.x, ty - p.y); } if (l > 6) { p.dashX = (tx - p.x) / l; p.dashY = (ty - p.y) / l; } else if (p.slipTo.length === 1) p.dashT = 0; if (p.dashT <= 0) p.slipTo = null; } p.vx = p.dashX * C.dash.speed; p.vy = p.dashY * C.dash.speed; }
     else { const k = 1 - Math.exp(-16 * (sf ? sf.grip : 1) * dt); const spd = C.speed * (p.speedMul || 1) * (sf ? sf.spd : 1) * (p.slowT > 0 ? 0.5 : 1) * (p.hasteT > 0 ? 1.5 : 1) * (p.resSpd || 1) * (p.bladeOut ? 0.9 : 1); p.vx += (mx * spd * slow - p.vx) * k; p.vy += (my * spd * slow - p.vy) * k; }
     p.x += p.vx * dt; p.y += p.vy * dt; this.world.collide(p, p.r);
 

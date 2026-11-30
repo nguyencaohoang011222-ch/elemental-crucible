@@ -27,7 +27,7 @@ ok(BOSS_DEFS.every(d => d.phases.every((p, i) => i === 0 || p.moves.some(m => !d
 // ---- ngục băng kín ----
 { const [g, b] = boss('WARDEN'); b.forceMove = 'prison'; b.idle = 0; step(g, 2);
   const walls = g.world.temp.filter(o => o.type === 'icewall');
-  ok(walls.length === 21 && walls.every(o => o.solid), `ice prison: 21 solid pillars, 3-pillar exit (${walls.length})`);
+  ok(walls.length === 20 && walls.every(o => o.solid), `ice prison: 20 solid pillars, 4-pillar exit (${walls.length})`);
   const cx = walls.reduce((a, o) => a + o.x, 0) / walls.length, cy = walls.reduce((a, o) => a + o.y, 0) / walls.length;
   const sorted = walls.map(o => Math.atan2(o.y - cy, o.x - cx)).sort((a, c) => a - c); let gaps = 0; for (let i = 0; i < sorted.length; i++) { const d2 = ((sorted[(i + 1) % sorted.length] - sorted[i]) + Math.PI * 2) % (Math.PI * 2); if (d2 > 0.4) gaps++; }
   ok(gaps === 1, 'ice prison has exactly one exit');
@@ -98,4 +98,15 @@ for (const [hpk, want] of [[1, false], [0.5, false], [0.2, true]]) { const [g, b
 { const M = await import('../boss.js'); const [g, b] = boss('DRAGON', 4); b.phase = 2; b.hp = b.max * 0.3; g.infHp = true; b.idle = 0; let mx = 0;
   for (let i = 0; i < 60 * 40; i++) { g.p.hp = g.p.max; g.step(1 / 60, {}); if (i % 15 === 0) mx = Math.max(mx, M.hotShare(g)); }
   ok(mx <= M.HOT.max + 0.03, `Ignivar's burning floor stays under ${M.HOT.max * 100}% around a standing player (max ${Math.round(mx * 100)}%)`); }
+// lướt trong ngục băng về nửa có cửa (lệch tới ~80°, đứng lệch tâm) thì trượt thẳng ra ngoài; lướt về nửa kia vẫn bị nhốt
+for (const cls of ['KNIGHT', 'RANGER', 'MAGE']) { let outN = 0, inN = 0; const N = 6;
+  for (let s = 0; s < N; s++) { const g = new Game(80 + s, cls, {}); g.step(1 / 60, {}); g.startStage(15); const b = g.boss; b.spawn = 0; b.idle = 0; b.forceMove = 'prison'; g.infHp = true;
+    let ev = null; for (let i = 0; i < 6 && !ev; i++) { g.step(1 / 60, {}); ev = g.events.find(e => e.ev === 'prison'); }
+    const q = g.prisons[0], off = (s % 2 ? 1 : -1) * (0.3 + s * 0.15); g.p.x = q.x + Math.cos(q.a + 1.6) * 50; g.p.y = q.y + Math.sin(q.a + 1.6) * 50;
+    const da = q.a + off; g.step(1 / 60, { dash: true, mx: Math.cos(da), my: Math.sin(da) }); for (let i = 0; i < 30; i++) g.step(1 / 60, {});
+    if (Math.hypot(g.p.x - q.x, g.p.y - q.y) > q.R + 20) outN++;
+    const g2 = new Game(80 + s, cls, {}); g2.step(1 / 60, {}); g2.startStage(15); const b2 = g2.boss; b2.spawn = 0; b2.idle = 0; b2.forceMove = 'prison'; g2.infHp = true;
+    for (let i = 0; i < 6 && !(g2.prisons && g2.prisons.length); i++) g2.step(1 / 60, {}); const q2 = g2.prisons[0];
+    g2.step(1 / 60, { dash: true, mx: -Math.cos(q2.a), my: -Math.sin(q2.a) }); for (let i = 0; i < 30; i++) g2.step(1 / 60, {}); if (Math.hypot(g2.p.x - q2.x, g2.p.y - q2.y) < q2.R) inN++; }
+  ok(outN === N && inN === N, `${cls}: a dash toward the exit half slides out of the ice prison (${outN}/${N}), a dash away stays inside (${inN}/${N})`); }
 process.exitCode = fail ? 1 : 0;

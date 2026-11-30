@@ -42,6 +42,8 @@ export function makeBoss(g, idx, x, y) {
 // ---------- tiện ích hazard ----------
 // chọn cửa ngục băng: chấm điểm từng hướng theo độ trống của đường từ người chơi ra cửa và vùng ngay bên ngoài cửa
 // (không vướng vật cản, không ra ngoài đấu trường). Các hướng trống hoàn toàn được chọn ngẫu nhiên; nếu không có thì lấy hướng trống nhất.
+// Ngục băng: cửa rộng 4/24 trụ (trước 3), nổ sau 1.75 × w giây (trước 1.5)
+export const PRISON = { gap: 4, wind: 1.75 };
 export function prisonGap(g, cx, cy, R0, n, W) {
   const pr = (g.p && g.p.r) || 14, A = g.arena, free = (x, y) => !g.world.blocked(x, y, pr + 4) && (!A || Math.hypot(x - A.x, y - A.y) < A.r - pr - 6);
   let best = [], bestS = -1;
@@ -304,15 +306,16 @@ const MOVES = {
     g.emit('bossRoar', { x: b.x, y: b.y });
     return T + 1.2;
   },
-  // Ngục băng kín: 24 trụ chồng mép, không lướt/lách được, chỉ một cửa (rộng 3 trụ).
+  // Ngục băng kín: 24 trụ chồng mép, chỉ một cửa (rộng PRISON.gap trụ). Lướt về nửa có cửa thì trượt thẳng ra (Sim.prisonSlip).
   // Cửa luôn mở ra chỗ TRỐNG: phía ngoài cửa không vướng đá/cây/tường đấu trường và vẫn nằm trong đấu trường.
   prison(g, b, w) {
-    const p = g.p, n = 24, R0 = b.phase > 0 ? 150 : 175, W = 3;
+    const p = g.p, n = 24, R0 = b.phase > 0 ? 150 : 175, W = PRISON.gap;
     const gap = prisonGap(g, p.x, p.y, R0, n, W);
     for (let k = 0; k < n; k++) { if ((k - gap + n) % n < W) continue; const a = k / n * TAU, o = g.world.addTemp('icewall', p.x + Math.cos(a) * R0, p.y + Math.sin(a) * R0, 24, 4.2, 999); o.solid = true; o.rise = 0.25; o.riseDelay = 0; o.age = 0; }
     const ga = (gap + (W - 1) / 2) / n * TAU, gx = p.x + Math.cos(ga) * R0, gy = p.y + Math.sin(ga) * R0;
-    haz(g, b, { kind: 'circle', x: p.x, y: p.y, r: R0 - 25, t: 1.5 * w, dmg: b.phase > 0 ? 52 : 40 }); g.emit('prison', { x: p.x, y: p.y, gx, gy, r: R0 });
-    return 1.5 * w + 0.6;
+    const T = PRISON.wind * w; haz(g, b, { kind: 'circle', x: p.x, y: p.y, r: R0 - 25, t: T, dmg: b.phase > 0 ? 46 : 38 }); g.emit('prison', { x: p.x, y: p.y, gx, gy, r: R0 });
+    (g.prisons = (g.prisons || []).filter(q => q.until > g.t)).push({ x: p.x, y: p.y, R: R0, a: ga, until: g.t + 4.2 });
+    return T + 0.6;
   },
   // Giáo băng: 3 cây ném lần lượt, mỗi cây báo trước một vạch rồi bay rất nhanh vào chỗ dự đoán; xuyên người, để vệt băng
   frostjavelins(g, b, w) {
