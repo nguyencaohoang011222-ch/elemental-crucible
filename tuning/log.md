@@ -25,3 +25,4 @@ One line per `/tune` round (kept or reverted). Score = `node tools/tune/check.mj
 | 2026-11-29 | `BOSSHP[5]` | 1 → 0.88 | progress unchanged, max-build S5 41.6 → 32.4 s | 23.397 → 24.696 | reverted |
 | 2026-12-01 | 40 skill knobs (kits.js) + 2 forged ult dmg (forgeups.js), automated single-knob loop, each step ≤15%, totals clamped (dmg ×0.75–1.35, burn ×0.7–1.2, cd ×0.87–1.3); Cataclysm kept at 78 (pinned by terrain test) | see commit | skill rows off 38 of 57 | 26.69 → 21.672 | kept (43 of 400 steps) |
 | 2026-12-01 | forge tricks by hand: Boiling Vortex burst ×2.5 → ×1.3, Phoenix Arrow pierce scorch 50%/r70 → 30%/r60 | forged/unforged ×3.18 → ×1.58, ×2.65 → ×1.93 | tests/forgeups.mjs | n/a | kept |
+| 2026-12-01 | `BOSSHP[10]` (game.js) | 0.57 → 0.5 | KNIGHT boss S10 130 → 100 s, MAGE 124 → 121 s | 21.672 → 20.873 | kept |
