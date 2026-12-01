@@ -34,7 +34,7 @@ export const CLASSES = {
   RANGER: { name: 'Ranger', hp: 105, speed: 196, energy: 70, basicDmg: 1.1, skillDmg: 1.15, color: '#7fd18b', desc: 'Rapid arrows. Hold to charge; a 75%+ shot pierces one extra enemy.', dash: { speed: 850, time: 0.1, cd: 1.35 }, hpRegen: 0.3 },
   // lab: tướng đang thử, chỉ chọn được trong Test Lab
   AXIOM:  { lab: true, name: 'Axiom (test)', hp: 115, speed: 192, energy: 100, basicDmg: 1, skillDmg: 1.1, color: '#a27ae0', desc: 'Wandering swordsman of cubes and space.', dash: { speed: 980, time: 0.12, cd: 1.05 }, hpRegen: 0.6 },
-  MAGE:   { name: 'Mage',   hp: 95,  speed: 170, energy: 150, basicDmg: 0.95, skillDmg: 1.05, color: '#9b8cff', desc: 'Arcane orbs. Hold to grow a huge slow orb.', dash: { speed: 920, time: 0.12, cd: 1.25 }, hpRegen: 0.6 }
+  MAGE:   { name: 'Mage',   hp: 95,  speed: 170, energy: 150, basicDmg: 0.95, skillDmg: 1.12, color: '#9b8cff', desc: 'Arcane orbs. Hold to grow a huge slow orb.', dash: { speed: 920, time: 0.12, cd: 1.25 }, hpRegen: 0.6 }
 };
 export const ENEMIES = {
   GRUNT:   { name: 'Brute',   hp: 60,  speed: 102, r: 15, dmg: 13, color: '#c96b4a', mass: 1.0, gold: 1 },
