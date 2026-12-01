@@ -27,3 +27,4 @@ One line per `/tune` round (kept or reverted). Score = `node tools/tune/check.mj
 | 2026-12-01 | forge tricks by hand: Boiling Vortex burst ×2.5 → ×1.3, Phoenix Arrow pierce scorch 50%/r70 → 30%/r60 | forged/unforged ×3.18 → ×1.58, ×2.65 → ×1.93 | tests/forgeups.mjs | n/a | kept |
 | 2026-12-01 | `BOSSHP[10]` (game.js) | 0.57 → 0.5 | KNIGHT boss S10 130 → 100 s, MAGE 124 → 121 s | 21.672 → 20.873 | kept |
 | 2026-12-01 | MAGE `skillDmg` (sim.js) | 1.05 → 1.12 | MAGE boss S10 121 → 99 s, hero spread 1.6 → 1.35 | 20.873 → 20.304 | kept |
+| 2026-12-01 | Brutal enemy HP `diff.hp` (game.js) | 1.4 → 1.6 | Brutal / Normal progress 0.78 → 0.72 | 20.304 → 20.003 | reverted (tests/runsave.mjs pins 1.4) |
