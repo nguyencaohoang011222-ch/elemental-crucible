@@ -44,7 +44,7 @@ const T = {
   'KNIGHT:FIRE>EARTH':  { text: 'The lava pool erupts again after 1s (full damage, stuns 0.5s).', cast(g, sk, c) { const L = sk.leave || {}, x = c.ox + Math.cos(c.a) * (L.offset || 80), y = c.oy + Math.sin(c.a) * (L.offset || 80); g.pend(1, () => { g.hitCircle(x, y, L.radius || 85, { dmg: sk.dmg, stun: 0.5, burn: 2 }, sk); g.emit('boom', { x, y, r: L.radius || 85, el: 'FIRE' }); }); } },
   'KNIGHT:FIRE>WIND':   { text: 'Two extra crescents fly out at an angle (50% damage each).', cast(g, sk, c) { const C = sk.crescent; if (!C) return; const C2 = { ...C, dmg: C.dmg * 0.5, width: C.width * 0.75 }; for (const d of [-0.42, 0.42]) g.proj('crescent', c.ox, c.oy, c.a + d, C2, sk); } },
   'KNIGHT:WATER>WATER': { text: 'The water ring lasts 2.6s and reflects shots back at the nearest foe.', mod(d) { d.barrier = { ...d.barrier, life: 2.6 }; }, zone(g, z, dt, _in, sk) { if (z.kind === 'barrier') reflectShots(g, g.p.x, g.p.y, z.r + 40, sk); } },
-  'KNIGHT:WATER>FIRE':  { text: 'The vortex ends in a scalding burst (40% wider) that throws foes back and burns them.', cast(g, sk) { const T = sk.spin ? sk.spin.time : 1.4, R = (sk.radius || 118) * 1.4; g.pend(T, () => { const p = g.p; g.hitCircle(p.x, p.y, R, { dmg: (sk.dmg || 14) * 2.5, burn: 2.5, push: 380 }, sk); g.emit('boom', { x: p.x, y: p.y, r: R, el: 'WATER' }); }); } },
+  'KNIGHT:WATER>FIRE':  { text: 'The vortex ends in a scalding burst (40% wider) that throws foes back and burns them.', cast(g, sk) { const T = sk.spin ? sk.spin.time : 1.4, R = (sk.radius || 118) * 1.4; g.pend(T, () => { const p = g.p; g.hitCircle(p.x, p.y, R, { dmg: (sk.dmg || 14) * 1.3, burn: 2.5, push: 380 }, sk); g.emit('boom', { x: p.x, y: p.y, r: R, el: 'WATER' }); }); } },
   'KNIGHT:WATER>EARTH': { text: 'The swamp marks foes in it: +15% damage taken.', zone(g, z) { if (z.kind !== 'swamp') return; for (const e of g.enemies) if (!e.dead && dist(z.x, z.y, e.x, e.y) < z.r + e.r) e.fMark = Math.max(e.fMark || 0, 0.5); } },
   'KNIGHT:WATER>WIND':  { text: 'The pull drags enemy shots in too and destroys them.', cast(g, sk) { const p = g.p; clearShots(g, p.x, p.y, sk.radius); if (sk.after) g.pend(sk.after.t, () => clearShots(g, p.x, p.y, sk.radius)); } },
   'KNIGHT:EARTH>EARTH': { text: 'The last spike becomes a stone pillar for 3s that blocks shots.', cast(g, sk, c) { const L = sk.count * sk.spacing, x = c.ox + Math.cos(c.a) * L, y = c.oy + Math.sin(c.a) * L; g.pend(sk.count * sk.step + 0.05, () => stones(g, x, y, 0, 1, 3)); } },
@@ -56,7 +56,7 @@ const T = {
   'KNIGHT:WIND>WATER':  { text: 'The wave at the end of the charge freezes foes for 0.8s.', mod(d) { if (d.endWhirl) d.endWhirl = { ...d.endWhirl, freeze: 0.8 }; } },
   'KNIGHT:WIND>EARTH':  { text: 'The shield grows to 40, and a ring of stones rises where you land (2s cover).', shieldN: 40, dashEnd(g) { stones(g, g.p.x, g.p.y, 90, 7, 2); } },
   // ===== RANGER =====
-  'RANGER:FIRE>FIRE':   { text: 'Every foe it pierces bursts into flame, scorching those around it (50% of the explosion).', hit(g, e, sk) { const E = sk.explode; if (!E || g._phx) return; g._phx = true; try { g.hitCircle(e.x, e.y, 70, { dmg: E.dmg * 0.5, burn: 1.5 }, { ...sk, forge: null }); } finally { g._phx = false; } g.emit('boom', { x: e.x, y: e.y, r: 70, el: 'FIRE' }); } },
+  'RANGER:FIRE>FIRE':   { text: 'Every foe it pierces bursts into flame, scorching those around it (30% of the explosion).', hit(g, e, sk) { const E = sk.explode; if (!E || g._phx) return; g._phx = true; try { g.hitCircle(e.x, e.y, 60, { dmg: E.dmg * 0.3, burn: 1 }, { ...sk, forge: null }); } finally { g._phx = false; } g.emit('boom', { x: e.x, y: e.y, r: 70, el: 'FIRE' }); } },
   'RANGER:FIRE>WATER':  { text: 'Landing a hit makes you vanish for 1.2s; the next attack crits.', hit(g) { if (!(g.p.stealthT > 0)) stealth(g, 1.2); } },
   'RANGER:FIRE>EARTH':  { text: 'The blasts hurl foes away from you and stun 0.2s longer.', mod(d) { if (d.explode) { d.explode.stun = (d.explode.stun || 0) + 0.2; d.explode.push = (d.explode.push || 0) + 240; } } },
   'RANGER:FIRE>WIND':   { text: 'Fully resets your dash cooldown.', noPerk: true, cast(g) { g.p.dashCd = 0; } },
@@ -98,14 +98,14 @@ export const TRI_UP = {
   monsoon:     { text: 'Seven slashes, and the finale erases enemy shots around you.', mod(d) { d.strike.dmg = 46; } },
   titan:       { text: 'GOLDEN BULWARK: 1.2s as an invulnerable gold-stone statue that stomps twice, then the giant takes 55% less damage.', mod(d) {  } },
   sunder:      { text: 'Spin 3.5s and the landing freezes foes for 0.8s; rocks soak and slow.', mod(d) { d.rock.dmg = 9; d.land.dmg = 43; d.land.freeze = 0.8; } },
-  meteorarrow: { text: '9 meteors, and the giant arrow splits into three at the end.', mod(d) { d.meteor.dmg = 70; } },
+  meteorarrow: { text: '9 meteors, and the giant arrow splits into three at the end.', mod(d) { d.meteor.dmg = 93; } },
   mirage:      { text: 'STEALTH for 3s and four mirages.', mod(d) { d.boom.dmg = 17; } },
   pentagram:   { text: 'The star detonates a second time 1.5s later; 2s root.', mod(d) { d.beam.dmg = 32; d.blast.dmg = 38; d.blast.root = 2; } },
   airstrike:   { text: 'Four bombing runs and a final giant boulder.', mod(d) { d.bomb.dmg = 52; } },
   solar:       { text: 'The sun burns for 3.5s, dragging longer, and its collapse stuns for 1s.', mod(d) { d.nova.dmg = 70; d.nova.stun = 1; } },
   abyss:       { text: 'The wave crashes back a second time.', mod(d) { d.crash.dmg = 36; } },
   comettrench: { text: 'Impact 130, trench 105; two smaller comets follow at ±40°; the wall lasts 5s.', mod(d) { d.impact.dmg = 130; d.trench.dmg = 105; d.wallT = 5; } },
-  thunderhead: { text: 'The cloud lasts 6s and each bolt chains to one more foe.', mod(d) { d.bolt.dmg = 39; } }
+  thunderhead: { text: 'The cloud lasts 6s and each bolt chains to one more foe.', mod(d) { d.bolt.dmg = 33; } }
 };
 
 // ---------- API ----------
