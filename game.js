@@ -11,7 +11,7 @@ import { buildArena, teardownArena, ARENA_R } from './arena.js';
 import { ultOnCast, castUlt, updateUlts } from './ults.js';
 import { tickDefense, withPhantom, dmgTakenMul, critMul, clearShots, heal, tickHeal } from './defense.js';
 import { forgeDef, onCast, onHit, onTrap, onKill as onKillF, onDashEnd, onZone, onShot, onShotEnd } from './forgeups.js';
-import { relicBasic, relicHit, relicKill, relicCastAim, relicAfterCast, relicBlocksEnergy, healMul, tickRelics, relicShots, relicExplode, canBloodPay, bloodPay } from './relics.js';
+import { relicBasic, relicHit, relicKill, relicCastAim, relicAfterCast, relicBlocksEnergy, healMul, tickRelics, relicShots, relicExplode, canBloodPay, bloodPay, phoenixSave, thornsBack } from './relics.js';
 import { GOLD, BOSS_GOLD, goldRoll, enterForge, stageGold, rollForge, inForge, FORGE_R, FORGE_CALM, FORGE_NOSPAWN, smithOf, drinkPotion, mastery } from './forge.js';
 import { placeForge, removeForge, eliteSteer } from './gameenv.js';
 import { isRanged, steerFoe } from './foes.js';
@@ -136,6 +136,7 @@ export class Game extends Sim {
     const m = this.p.mods, els = def.els;
     let dmg = dmgMul(m) * (CLASSES[this.p.cls].skillDmg || 1), rad = 1;
     for (const e of els) dmg *= elMul(m, e);
+    if (m.prism && els.length >= 2) dmg *= 1.2;   // Prism Core
     const cd = costMul(m, els, def.group === 'ULTIMATE');   // giảm giá cộng dồn, sàn POWER.floor
     if (els.includes('EARTH')) rad *= m.earthRadius;
     if (def.tags.some(t => t === 'area' || t === 'melee')) rad *= m.radius;
@@ -143,7 +144,7 @@ export class Game extends Sim {
     // chiêu 3 nguyên tố: giá theo sức mạnh thật (thang log): yếu ~35, mạnh nhất ~90
     const tier = def.ultCost || def.tier === 3 ? 2 : els.length === 1 ? 0 : 1;
     const base = (def.ultCost ? def.ultCost / 100 * (CLASSES[this.p.cls].energy || 100) : def.tier === 3 ? Math.max(35, Math.min(90, 30 + 13 * Math.log(Math.max(1, skillPower(def)) / 40))) : COST.flat + def.cd * COST.perCd) * COST.tier[tier];
-    out.cost = Math.round(base * cd);
+    out.cost = Math.round(base * cd * (m.prism && els.length === 1 && !def.ult ? 1.15 : 1));
     // hồi chiêu riêng từng chiêu: cd định nghĩa × CD.scale × CD.tier (đơn ~1,4–3,6 s, ghép 2 ~4–6 s, ghép 3 ~23 s); Focus / Mastery chỉ rút một phần
     out.cd = +(def.cd * CD.scale * CD.tier[tier] * Math.max(CD.floor, Math.min(1.5, 1 - (1 - cd) * CD.cdShare))).toFixed(2);
     if (def.tags.includes('projectile') && (m.projExtra || m.pierce)) {
@@ -174,7 +175,7 @@ export class Game extends Sim {
     if (!s && core.type === 'inf') { // chiêu đôi + lõi đơn: tung cả hai chiêu cùng lúc
       const fi = this.p.forged.has('INF:' + core.els.join('>') + '+' + core.add); // rèn Infused = rèn cả hai chiêu thành phần
       const a = this.coreSkill({ type: 'duo', els: core.els }, fi), b = this.coreSkill({ type: 'el', el: core.add }, fi);
-      s = { ...a, key: a.key + '+' + core.add, name: a.name + ' + ' + b.name, dual: [a, b], cost: Math.round((a.cost + b.cost) * 0.85), cd: +Math.max(a.cd, b.cd * 1.5).toFixed(2), els: [...new Set([...a.els, ...b.els])], combo: [...core.els, core.add], tier: 2, desc: 'Casts ' + a.name + ' and ' + b.name + ' at the same time. ' + a.desc };
+      s = { ...a, key: a.key + '+' + core.add, name: a.name + ' + ' + b.name, dual: [a, b], forgedInf: fi, cost: Math.round((a.cost + b.cost) * 0.85), cd: +Math.max(a.cd, b.cd * 1.5).toFixed(2), els: [...new Set([...a.els, ...b.els])], combo: [...core.els, core.add], tier: 2, desc: 'Casts ' + a.name + ' and ' + b.name + ' at the same time. ' + a.desc };
       this.skillCache.set(k, s);
     }
     if (!s) { let d = coreDef(this.p.cls, core); if (forceForge || this.p.forged.has(d.key)) d = forgeDef(this.p.cls, d); s = this.applyMods(d); if (core.type === 'inf' && this.p.forged.has('INF:' + core.els.join('>') + '+' + core.add)) { s = { ...s, forged: true, name: 'Forged ' + s.name }; } this.skillCache.set(k, s); }
@@ -203,7 +204,7 @@ export class Game extends Sim {
   hasUlt() { return this.p.cores.some(c => c && (c.type === 'tri' || c.type === 'inf')); }
   swapInv(i, j) { const v = this.p.cores; if (i === j || i < 0 || j < 0 || i >= INV_SIZE || j >= INV_SIZE) return; [v[i], v[j]] = [v[j], v[i]]; this.p.queued = null; }
   swapBar(i, j) { this.swapInv(i, j); }
-  onKill(e) { onDeath(this, e); relicKill(this, e, this._lastKind); const ed = ENEMIES[e.type] || {}; if (e._lastSk) onKillF(this, e, e._lastSk); if (ed.illusion || ed.mini) return; if (!this.training || this.labGold) { if (e.boss) { this.dropGold(BOSS_GOLD(this.bossGoldN || 0), e.x, e.y); this.bossGoldN = (this.bossGoldN || 0) + 1; } else if (e.type !== 'DUMMY') { const v = Math.round(goldRoll(this, ed.elite ? 'ELITE' : ed.tier === 2 ? 'CHARGER' : 'GRUNT') * (this.lootMul || 1)); if (v) this.dropGold(v, e.x, e.y); } } if (!e.boss && e.type !== 'DUMMY') { const ai = ed.ai, base = (ed.elite ? KILL_ENERGY.ELITE : ed.tier === 2 ? KILL_ENERGY.CHARGER : KILL_ENERGY.GRUNT) * (this.lootMul || 1); this.gainEnergy(base + (this.p.mods.energyKill || 0) + (this.p.mods.energyKillPct || 0) * this.p.energyMax); this.emit('killEnergy', { x: e.x, y: e.y, v: base }); } if (ed.elite) { this.rollDrop('elite', e.x, e.y); this.dropAt('energy', e.x, e.y); return; } if (!e.boss) { const ai = ed.ai; this.rollDrop(ed.tier !== 2 ? 'GRUNT' : isRanged(ed) ? 'SHOOTER' : 'CHARGER', e.x, e.y); return; } if (e.boss) { this.dropAt('heal', e.x, e.y); this.dropAt('energy', e.x + 20, e.y); this.dropAt('stat', e.x - 20, e.y); this.dropAt('stat', e.x, e.y + 20); } else this.rollDrop(e.type, e.x, e.y); }
+  onKill(e) { onDeath(this, e); relicKill(this, e, this._lastKind); const ed = ENEMIES[e.type] || {}; if (e._lastSk) onKillF(this, e, e._lastSk); if (ed.illusion || ed.mini) return; if (!this.training || this.labGold) { if (e.boss) { this.dropGold(BOSS_GOLD(this.bossGoldN || 0) * (this.p.mods.bounty ? 2 : 1), e.x, e.y); this.bossGoldN = (this.bossGoldN || 0) + 1; } else if (e.type !== 'DUMMY') { const v = Math.round(goldRoll(this, ed.elite ? 'ELITE' : ed.tier === 2 ? 'CHARGER' : 'GRUNT') * (this.lootMul || 1) * (ed.elite && this.p.mods.bounty ? 2 : 1)); if (v) this.dropGold(v, e.x, e.y); } } if (!e.boss && e.type !== 'DUMMY') { const ai = ed.ai, base = (ed.elite ? KILL_ENERGY.ELITE : ed.tier === 2 ? KILL_ENERGY.CHARGER : KILL_ENERGY.GRUNT) * (this.lootMul || 1); this.gainEnergy(base + (this.p.mods.energyKill || 0) + (this.p.mods.energyKillPct || 0) * this.p.energyMax); this.emit('killEnergy', { x: e.x, y: e.y, v: base }); } if (ed.elite) { this.rollDrop('elite', e.x, e.y); this.dropAt('energy', e.x, e.y); return; } if (!e.boss) { const ai = ed.ai; this.rollDrop(ed.tier !== 2 ? 'GRUNT' : isRanged(ed) ? 'SHOOTER' : 'CHARGER', e.x, e.y); return; } if (e.boss) { this.dropAt('heal', e.x, e.y); this.dropAt('energy', e.x + 20, e.y); this.dropAt('stat', e.x - 20, e.y); this.dropAt('stat', e.x, e.y + 20); } else this.rollDrop(e.type, e.x, e.y); }
   rollDrop(src, x, y) {
     const d = DROPS[src]; if (!d) return;
     if (src === 'supply') this.dropAt('energy', x, y); // thùng đấu trường: 2 viên năng lượng
@@ -315,7 +316,7 @@ export class Game extends Sim {
   }
   // cộng hưởng nguyên tố: buff theo các nguyên tố của tuyệt kỹ vừa tung (xem RESONANCE)
   resonate(els) {
-    const p = this.p, R = p.res || (p.res = {}), T = RESONANCE.t;
+    const p = this.p, R = p.res || (p.res = {}), T = RESONANCE.t * (p.mods.resLen || 1);   // Resonant Bond kéo dài
     for (const el of els) R[el] = T;
     if (els.includes('WATER')) { p.slowT = 0; p.frozen = 0; p.chill = 0; }
     if (els.includes('EARTH')) { p.shield = Math.max(p.shield || 0, p.max * RESONANCE.earthShield); p.shieldT = Math.max(p.shieldT || 0, T); }
@@ -326,16 +327,16 @@ export class Game extends Sim {
     const p = this.p;
     const freeNow = p.freeCast === sk.key && p.freeCastT > 0;
     if (!freeNow && p.cds[sk.key] > 0) { this.emit('notReady', { name: sk.name, cd: p.cds[sk.key] }); return false; }   // đang hồi chiêu
-    if (p.energy < sk.cost && !freeNow && !canBloodPay(this, sk.cost)) { this.emit('noEnergy', { name: sk.name, cost: sk.cost }); return false; }
+    if (p.energy < sk.cost && !freeNow && !(p.mods.battery && p.batReady) && !canBloodPay(this, sk.cost)) { this.emit('noEnergy', { name: sk.name, cost: sk.cost }); return false; }
     const ax = it.cx ?? it.ax ?? p.x + Math.cos(p.aim) * 200, ay = it.cy ?? it.ay ?? p.y + Math.sin(p.aim) * 200;
     if (!this.canAct() || p.gcd > 0) { p.queued = { sk, ax, ay, t: 0.4 }; return true; } // hàng chờ: tung ngay khi có thể
     this.castNow(sk, ax, ay); return true;
   }
   castNow(sk, ax, ay) {
     [ax, ay] = relicCastAim(this, ax, ay);
-    const p = this.p, free = p.freeCast === sk.key && p.freeCastT > 0;
-    if (!free && p.energy < sk.cost && !canBloodPay(this, sk.cost)) { this.emit('noEnergy', { name: sk.name, cost: sk.cost }); return; }
-    if (free) { p.freeCast = null; p.freeCastT = 0; this.emit('freeCast', { x: p.x, y: p.y }); } else if (p.energy >= sk.cost) p.energy -= sk.cost; else bloodPay(this, sk.cost);   // Blood Magic: phần thiếu trả bằng máu
+    const p = this.p, free = p.freeCast === sk.key && p.freeCastT > 0, bat = !free && p.mods.battery && p.batReady;   // Storm Battery: chiêu này không tốn năng lượng
+    if (!free && !bat && p.energy < sk.cost && !canBloodPay(this, sk.cost)) { this.emit('noEnergy', { name: sk.name, cost: sk.cost }); return; }
+    if (free) { p.freeCast = null; p.freeCastT = 0; this.emit('freeCast', { x: p.x, y: p.y }); } else if (bat) { p.batReady = false; p.batT = 0; this.emit('batteryUsed', { x: p.x, y: p.y }); } else if (p.energy >= sk.cost) p.energy -= sk.cost; else bloodPay(this, sk.cost);   // Blood Magic: phần thiếu trả bằng máu
     if (!free && sk.cd > 0) p.cds[sk.key] = sk.cd;
     if (!free) { p.castN = p.castN || {}; p.castN[sk.key] = (p.castN[sk.key] || 0) + 1; if (!this.training && !p.forged.has(sk.key)) { const M = mastery(this, sk); if (p.castN[sk.key] === M.need) this.emit('mastered', { x: p.x, y: p.y, name: sk.name }); } }   // thuần thục: điều kiện rèn
     if (!free && sk.group === 'ULTIMATE' && sk.els && sk.els.length >= 3) this.resonate(sk.els);   // bản sao miễn phí (Echo, Wild, tung lại) không tính hồi chiêu
@@ -349,7 +350,7 @@ export class Game extends Sim {
     const fxPrev = this._fx; this._fx = this.fxCat(sk);
     const run = (s2, f) => { const c = { ox: p.x, oy: p.y, ax, ay, a: Math.atan2(ay - p.y, ax - p.x), free }; const fp = this._fsk; this._fsk = s2.forge ? s2 : null; this._castId = (this._castId || 0) + 1; try { f(); onCast(this, s2, c); } finally { this._fsk = fp; } };
     try {
-    if (sk.dual) { const [a, b] = sk.dual; run(a, () => { this.execute(a, ax, ay); terraform(this, a, ...tgt(a)); }); this.pend(0.06, () => run(b, () => { this.execute(b, ax, ay); terraform(this, b, ...tgt(b)); })); } else if (sk.ult) castUlt(this, sk, ax, ay); else run(sk, () => { this.execute(sk, ax, ay); terraform(this, sk, ...tgt(sk)); });
+    if (sk.dual) { const [a, b] = sk.dual; run(a, () => { this.execute(a, ax, ay); terraform(this, a, ...tgt(a)); }); this.pend(0.06, () => run(b, () => { this.execute(b, ax, ay); terraform(this, b, ...tgt(b)); })); if (sk.forgedInf) this.pend(0.45, () => { const b2 = scaleDef(b, { dmg: 0.6, rad: 1, burn: 1, freeze: 1, stun: 1, life: 1, push: 1 }); this.execute(b2, ax, ay); this.emit('forgeProc', { x: p.x, y: p.y }); }); } else if (sk.ult) castUlt(this, sk, ax, ay); else run(sk, () => { this.execute(sk, ax, ay); terraform(this, sk, ...tgt(sk)); });
     } finally { this._fx = fxPrev; }
     relicAfterCast(this, sk, ax, ay);
     ultOnCast(this, sk, ax, ay, free);
@@ -553,6 +554,7 @@ export class Game extends Sim {
         kb *= 0.15;
     }
     if (e.fMark > 0) dmg *= 1.15;
+    if (e.vulnT > 0) dmg *= e.vulnMul || 1;   // dấu của chiêu rèn (forgeups.js vuln)
     if (e.vulnUntil > this.t) dmg *= 1 + (e.boss ? Math.min(ULTFX.bossVulnCap, e.vuln) : e.vuln);   // đánh dấu của tuyệt kỹ (Pentagram, Abyssal Tide, Firestorm); boss có trần
     if ((kind === 'skill' || kind === 'echo') && this.p.res && this.p.res.FIRE > 0) dmg *= 1 + RESONANCE.fire;
     dmg *= relicHit(this, e, kind);
@@ -574,8 +576,9 @@ export class Game extends Sim {
     if (this.infHp) { d = Math.min(d, Math.max(0, p.hp - 1)); p.hurtClock = 0; }
     if (p.shield > 0) { const ab = Math.min(p.shield, d); p.shield -= ab; d -= ab; this.emit('shieldHit', { x: p.x, y: p.y }); if (p.shieldBurn) for (const e of this.enemies) if (!e.dead && dist(e.x, e.y, p.x, p.y) < 90) e.burn = Math.max(e.burn, p.shieldBurn); if (d <= 0) { p.inv = 0.3; return; } }
     if (p.cls === 'AXIOM' && d >= p.hp && mirrorBreak(this, a)) return;   // Gương Vỡ: cái chết hoá ra là giả
+    if (phoenixSave(this, d)) return;   // Phoenix Feather: đòn chí mạng → sống lại
     const vx0 = p.vx, vy0 = p.vy;
-    super.hurtPlayer(d, a);
+    super.hurtPlayer(d, a); thornsBack(this, d);
     if (p.steadyT > 0 || p.giant > 0) { p.vx = vx0; p.vy = vy0; }
   }
 
@@ -764,7 +767,7 @@ export class Game extends Sim {
     this.byTarget(dt, () => withPhantom(this, this.hidePt, () => enemiesExtra(this, dt)));
     if (this.forge) { const F = this.forge; for (const e of this.enemies) { if (e.dead || e.type === 'DUMMY') continue; const d = dist(e.x, e.y, F.x, F.y), m = FORGE_R + e.r + 6; if (d < m && d > 0.1) { e.x = F.x + (e.x - F.x) / d * m; e.y = F.y + (e.y - F.y) / d * m; if (e.state === 'charge') { e.state = 'stagger'; e.st = 0.5; } } } }
     if (this.brutal) { const L = this.foes.length; for (let i = foesBefore; i < L; i++) { const f = this.foes[i]; if (!f || f.boss || f.twin || !(f.vx || f.vy)) continue; f.twin = true; const s = (i % 2 ? 1 : -1) * BRUTAL.twinSpread, c = Math.cos(s), n = Math.sin(s); this.foes.push({ ...f, vx: f.vx * c - f.vy * n, vy: f.vx * n + f.vy * c, hit: f.hit ? new Set() : f.hit }); } }
-    for (const e of this.enemies) if (e.fMark > 0) e.fMark -= dt;
+    for (const e of this.enemies) { if (e.fMark > 0) e.fMark -= dt; if (e.vulnT > 0) e.vulnT -= dt; }
     this.enemies.push(...confused.filter(c => !c.dead), ...dummies.filter(d => !d.dead), ...bosses.filter(b => !b.dead));
     if (confused.length) { confusedStep(this, dt, e => ENEMIES[e.type] || {}); this.enemies = this.enemies.filter(e => !e.dead); }
   }
@@ -777,6 +780,7 @@ export class Game extends Sim {
   startStage(n) {
     const p = this.p;
     this.stage = n; this.state = 'fight'; this.stageT = 0; this.forgeHold = false;
+    for (const q of this.players || [p]) { q.bountyN = 0; q.swUsed = false; }   // Bounty Hunter / Second Wind tính theo stage
     if (this.coop) this.players.forEach((q, i) => { if (i && q !== p) { q.x = p.x + 56 * i; q.y = p.y + 20; q.vx = q.vy = 0; this.world.collide(q, q.r); } }); this.spawnQ = []; this.sigils = []; this.burstT = 0.8;
     this.clearT = 0; this.waveN = 0; this.waveOf = 0; this.waveRest = 0; this.loot = null; this.portal = null; this.travel = 0; this.deathSlow = 0; this.vacuum = false;
     setTheme(this, this.labTheme || themeForStage(n));
@@ -904,7 +908,7 @@ export class Game extends Sim {
   }
   clearStage() {
     const p = this.p, wasBoss = BOSS_STAGES[this.stage] !== undefined;
-    for (const q of this.players) { if (q.down) { q.down = false; q.hp = 0; } q.hp = Math.min(q.max, Math.max(q.hp, q.max * 0.5 * (this.coop ? 1 : 0)) + q.max * (wasBoss ? 1 : 0.3)); }
+    for (const q of this.players) { if (q.down) { q.down = false; q.hp = 0; } q.hp = Math.min(q.max, Math.max(q.hp, q.max * 0.5 * (this.coop ? 1 : 0)) + q.max * (wasBoss ? 1 : 0.3) * (q.mods.clearHealMul || 1)); }
     for (const it of this.pickups) this.as(this.nearestPlayer(it.x, it.y), () => this.collect(it)); this.pickups = []; // dọn stage: tự nhặt hết đồ còn rơi
     this.foes = []; this.pending = []; this.hazards = []; this.zones = []; this.traps = []; this.sigils = [];
     for (const o of this.world.temp) if (o.foeIce) o.dead = true; this.world.temp = this.world.temp.filter(o => !o.dead);

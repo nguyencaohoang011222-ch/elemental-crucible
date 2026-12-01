@@ -69,7 +69,8 @@ function showCard(level) {
   const lv = PR.heroLevel(cls), t = TRACK[level - 1], i = info(t), done = level <= lv, next = level === lv + 1;
   const state = done ? '<em class="ok">Unlocked</em>' : next ? '<em class="next">Next · ' + PXI('gem', 12) + levelCost(lv) + '</em>' : '<em>In ' + (level - lv) + ' levels</em>';
   const C = $('hvcard'); C.className = (isKeystone(t) ? 'key' : '') + (done ? ' done' : '');
-  C.innerHTML = '<span class="hvcicon">' + PXI(i.icon, 32) + '</span><div><h4><span>Lv ' + level + '</span>' + i.title + state + '</h4><p>' + i.text + '</p><p class="hvimpact">' + i.impact + '</p></div>';
+  const U = t.unlocks ? '<p class="hvunlock">' + PXI('lock', 12) + ' Unlocks upgrade <b>' + t.unlocks.upgrade + '</b> and relics <b>' + t.unlocks.relics.join('</b>, <b>') + '</b> (sold by the smith)</p>' : '';
+  C.innerHTML = '<span class="hvcicon">' + PXI(i.icon, 32) + '</span><div><h4><span>Lv ' + level + '</span>' + i.title + state + '</h4><p>' + i.text + '</p><p class="hvimpact">' + i.impact + '</p>' + U + '</div>';
   for (const n of $('hvtrack').querySelectorAll('.hvnode')) n.classList.toggle('sel', +n.dataset.lv === level);
 }
 
@@ -91,7 +92,7 @@ function render() {
     const done = t.lv <= lv, isNext = t.lv === lv + 1, show = revealed(lv, t.lv), key = isKeystone(t), i = show ? info(t) : null;
     const label = show ? (t.kind === 'forge' ? (t.lv === MAX_LEVEL ? 'Ultimate Master' : t.lv === FORGE_LEVEL.duo ? 'Two-Element Forge' : 'Forge Singles') : t.kind === 'potion' ? 'Potion Start' : t.kind === 'reroll' ? '+1 Reroll' : i.title.replace('max ', '').replace('damage', 'DMG')) : '???';
     return (t.lv > 1 ? '<i class="hvlink' + (done ? ' on' : isNext ? ' next' : '') + '"></i>' : '') +
-      '<div class="hvslot' + (key ? ' key' : '') + '"><button class="hvnode ' + (key ? 'key' : 'minor') + (done ? ' done' : '') + (isNext ? ' next' : '') + (show ? '' : ' mystery') + '" data-lv="' + t.lv + '"' + (show ? '' : ' disabled') + ' aria-label="Level ' + t.lv + (show ? ' ' + label : ' locked mystery') + '"><span>' + (show ? PXI(i.icon, key ? 32 : 16) : '?') + '</span></button><em>Lv ' + t.lv + '</em><small>' + label + '</small></div>';
+      '<div class="hvslot' + (key ? ' key' : '') + '"><button class="hvnode ' + (key ? 'key' : 'minor') + (done ? ' done' : '') + (isNext ? ' next' : '') + (show ? '' : ' mystery') + '" data-lv="' + t.lv + '"' + (show ? '' : ' disabled') + ' aria-label="Level ' + t.lv + (show ? ' ' + label : ' locked mystery') + '"><span>' + (show ? PXI(i.icon, key ? 32 : 16) : '?') + '</span></button><em>Lv ' + t.lv + '</em><small>' + label + (t.unlocks && show ? ' +new' : '') + '</small></div>';
   }).join('') + '</div>';
   for (const n of $('hvtrack').querySelectorAll('.hvnode:not(.mystery)')) {
     const l = +n.dataset.lv;

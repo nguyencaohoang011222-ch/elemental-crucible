@@ -19,7 +19,7 @@ export const BOSS_DEFS = [
              { at: 0.66, moves: ['vortex2', 'stormbeams', 'lines', 'teleport', 'constellation'], speed: 1.2, wind: 0.85 }, // phase 2: lốc mạnh hơn; phân thân chỉ từ phase 3
              { at: 0.33, moves: ['vortex2', 'stormbeams', 'lines', 'teleport', 'mirror', 'constellation'], speed: 1.35, wind: 0.75, storm: true }] }
 ];
-BOSS_DEFS.push({ id: 'DRAGON', name: 'Ignivar', epithet: 'The Last Flame', hp: 15000, r: 66, speed: 150, range: 200, dmg: 1.55, flies: true, poise: 330, idleMul: 0.6, staggerMul: 0.55, color: '#ff5a1a', accent: '#ffd36b', tele: '#ff3a10',
+BOSS_DEFS.push({ id: 'DRAGON', name: 'Ignivar', epithet: 'The Last Flame', hp: 15000, r: 66, speed: 150, range: 200, dmg: 1.55, flies: true, poise: 330, idleMul: 0.6, normalPace: { idle: 1.75, link: 0.25, speed: 140 / 150 }, staggerMul: 0.55, color: '#ff5a1a', accent: '#ffd36b', tele: '#ff3a10',
   phases: [{ at: 1, moves: ['breath', 'tail', 'gust', 'dive', 'swoop', 'clawcombo', 'emberrain'] },
            { at: 0.8, moves: ['breath', 'tail', 'skyfall', 'hellspiral', 'dive', 'swoop', 'flamedash', 'clawcombo'], speed: 1.15, wind: 0.85, terra: 'LAVA' },
            { at: 0.4, moves: ['breath', 'infernodive', 'lastflame', 'skyfall', 'tail', 'swoop', 'flamedash', 'emberrain', 'clawcombo'], speed: 1.3, wind: 0.75, firestorm: true }] });
@@ -209,7 +209,7 @@ const MOVES = {
     const a0 = aimAt(b, g.p), dir = g.rand() < 0.5 ? 1 : -1, n = 7, step = 0.26, mx = b.x + Math.cos(a0) * b.r * 0.9, my = b.y + Math.sin(a0) * b.r * 0.9; // gốc quạt lửa: ngay dưới hàm rồng (đầu vươn trước thân)
     let cur = a0 - (n + 1) / 2 * step * dir;
     for (let i = 0; i < n; i++) {
-      at(b, i * 0.1, () => { cur += step * dir; cur += angDiff(Math.atan2(g.p.y - my, g.p.x - mx), cur) * 0.35; const a = cur; haz(g, b, { kind: 'arc', x: mx, y: my, a, r: 330, arc: 0.42, t: 0.75 * w, dmg: 30, after: () => { if (g.surface) for (let k = 1; k <= 4; k++) hot(g, mx + Math.cos(a) * k * 75, my + Math.sin(a) * k * 75, 34, 'BURN', 3); g.emit('breath', { x: b.x, y: b.y, a }); } }); });   // quét bám theo: chạy ngang theo hướng quét không thoát được
+      at(b, i * 0.1, () => { cur += step * dir; cur += angDiff(Math.atan2(g.p.y - my, g.p.x - mx), cur) * (g.brutal ? 0.35 : 0.2); const a = cur; haz(g, b, { kind: 'arc', x: mx, y: my, a, r: 330, arc: 0.42, t: 0.75 * w, dmg: 30, after: () => { if (g.surface) for (let k = 1; k <= 4; k++) hot(g, mx + Math.cos(a) * k * 75, my + Math.sin(a) * k * 75, 34, 'BURN', 3); g.emit('breath', { x: b.x, y: b.y, a }); } }); });   // quét bám theo: chạy ngang theo hướng quét không thoát được
     }
     b.glow = 0.6 * w; b.face = a0; b.chanT = n * 0.1 + 0.75 * w;
     return n * 0.1 + 0.75 * w + 0.6;
@@ -230,7 +230,7 @@ const MOVES = {
   dive(g, b, w) {
     const T = 0.8 * w;
     const h = haz(g, b, { kind: 'line', fromBoss: true, len: 820, width: b.r * 2.6, t: T, dmg: 0, track: 'aim', lock: T * 0.4, visual: true });   // sải cánh: vệt rộng hơn thân
-    at(b, T, () => { b.dashing = { a: h.a, left: 820, speed: 1050, hit: false, fire: true, wide: b.r * 1.3 }; if (b.type === 'DRAGON' && b.phase > 0) b.diveChain = Math.max(b.diveChain || 0, 1); });
+    at(b, T, () => { b.dashing = { a: h.a, left: 820, speed: 1050, hit: false, fire: true, wide: b.r * 0.9 }; if (b.type === 'DRAGON' && b.phase > 0 && g.brutal) b.diveChain = Math.max(b.diveChain || 0, 1); });
     return 99;
   },
   // Bay lên rồi trút thiên thạch NHẮM DỰ ĐOÁN: mỗi bộ 3 viên = chỗ đứng / chỗ sắp tới / xa hơn theo hướng chạy (chặn cả đi thẳng lẫn một cú lướt)
@@ -254,7 +254,7 @@ const MOVES = {
   infernodive(g, b, w) {
     const T = 0.85 * w, W = b.r * 2.6;
     const h = haz(g, b, { kind: 'line', fromBoss: true, len: 1200, width: W, t: T, dmg: 0, track: 'aim', lock: T * 0.4, visual: true });
-    at(b, T, () => { b.dashing = { a: h.a, left: 1200, speed: 1350, hit: false, fire: true, wide: W / 2, slowHit: 2.0 }; });
+    at(b, T, () => { b.dashing = { a: h.a, left: 1200, speed: 1350, hit: false, fire: true, wide: W / 2 - 28, slowHit: 2.0 }; });
     g.emit('bossRoar', { x: b.x, y: b.y });
     return 99;
   },
@@ -269,7 +269,7 @@ const MOVES = {
   },
   // Mưa than hồng: 3 đợt vòng lửa rơi vào chỗ người chơi sắp tới (không bay lên, ra đòn liền tay)
   emberrain(g, b, w) {
-    const waves = b.phase > 0 ? 4 : 3, per = b.phase > 0 ? 4 : 3;
+    const waves = b.phase > 0 && g.brutal ? 4 : 3, per = b.phase > 0 ? 4 : 3;
     for (let k = 0; k < waves; k++) for (let i = 0; i < per; i++) at(b, k * 0.45 + i * 0.08, () => { const [x, y] = i === 0 ? [g.p.x, g.p.y] : lead(g, 0.7, i, 20); haz(g, b, { kind: 'circle', x, y, r: 70, t: 0.8 * w, dmg: 26, after() { if (g.surface) hot(g, this.x, this.y, 40, 'BURN', 3); } }); });
     b.glow = 0.5; g.emit('bossWind', { x: b.x, y: b.y, kind: 'breath' });
     return waves * 0.45 + 0.8 * w + 0.3;
@@ -285,9 +285,9 @@ const MOVES = {
   // Lướt phun lửa (kiểu Shyvana): cúi đầu, xoè cánh, lao tới trong khi phun một luồng lửa hình quạt phía trước; đường lao để lại vệt cháy
   flamedash(g, b, w) {
     const T = 0.95 * w, L = b.phase > 1 ? 1000 : 820;
-    const h = haz(g, b, { kind: 'line', fromBoss: true, len: L + 240, width: b.r * 2.6, t: T, dmg: 0, track: 'aim', lock: T * 0.3, visual: true, color: '#ff7a2a' });
+    const h = haz(g, b, { kind: 'line', fromBoss: true, len: L + 240, width: b.r * 2.1, t: T, dmg: 0, track: 'aim', lock: T * 0.3, visual: true, color: '#ff7a2a' });
     at(b, T * 0.3, () => g.emit('bossWind', { x: b.x, y: b.y, kind: 'breath' }));
-    at(b, T, () => { b.face = h.a; b.dashing = { a: h.a, left: L, speed: 720, hit: false, fire: true, breath: true, breathT: 0, wide: b.r * 1.3, speed: 820 }; g.emit('bossRoar', { x: b.x, y: b.y }); });
+    at(b, T, () => { b.face = h.a; b.dashing = { a: h.a, left: L, speed: 720, hit: false, fire: true, breath: true, breathT: 0, wide: b.r * 0.7, speed: 820 }; g.emit('bossRoar', { x: b.x, y: b.y }); });
     return 99;
   },
   // NGỌN LỬA CUỐI CÙNG: bay lên giữa sân, gồng rồi thiêu toàn đấu trường — chỉ chỗ khuất sau mỏm đá là an toàn
@@ -433,6 +433,8 @@ const LINKS = {
 };
 // đòn có thời gian hồi riêng (không cho spam tia xoay)
 const MOVE_CD = { frostbeams: 16, stormbeams: 12, shellricochet: 9, toxicspit: 7, lastflame: 25 };
+// hồi riêng chỉ ở Normal (Brutal vẫn dồn liên tục)
+const NORMAL_CD = { swoop: 6 };
 function chooseMove(g, b, P, d) {
   if (b.forceMove) { const m = b.forceMove; b.forceMove = null; return m; }
   // Warden pha 2: bão tuyết là đòn chủ đạo (cứ hết bão là gần như gọi lại)
@@ -501,7 +503,7 @@ export function bossUpdate(g, b, dt) {
   for (const s of b.sched) { s.t -= dt; if (s.t <= 0) { s.done = true; s.fn(); } }
   b.sched = b.sched.filter(s => !s.done);
   // bão sét nền (pha cuối của trùm)
-  if (P.firestorm) { b.stormT -= dt; if (b.stormT <= 0) { b.stormT = 0.9; const a = g.rand() * TAU, d = g.rand() * 200; haz(g, b, { kind: 'circle', x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 62, t: 1.0, dmg: 24, after() { if (g.surface) hot(g, this.x, this.y, 40, 'BURN', 3); } }); } }
+  if (P.firestorm) { b.stormT -= dt; if (b.stormT <= 0) { b.stormT = g.brutal ? 0.9 : 1.5; const a = g.rand() * TAU, d = g.rand() * 200; haz(g, b, { kind: 'circle', x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 62, t: 1.0, dmg: 24, after() { if (g.surface) hot(g, this.x, this.y, 40, 'BURN', 3); } }); } }
   if (P.storm) { b.stormT -= dt; if (b.stormT <= 0) { b.stormT = 1.3; const [sx, sy] = lead(g, 1.0, 1.3, 60); haz(g, b, { kind: 'circle', x: sx, y: sy, r: 52, t: 1.0, dmg: 22, color: '#7fe0ff' }); } } // sét nền: rơi chỗ sắp tới (đổi hướng là né được)
   // không đứng im khi niệm: trôi chậm về phía người chơi hoặc đi ngang (38% tốc độ)
   if (b.chanT > 0) b.chanT -= dt;
@@ -544,7 +546,7 @@ export function bossUpdate(g, b, dt) {
     }
     if (D.fire && g.surface && g.rand() < 0.6) hot(g, b.x, b.y, 40, 'BURN', 3);
     if (D.breath && (D.breathT -= dt) <= 0) { D.breathT = 0.08; const mx = b.x + Math.cos(D.a) * b.r * 0.9, my = b.y + Math.sin(D.a) * b.r * 0.9;   // luồng lửa từ miệng
-      haz(g, b, { kind: 'arc', x: mx, y: my, a: D.a, r: 250, arc: 0.85, t: 0.04, dmg: 20, hidden: true });
+      if (!D.burnt) g.forTargets(pp => { if (!D.burnt && hitsPlayer({ kind: 'arc', x: mx, y: my, a: D.a, r: 180, arc: 0.6 }, pp)) { D.burnt = true; g.hurtPlayer(20 * b.def.dmg, D.a, { boss: true }); } });   // luồng lửa chỉ đốt một lần mỗi cú lướt, nón hẹp hơn
       if (g.surface) hot(g, mx + Math.cos(D.a) * 150, my + Math.sin(D.a) * 150, 46, 'BURN', 2.5);
       g.emit('breath', { x: b.x, y: b.y, a: D.a, dash: true }); }
     g.world.damageObstacles(b.x + Math.cos(D.a) * b.r * 0.5, b.y + Math.sin(D.a) * b.r * 0.5, b.r * 0.5, 40);
@@ -562,7 +564,7 @@ export function bossUpdate(g, b, dt) {
       }
     }
     if ((D.bounce === undefined && g.outOfArena(b, b.r)) || D.left <= 0) { const ch = D.chain || 0, fire = D.fire; b.dashing = null; b.busy = 0.6 * w; g.clampArena(b, b.r); if (flies(b)) settle(g, b);
-      if (ch > 0 || (fire && b.diveChain > 0)) { if (fire) b.diveChain--; const T = 0.42; const h2 = haz(g, b, { kind: 'line', fromBoss: true, len: 700, width: b.r * 1.9, t: T, dmg: 0, track: 'aim', lock: T * 0.45, visual: true }); at(b, T, () => { b.dashing = { a: h2.a, left: 700, speed: D.speed * 1.12, hit: false, chain: Math.max(0, ch - 1), fire }; }); b.busy = 99; } }
+      if (ch > 0 || (fire && b.diveChain > 0)) { if (fire) b.diveChain--; const T = 0.42; const h2 = haz(g, b, { kind: 'line', fromBoss: true, len: 700, width: b.r * 1.9, t: T, dmg: 0, track: 'aim', lock: T * 0.45, visual: true }); at(b, T, () => { b.dashing = { a: h2.a, left: 700, speed: D.speed * 1.12, hit: false, chain: Math.max(0, ch - 1), fire, wide: b.r * 0.7 }; }); b.busy = 99; } }
     return;
   }
   if (b.burrow) {
@@ -598,7 +600,7 @@ export function bossUpdate(g, b, dt) {
   if (b.busy > 0) { b.busy -= dt; return; }
   // tiến lại + chọn đòn
   const d = dist(b.x, b.y, p.x, p.y), toP = aimAt(b, p); b.face = toP;
-  const sp = b.def.speed * spd;
+  const sp = b.def.speed * spd * ((!g.brutal && b.def.normalPace && b.def.normalPace.speed) || 1);
   // đi vòng vật cản: đường thẳng bị chặn thì lệch dần sang một bên (giữ phía đã chọn để không lắc qua lại); kẹt lâu thì ra đòn ngay thay vì đứng dí tường
   const bx0 = b.x, by0 = b.y, want = d > b.def.range ? toP : (b.def.range > 250 && d < 200) ? toP + Math.PI : null;
   if (want !== null) {
@@ -617,11 +619,11 @@ export function bossUpdate(g, b, dt) {
   { const rp = g._real || p; if (dist(b.x, b.y, rp.x, rp.y) < b.r + rp.r + 4 && b.contactCd <= 0) { b.contactCd = 1; g.hurtPlayer(15 * b.def.dmg, aimAt(b, rp), { boss: true, real: true }); } }
   b.idle -= dt;
   if (b.idle <= 0) {
-    const mv = chooseMove(g, b, P, d); b.last = mv; if (MOVE_CD[mv]) { b.cd = b.cd || {}; b.cd[mv] = g.t + MOVE_CD[mv]; }
+    const mv = chooseMove(g, b, P, d); b.last = mv; { const cd = MOVE_CD[mv] || (!g.brutal && NORMAL_CD[mv]); if (cd) { b.cd = b.cd || {}; b.cd[mv] = g.t + cd; } }
     b.busy = MOVES[mv](g, b, w); b.casting = true;
-    b.idle = (0.35 + g.rand() * 0.5) * w * (hid ? 1.6 : 1) * (g.brutal ? BOSSPACE.idle : 1) * (b.def.idleMul || 1);   // boss 4, 5: dồn đòn hơn
+    b.idle = (0.35 + g.rand() * 0.5) * w * (hid ? 1.6 : 1) * (g.brutal ? BOSSPACE.idle : 1) * ((g.brutal || !b.def.normalPace ? b.def.idleMul : b.def.normalPace.idle) || 1);   // boss 4, 5: dồn đòn hơn
     const L = (LINKS[b.type] || {})[mv];
-    if (L && !hid && !b.linked && g.rand() < L[1] + (g.brutal ? BOSSPACE.link : 0)) { const nx = typeof L[0] === 'function' ? L[0](b) : L[0]; if (MOVES[nx]) { b.forceMove = nx; b.idle = 0.05; b.linked = true; g.emit('bossLink', { x: b.x, y: b.y }); } }
+    if (L && !hid && !b.linked && g.rand() < (g.brutal ? L[1] + BOSSPACE.link : L[1] * ((b.def.normalPace && b.def.normalPace.link) || 1))) { const nx = typeof L[0] === 'function' ? L[0](b) : L[0]; if (MOVES[nx]) { b.forceMove = nx; b.idle = 0.05; b.linked = true; g.emit('bossLink', { x: b.x, y: b.y }); } }
     else b.linked = false;
   }
 }

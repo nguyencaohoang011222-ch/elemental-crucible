@@ -5,7 +5,7 @@ import { GAME_VERSION, runVersion } from './version.js';
 
 export const RUN_VER = 1;
 const G_KEYS = ['bossGoldN', 'upgrades', 'upgradeLog', 'casts', 'merges', 'stats', 'rerolls', 'paidRerolls', 'revived', 'sinceElite', 'forgeVisits', 'kills', 't', 'forgeDry'];
-const P_KEYS = ['castN', 'cores', 'gold', 'potions', 'shards', 'mods', 'hp', 'energy'];
+const P_KEYS = ['castN', 'cores', 'gold', 'potions', 'shards', 'mods', 'hp', 'energy', 'phoenixUsed', 'batT', 'batReady'];
 const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
 
 // n: stage sắp vào (gọi ngay trước startStage(n))

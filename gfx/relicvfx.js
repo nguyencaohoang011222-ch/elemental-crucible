@@ -17,6 +17,7 @@ export function drawRelics(ctx, sim, t) {
     if (f.type === 'potato') { const lit = Math.floor(t * (f.t < 1 ? 14 : 6)) % 2;
       px(ctx, f.x, f.y - 46 - Math.abs(Math.sin(t * 8)) * 6, BOMB, { o: '#1a1418', R: f.t < 1 ? '#ff3a2a' : '#7a2a2a', a: lit ? '#ffd36b' : '#ff7a2a', b: '#ffffff' });
       ctx.fillStyle = '#ffd36b'; ctx.font = '700 12px monospace'; ctx.fillText(Math.ceil(f.t), sn(f.x) + 10, sn(f.y) - 52); }
+    else if (f.type === 'flame') { const k = Math.min(1, f.t / 0.5), fl = Math.floor(t * 10 + f.x) % 3; ctx.globalAlpha = 0.85 * k; px(ctx, f.x, f.y - 4, fl === 0 ? ['..y..', '.yoy.', 'yorry', '.rrr.'] : fl === 1 ? ['.y...', '.oy..', 'yoroy', '.rrr.'] : ['...y.', '..yo.', 'yoroy', '.rrr.'], { y: '#ffe27a', o: '#ff9a2a', r: '#e2401a' }); ctx.globalAlpha = 1; }
     else if (f.type === 'ghost') { ctx.globalAlpha = 0.75 + 0.2 * Math.sin(t * 9); px(ctx, f.x, f.y + Math.sin(t * 7 + f.x) * 3, GHOST, { o: '#0b0a14', w: '#d8e8ff', b: '#3a2a6a' }); ctx.globalAlpha = 1; }
     else if (f.type === 'bat') { const fl = Math.floor(t * 12) % 2; px(ctx, f.x, f.y, fl ? BAT : ['.......', 'o..r..o', 'ooooooo', 'o.o.o.o'], { o: '#2a1424', r: '#ff3a3a' }); }
     else if (f.type === 'blade') { ctx.save(); ctx.translate(sn(f.x), sn(f.y)); ctx.rotate(Math.round(f.spin / (Math.PI / 4)) * Math.PI / 4); ctx.translate(-sn(f.x), -sn(f.y)); px(ctx, f.x, f.y, SWORD, { w: '#e6eef8', g: '#e6c36a', o: '#5a3a1a' }); ctx.restore(); }

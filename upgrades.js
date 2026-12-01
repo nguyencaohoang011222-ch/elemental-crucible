@@ -59,6 +59,11 @@ export const MINOR = [
   { id: 'orbburst', name: 'Orb Burst', cls: 'MAGE', max: 1, color: '#c8b8ff', text: 'Orbs burst into 4 sparks when they explode.', apply: m => { m.orbBurst = 1; } },
   { id: 'bulwark', name: 'Bulwark',          cls: 'KNIGHT', max: 3, color: '#e6c36a', text: 'Take 8% less damage.', apply: m => { m.dr = 1 - (1 - m.dr) * 0.92; } },
   { id: 'quick',   name: 'Quickdraw',        cls: 'RANGER', max: 3, color: '#7fd18b', text: 'Basic attacks are 15% faster.', apply: m => { m.atkSpeed *= 1.15; } },
+  // ---- mở theo cấp tướng (lv) ----
+  { id: 'momentum', lv: 4, name: 'Momentum', max: 1, color: '#cfe8ff', text: 'Your first basic attack within 2s after a dash deals 40% more damage.', apply: m => { m.momentum = 1; } },
+  { id: 'titanbreaker', lv: 7, name: 'Titan Breaker', max: 3, color: '#ff9a4a', text: '+10% damage to titans and elites.', apply: m => { m.titanAdd = (m.titanAdd || 0) + 0.1; } },
+  { id: 'secondwind', lv: 11, name: 'Second Wind', max: 1, color: '#8de28a', text: 'Once per stage, dropping below 30% HP grants a shield of 20% max HP for 4s.', apply: m => { m.secondWind = 1; } },
+  { id: 'bond', lv: 14, name: 'Resonant Bond', max: 2, color: '#f0a8ff', text: 'Elemental Resonance lasts 40% longer.', needForge: true, apply: m => { m.resLen = (m.resLen || 1) + 0.4; } },
   { id: 'leech',   name: 'Soul Leech',       cls: 'MAGE',   max: 3, color: '#9b8cff', text: 'Heal 2% of skill damage you deal.', apply: m => { m.lifesteal += 0.02; } }
 ];
 function addEl(m, key, el, v) { m[key] = m[key] || {}; m[key][el] = (m[key][el] || 0) + v; }
@@ -71,6 +76,7 @@ export function rollMinor(g, n = 3) {
   const pool = MINOR.filter(u => {
     if ((g.upgrades[u.id] || 0) >= u.max) return false;
     if (u.innate && p.perks && !p.perks.innate) return false;   // cần nội tại đã mở
+    if (u.lv && p.perks && (p.perks.level || 99) < u.lv) return false;   // mở theo cấp tướng
     if (u.el && !p.owned.has(u.el)) return false;
     if (u.cls && u.cls !== p.cls) return false;
     if (u.tag && !u.tag.split('|').some(t => tags.has(t))) return false;

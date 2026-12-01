@@ -853,7 +853,7 @@ function renderBuild() {
   // đồ rèn
   const S2 = sec('anvil', 'Forged'), ch2 = document.createElement('div'); ch2.className = 'bchips'; S2.appendChild(ch2); const seen = new Set();
   for (const c of p.cores) { if (!c) continue; const key = FG.forgeKeyOf(g, c); if (!p.forged.has(key) || seen.has(key)) continue; seen.add(key);
-    const s = g.coreSkill(c); let tip = '+15% damage.'; if (c.type === 'inf') tip = 'Both halves forged, +15% damage.'; else { const info = forgeInfo(p.cls, coreDef(p.cls, c)); if (info) tip = info.kind === 'tri' ? info.text : (info.perk ? '▸ ' + info.perk + '<br>' : '') + '✦ ' + info.twist + '<br>+15% damage.'; }
+    const s = g.coreSkill(c); let tip = '+15% damage.'; if (c.type === 'inf') tip = 'Both halves forged (+15% damage, both tricks), and the single-element half fires a second time at 60%.'; else { const info = forgeInfo(p.cls, coreDef(p.cls, c)); if (info) tip = info.kind === 'tri' ? info.text : (info.perk ? '▸ ' + info.perk + '<br>' : '') + '✦ ' + info.twist + '<br>+15% damage.'; }
     const d = document.createElement('span'); d.className = 'bchip forged'; d.innerHTML = '<img src="' + iconSkill(s) + '">' + esc(s.name); bagTip(d, '<b>' + esc(s.name) + ' (forged)</b>' + tip); ch2.appendChild(d); }
   if (!ch2.children.length) ch2.outerHTML = '<p class="bnone">Forge a skill or take a relic at the smith.</p>';
   // nâng cấp + vật phẩm nhặt
@@ -932,7 +932,7 @@ function renderSmith() {
       if (!c) return; const key = FG.forgeKeyOf(g, c); if (seen.has(key)) return; seen.add(key); any = true;
       const s = g.coreSkill(c), done = p.forged.has(key), cost = FG.FORGE_COST[c.type], chk = FG.canForge(g, c);
       let body = '';
-      if (c.type === 'inf') body = '<p class="tw">Forges both halves: each gets its own forge upgrade, +15% damage.</p>';
+      if (c.type === 'inf') body = '<p class="tw">Forges both halves: each gets its own forge trick and +15% damage, and the single-element half fires a second time (60%).</p>';
       else { const info = forgeInfo(p.cls, coreDef(p.cls, c)); if (!info) return; body = info.kind === 'tri' ? '<p class="tri">' + info.text + '</p>' : (info.perk ? '<p class="perk">▸ ' + info.perk + '</p>' : '') + '<p class="tw">✦ ' + info.twist + '</p><p>+15% damage.</p>'; }
       const price = done ? 'Forged ✦' : GOLDI + cost + (c.type === 'tri' ? ' + ◆1' : '');
       if (!done) { const pr = FG.forgeProgress(g, c), M = pr.mastery; body += '<div class="mast' + (M.full ? ' full' : '') + '"><span>Mastery</span><i class="tube"><b style="width:' + Math.round(M.pct * 100) + '%"></b></i><em>' + (M.full ? 'MASTERED' : M.have + ' / ' + M.need) + '</em></div><p class="freq"><i class="' + (pr.level >= pr.needLv ? 'ok' : '') + '">Hero level ' + Math.min(pr.level, pr.needLv) + ' / ' + pr.needLv + '</i></p>'; }

@@ -27,7 +27,18 @@ export const RELICS = [
   { id: 'juggernaut', name: 'Juggernaut', cls: 'KNIGHT', price: 280, pro: 'Dashing through enemies deals 18 damage each and adds to your combo. Hitting 2+ halves the dash cooldown.', con: 'Dash cooldown +20%.', apply: m => { m.juggernaut = 1; m.dashCd *= 1.2; } },
   { id: 'riposte', name: 'Mirror Guard', cls: 'KNIGHT', price: 300, pro: 'Projectiles you cut with your sword fly back at the shooter for 150% of their damage.', con: 'You take 10% more damage.', apply: m => { m.riposte = 1; m.takenMul = (m.takenMul || 1) * 1.1; } },
   { id: 'wild', name: 'Wild Magic', price: 420, pro: '20% chance for every cast to fire a free copy near your cursor at 50% damage.', con: 'Every skill lands up to 60px off where you aimed.', apply: m => { m.wild = 0.2; } },
+  // ---- relic mở theo cấp tướng (lv): chỉ được chào bán khi tướng đạt cấp đó (heroes.js TRACK.unlocks) ----
+  { id: 'emberstride', lv: 4, name: 'Ember Stride', price: 220, pro: 'Your dash leaves a trail of fire that burns enemies (6 damage every 0.25s, 2s).', con: 'Dash cooldown +15%.', apply: m => { m.emberStride = 1; m.dashCd *= 1.15; } },
+  { id: 'frostsigil', lv: 4, name: 'Frost Sigil', price: 200, pro: 'Where your dash ends, enemies within 130px are slowed by 50% for 1.5s.', con: 'Basic attacks deal 10% less damage.', apply: m => { m.frostSigil = 1; m.basic *= 0.9; } },
+  { id: 'executioner', lv: 7, name: 'Executioner', price: 280, pro: 'Enemies below 25% HP take 40% more damage.', con: 'Enemies above 75% HP take 10% less damage.', apply: m => { m.executioner = 1; } },
+  { id: 'thornmail', lv: 7, name: 'Thorn Mail', price: 240, pro: 'When you are hit, the nearest enemy within 160px takes 30% of that damage ×3.', con: 'Movement speed −8%.', apply: m => { m.thorns = 1; m.speed *= 0.92; } },
+  { id: 'prism', lv: 11, name: 'Prism Core', price: 320, pro: 'Merged skills (two or three elements) deal 20% more damage.', con: 'Single-element skills cost 15% more energy.', apply: m => { m.prism = 1; } },
+  { id: 'battery', lv: 11, name: 'Storm Battery', price: 300, pro: 'Every 12s of fighting, your next skill costs no energy.', con: 'Max energy −15%.', apply: m => { m.battery = 1; m.energyMul = (m.energyMul || 1) * 0.85; } },
+  { id: 'bounty', lv: 14, name: 'Bounty Hunter', price: 300, pro: 'Elites and titans drop double gold. Each elite you slay gives +4% damage until the stage ends (up to 5 times).', con: 'Stage clear healing −50%.', apply: m => { m.bounty = 1; m.clearHealMul = (m.clearHealMul || 1) * 0.5; } },
+  { id: 'phoenix', lv: 14, name: 'Phoenix Feather', price: 380, pro: 'Once per run, a killing blow instead revives you at 40% HP in a burst of flame that throws enemies back.', con: 'Max HP −15%. Does nothing in co-op.', apply: m => { m.phoenix = 1; m.hpMul = (m.hpMul || 1) * 0.85; } },
 ];
+// relic / nâng cấp mở theo cấp tướng: không truyền cấp (test, bot, Test Lab) = mở hết
+export const levelOk = (p, it) => !it.lv || !p.perks || (p.perks.level || 99) >= it.lv;
 export const RELIC_BY_ID = Object.fromEntries(RELICS.map(r => [r.id, r]));
 export const RELICS_PER_VISIT = 1, RELIC_OFFER = 3, RELIC_REROLL_GEMS = 3;
 export const relicRerollGold = n => Math.round(30 * Math.pow(1.5, n) / 5) * 5;          // 30, 45, 70, 100, 150…
@@ -35,7 +46,7 @@ const BASIC_KINDS = new Set(['slash', 'arrow', 'pierce', 'silver', 'orb', 'blast
 
 // ---------- shop ----------
 export function rollRelics(g) {
-  const p = g.p, pool = RELICS.filter(r => (!r.cls || r.cls === p.cls) && !(p.relics && p.relics.has(r.id)) && !(r.innate && p.perks && !p.perks.innate));
+  const p = g.p, pool = RELICS.filter(r => (!r.cls || r.cls === p.cls) && !(p.relics && p.relics.has(r.id)) && !(r.innate && p.perks && !p.perks.innate) && levelOk(p, r));
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(g.rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   g.relicOffer = pool.slice(0, RELIC_OFFER).map(r => r.id); return g.relicOffer;
 }
@@ -118,7 +129,13 @@ export function relicBasic(g, c, attack) {
 }
 // đòn đánh trúng: trả về hệ số sát thương
 export function relicHit(g, e, kind) {
-  const M = g.p.mods; let mul = 1;
+  const p0 = g.p, M = p0.mods; let mul = 1;
+  if (!e.dead && e.max) {
+    if (M.executioner) { const f = e.hp / e.max; if (f < 0.25) mul *= 1.4; else if (f > 0.75) mul *= 0.9; }
+    if (M.titanAdd && (e.boss || (ENEMIES[e.type] || {}).elite)) mul *= 1 + M.titanAdd;
+  }
+  if (M.bounty && p0.bountyN) mul *= 1 + 0.04 * p0.bountyN;
+  if (M.momentum && p0.momT > 0 && BASIC_KINDS.has(kind)) { mul *= 1.4; p0.momHit = true; }
   if (e.doomT > 0) mul *= 1.15;
   if (g._wildHalfT > g.t && kind === 'skill') mul *= 0.5;
   if (g._echoHalfT > g.t && kind === 'skill') mul *= 0.6;
@@ -135,6 +152,7 @@ export function relicHit(g, e, kind) {
 }
 export function relicKill(g, e, kind) {
   const p = g.p, M = p.mods, fx = g.relicFx || (g.relicFx = []);
+  if (M.bounty && (ENEMIES[e.type] || {}).elite) { p.bountyN = Math.min(5, (p.bountyN || 0) + 1); g.emit('bounty', { x: e.x, y: e.y, n: p.bountyN }); }
   if (M.chainReact && (BASIC_KINDS.has(kind) || kind === 'chainboom') && (g._chainD || 0) < 4) {
     const R = 80, dmg = (e.max || 50) * 0.2; g._chainD = (g._chainD || 0) + 1; g.emit('boom', { x: e.x, y: e.y, r: R, el: 'FIRE' });
     for (const q of g.enemies) if (!q.dead && q !== e && dist(e.x, e.y, q.x, q.y) < R + q.r) g.hurtEnemy(q, dmg, Math.atan2(q.y - e.y, q.x - e.x), 260, 'chainboom');
@@ -167,6 +185,7 @@ export const healMul = p => p.mods.healMul || 1;
 export function tickRelics(g, dt) {
   const p = g.p, M = p.mods, fx = g.relicFx || (g.relicFx = []);
   if (p.ocT > 0) p.ocT = Math.max(0, p.ocT - dt);
+  levelTick(g, p, M, dt, fx);
   for (const e of g.enemies) if (e.doomT > 0) e.doomT -= dt;
   // static: tích theo quãng đi bộ, mất khi đứng yên 1s
   if (M.static) { const lx = p._lx ?? p.x, ly = p._ly ?? p.y, mv = Math.hypot(p.x - lx, p.y - ly);
@@ -195,6 +214,7 @@ export function tickRelics(g, dt) {
       if (f.out) { f.x += Math.cos(f.a) * sp * dt; f.y += Math.sin(f.a) * sp * dt; f.d += sp * dt; if (f.d >= 300 || g.world.blocked(f.x, f.y, 10)) { f.out = false; f.hit = new Set(); } }
       else { const a = Math.atan2(p.y - f.y, p.x - f.x); f.x += Math.cos(a) * sp * dt; f.y += Math.sin(a) * sp * dt; if (dist(f.x, f.y, p.x, p.y) < 24) f.done = true; }
       for (const e of g.enemies) if (!e.dead && !f.hit.has(e) && dist(f.x, f.y, e.x, e.y) < e.r + 26) { f.hit.add(e); g.hurtEnemy(e, f.dmg, Math.atan2(e.y - f.y, e.x - f.x), 260, 'blade'); } }
+    else if (f.type === 'flame') tickFlame(g, f, dt, M);
     else if (f.type === 'hole') { f.t -= dt; f.tick -= dt;
       const HR = f.R || 130; for (const e of g.enemies) { if (e.dead || e.boss) continue; const d = dist(f.x, f.y, e.x, e.y); if (d < HR && d > 4) { const step = Math.min(d - 2, 150 * dt / Math.max(0.5, ENEMY_MASS(e))); e.x += (f.x - e.x) / d * step; e.y += (f.y - e.y) / d * step; } }
       if (f.tick <= 0) { f.tick = 0.25; for (const e of g.enemies) if (!e.dead && dist(f.x, f.y, e.x, e.y) < HR + e.r) g.hurtEnemy(e, (f.dmg || 4) * (f.dmg ? (M.dmg || 1) : (p.basicMul || 1)), 0, 0, 'hole'); }
@@ -228,4 +248,29 @@ export function relicLive(g, id) {
   if (id === 'unstable') return 'Wild shot in ' + (5 - ((p.ammoN || 0) % 5)) + ' attack(s)';
   if (id === 'cursed') return 'Cursed arrow in ' + (6 - ((p.arrowN || 0) % 6)) + ' shot(s)';
   return '';
+}
+
+// ---------- relic / nâng cấp mở theo cấp: chạy mỗi khung ----------
+function levelTick(g, p, M, dt, fx) {
+  const dashing = p.dashT > 0, started = dashing && !p._lvDash, ended = !dashing && p._lvDash; p._lvDash = dashing;
+  if (M.emberStride && dashing) { const lx = p._emX ?? p.x, ly = p._emY ?? p.y; if (started || Math.hypot(p.x - lx, p.y - ly) > 34) { p._emX = p.x; p._emY = p.y; fx.push({ type: 'flame', x: p.x, y: p.y, t: 2, tick: 0 }); } }
+  if (ended && M.frostSigil) { for (const e of g.enemies) if (!e.dead && e.type !== 'DUMMY' && dist(p.x, p.y, e.x, e.y) < 130 + e.r) g.cc(e, 'slow', 1.5, 0.5); g.emit('frostSigil', { x: p.x, y: p.y, r: 130 }); }
+  if (ended && M.momentum) p.momT = 2;
+  if (p.momT > 0) { p.momT -= dt; if (p.momHit) { p.momT = 0; p.momHit = false; } }
+  if (M.secondWind && !p.swUsed && p.hp > 0 && p.hp < p.max * 0.3) { p.swUsed = true; p.shield = Math.max(p.shield || 0, p.max * 0.2); p.shieldT = Math.max(p.shieldT || 0, 4); g.emit('secondWind', { x: p.x, y: p.y }); }
+  if (M.battery && !p.batReady && g.state === 'fight' && g.enemies.some(e => !e.dead && e.type !== 'DUMMY')) { p.batT = (p.batT || 0) + dt; if (p.batT >= 12) { p.batT = 0; p.batReady = true; g.emit('batteryReady', { x: p.x, y: p.y }); } }
+}
+// vệt lửa Ember Stride (gọi trong vòng relicFx)
+export function tickFlame(g, f, dt, M) {
+  f.t -= dt; f.tick -= dt; if (f.t <= 0) { f.done = true; return; }
+  if (f.tick <= 0) { f.tick = 0.25; for (const e of g.enemies) if (!e.dead && e.type !== 'DUMMY' && dist(f.x, f.y, e.x, e.y) < 30 + e.r) { g.hurtEnemy(e, 6 * (M.dmg || 1), 0, 0, 'relic'); e.burn = Math.max(e.burn || 0, 1); } }
+}
+// Thorn Mail: trả 30% × 3 sát thương vừa nhận cho kẻ địch gần nhất
+export function thornsBack(g, d) { const p = g.p; if (!p.mods.thorns || !(d > 0)) return; const e = near(g, p.x, p.y, 160); if (e) { g.hurtEnemy(e, d * 0.9, Math.atan2(e.y - p.y, e.x - p.x), 120, 'relic'); g.emit('thorns', { x: e.x, y: e.y }); } }
+// Phoenix Feather: đòn chí mạng → sống lại 40% máu, vòng lửa đẩy lùi (một lần mỗi ván, tắt trong co-op)
+export function phoenixSave(g, d) {
+  const p = g.p; if (!p.mods.phoenix || p.phoenixUsed || g.coop || d < p.hp) return false;
+  p.phoenixUsed = true; p.hp = Math.round(p.max * 0.4); p.inv = 1.5;
+  for (const e of g.enemies) if (!e.dead && e.type !== 'DUMMY' && dist(p.x, p.y, e.x, e.y) < 220 + e.r) g.hurtEnemy(e, 40 * (p.mods.dmg || 1), Math.atan2(e.y - p.y, e.x - p.x), 520, 'relic');
+  g.emit('boom', { x: p.x, y: p.y, r: 220, el: 'FIRE', big: true }); g.emit('phoenix', { x: p.x, y: p.y }); return true;
 }

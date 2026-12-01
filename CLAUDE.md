@@ -105,11 +105,16 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 - **Two traits per ultimate:** each three-element ultimate names exactly two of damage / area / control / protection / mobility at the start of its description (`ULTS` in `kits.js`, behaviour in `ults.js`, forge versions in `TRI_UP`). Do not add a third trait (no stun on damage ultimates, no big damage on control ultimates). Element riders apply to infused skills only. Test: `tests/balance.mjs`.
 - **Waves:** `WAVES` (`game.js`): normal stages send 2–3 waves of 4–6 enemies (a third heavy, a third ranged, the rest common); the next wave comes when the last has ≤ 1 left (or ≤ 2 after 14 s). Enemy health +10% per stage. `g.lootMul` raises gold and energy per kill so a stage pays like the old larger stages. Shields (`FRONT`, `turnShield` in `gameenv.js`) turn slowly and drop while the enemy attacks.
 - **Flying titan:** `def.flies` (Ignivar) ignores obstacles when walking, drifting, dashing and swooping (`flies` / `settle` in `boss.js`), hovers higher over rock and lands on free ground when it stops. Boss lava and fire go through `hot()`: within `HOT.r` (260) of the player they never cover more than `HOT.max` (20%) of the floor (`hotShare`); new pools shrink or are skipped.
+- **Dash hitboxes:** a boss dash hits within `D.wide + p.r`; keep that inside the warning line (about 85% of its half-width). Ignivar is gentler on Normal only: `normalPace` (idle, link, speed), `NORMAL_CD` (swoop), no dive chain, softer breath tracking, sparser firestorm.
 - **Ice prison** (Warden): `PRISON` (`boss.js`) sets the exit width (4 of 24 pillars) and wind-up. Live prisons are kept in `g.prisons`; a dash that starts inside one toward the exit half is steered through the middle of the exit and stretched up to 2.5× until outside (`Sim.prisonSlip`, `p.slipTo`). The renderer draws the exit arrows after the blizzard fog.
 - **Titans ignore crowd control:** no stun, freeze, root, blind, slow, knockback, pull or slow motion on bosses (`bossUpdate`, `Game.cc`, `realDt`). Only the Colossus crashing into rock staggers it, on Normal.
 - **Upgrades:** a repeatable upgrade only adds a percentage; flat or count bonuses have `max: 1`.
 - **Forging** needs hero level, gold and skill mastery (`FORGE_NEED` casts per run, `p.castN`, `mastery()` in `forge.js`; no titan requirement). Mastery shows as a tube bar on the smith card and under each skill slot (`masterMark` in `mobile.js`).
 - **Skin prices:** high tiers are deliberately expensive (`PRICE`), chests are the cheaper road.
+
+## Forging
+
+- `forgeups.js`: a forged single / two-element skill gets +15% damage, the form perk (`PERK`, on cast) and its own trick (`T`): a real new ability (second eruption, extra projectiles, bounce, pull, marks via `vuln`, `again` for a weaker second volley). No trick may depend on the player standing inside a zone (`tests/forgeups.mjs` checks). Forged infused skills fire the single-element half again at 60% (`sk.forgedInf`, `castNow`). Three-element ultimates use `TRI_UP`.
 
 ## Hero levels
 
@@ -118,6 +123,7 @@ Static browser game (HTML + ES modules, no build step). Run `node tests/<name>.m
 - UI: the Upgrade button on each hero card (New Run) opens the level screen (`heroesui.js`); keep the title menu small (What's New is the megaphone in the bottom-right corner).
 - Profile: `P.hero`, `buyLevel`, one-time veteran gift in `migrateHeroes`, stage milestones in `runEnded`. The Test Lab button unlocks after a win (always open on localhost).
 - Nothing in the world drops stats.
+- **Level unlocks:** relics (`relics.js`) and upgrade cards (`upgrades.js`) with `lv` only appear once the hero reaches that level (`levelOk`, `p.perks.level`); no hero level (tests, bots, Test Lab) unlocks everything. `TRACK` entries list them in `unlocks` (shown on the level card). Relics are still sold only by the smith.
 
 ## Update notes (What's New)
 

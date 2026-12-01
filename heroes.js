@@ -19,17 +19,17 @@ export const TRACK = [
   { lv: 1, kind: 'start', title: 'Recruit', icon: 'play' },
   { lv: 2, kind: 'hp', title: '+3% max HP', icon: 'heart' },
   { lv: 3, kind: 'forge', title: 'Forge single skills', icon: 'anvil' },
-  { lv: 4, kind: 'dmg', title: '+3% damage', icon: 'swords' },
+  { lv: 4, kind: 'dmg', title: '+3% damage', icon: 'swords', unlocks: { upgrade: 'Momentum', relics: ['Ember Stride', 'Frost Sigil'] } },
   { lv: 5, kind: 'hp', title: '+3% max HP', icon: 'heart' },
   { lv: 6, kind: 'innate', title: 'Signature ability', icon: 'sparkle' },
-  { lv: 7, kind: 'dmg', title: '+3% damage', icon: 'swords' },
+  { lv: 7, kind: 'dmg', title: '+3% damage', icon: 'swords', unlocks: { upgrade: 'Titan Breaker', relics: ['Executioner', 'Thorn Mail'] } },
   { lv: 8, kind: 'potion', title: 'Start with a potion', icon: 'potionHp' },
   { lv: 9, kind: 'hp', title: '+3% max HP', icon: 'heart' },
   { lv: 10, kind: 'forge', title: 'Forge two-element skills', icon: 'anvil' },
-  { lv: 11, kind: 'dmg', title: '+3% damage', icon: 'swords' },
+  { lv: 11, kind: 'dmg', title: '+3% damage', icon: 'swords', unlocks: { upgrade: 'Second Wind', relics: ['Prism Core', 'Storm Battery'] } },
   { lv: 12, kind: 'reroll', title: '+1 free reroll', icon: 'dice' },
   { lv: 13, kind: 'hp', title: '+3% max HP', icon: 'heart' },
-  { lv: 14, kind: 'dmg', title: '+3% damage', icon: 'swords' },
+  { lv: 14, kind: 'dmg', title: '+3% damage', icon: 'swords', unlocks: { upgrade: 'Resonant Bond', relics: ['Bounty Hunter', 'Phoenix Feather'] } },
   { lv: 15, kind: 'forge', title: 'Forge ultimates · Master', icon: 'trophy' }
 ];
 // đường cấp: chỉ lộ REVEAL_AHEAD cấp phía trước, xa hơn bị che; mốc lớn (nhận việc, rèn, nội tại) vẽ huy chương to

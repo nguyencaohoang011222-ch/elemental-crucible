@@ -109,4 +109,13 @@ for (const cls of ['KNIGHT', 'RANGER', 'MAGE']) { let outN = 0, inN = 0; const N
     for (let i = 0; i < 6 && !(g2.prisons && g2.prisons.length); i++) g2.step(1 / 60, {}); const q2 = g2.prisons[0];
     g2.step(1 / 60, { dash: true, mx: -Math.cos(q2.a), my: -Math.sin(q2.a) }); for (let i = 0; i < 30; i++) g2.step(1 / 60, {}); if (Math.hypot(g2.p.x - q2.x, g2.p.y - q2.y) < q2.R) inN++; }
   ok(outN === N && inN === N, `${cls}: a dash toward the exit half slides out of the ice prison (${outN}/${N}), a dash away stays inside (${inN}/${N})`); }
+// cú lao của Ignivar: đứng ngay ngoài vạch cảnh báo thì không trúng, đứng giữa vạch thì trúng
+for (const [mv, ph] of [['dive', 0], ['infernodive', 2]]) for (const off of ['edge', 'mid']) {
+  const [g, b] = boss('DRAGON', 5); b.phase = ph; if (ph) b.hp = b.max * 0.3; g.infHp = true; b.forceMove = mv; b.idle = 0; let L = null;
+  for (let i = 0; i < 120 && !b.dashing; i++) { g.step(1 / 60, {}); L = L || g.hazards.find(h => h.kind === 'line' && h.fromBoss); }
+  const a = b.dashing.a, hw = L.width / 2, d = off === 'edge' ? hw + 4 : 0; g.p.x = b.x + Math.cos(a) * 260 - Math.sin(a) * d; g.p.y = b.y + Math.sin(a) * 260 + Math.cos(a) * d; g.p.inv = 0; g.hazards = g.hazards.filter(h => h === L);
+  const hp0 = g.p.hp; for (let i = 0; i < 40; i++) { g.p.vx = g.p.vy = 0; g.step(1 / 60, {}); } const hit = g.p.hp < hp0;
+  ok(off === 'edge' ? !hit : hit, `Ignivar ${mv}: ${off === 'edge' ? 'just outside the red line is safe' : 'the middle of the line is hit'}`); }
+{ const [g, b] = boss('DRAGON', 6); b.phase = 1; b.hp = b.max * 0.7; b.forceMove = 'dive'; b.idle = 0; g.infHp = true; for (let i = 0; i < 120 && !b.dashing; i++) g.step(1 / 60, {}); ok(!(b.diveChain > 0), 'Normal: Ignivar dive does not chain');
+  const g2 = new Game(56, 'KNIGHT', { difficulty: 'HARD' }); g2.step(1 / 60, {}); g2.startStage(20); const b2 = g2.boss; b2.spawn = 0; b2.phase = 1; b2.hp = b2.max * 0.7; b2.forceMove = 'dive'; b2.idle = 0; g2.infHp = true; for (let i = 0; i < 120 && !b2.dashing; i++) g2.step(1 / 60, {}); ok(b2.diveChain > 0, 'Brutal: Ignivar dive still chains'); }
 process.exitCode = fail ? 1 : 0;
