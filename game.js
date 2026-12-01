@@ -93,7 +93,7 @@ export class Game extends Sim {
     for (const k of PER_PLAYER) Object.defineProperty(this, k, { get() { return this.p['_' + k]; }, set(v) { this.p['_' + k] = v; }, configurable: true });
     this.coopN = opts.coopN || 1; this.players = [this.p];
     const p = this.p;
-    this.training = !!opts.training; this.difficulty = opts.difficulty || 'NORMAL'; this.brutal = this.difficulty === 'HARD'; this.diff = this.brutal ? { hp: 1.4, dmg: 1.3 } : { hp: 1, dmg: 1 }; this.aggro = this.brutal ? BRUTAL.aggro : 1;   // Brutal (khoá cũ 'HARD')
+    this.training = !!opts.training; this.difficulty = opts.difficulty || 'NORMAL'; this.brutal = this.difficulty === 'HARD'; this.diff = this.brutal ? { hp: 1.4, dmg: 1.3 } : { hp: 1, dmg: 0.9 }; this.aggro = this.brutal ? BRUTAL.aggro : 1;   // Brutal (khoá cũ 'HARD')
     p.cores = Array(INV_SIZE).fill(null);
     if (this.training) {
       EL.forEach((el, i) => { p.cores[i] = { type: 'el', el }; p.cores[BAR_SIZE + i] = { type: 'el', el }; });

@@ -28,3 +28,5 @@ One line per `/tune` round (kept or reverted). Score = `node tools/tune/check.mj
 | 2026-12-01 | `BOSSHP[10]` (game.js) | 0.57 → 0.5 | KNIGHT boss S10 130 → 100 s, MAGE 124 → 121 s | 21.672 → 20.873 | kept |
 | 2026-12-01 | MAGE `skillDmg` (sim.js) | 1.05 → 1.12 | MAGE boss S10 121 → 99 s, hero spread 1.6 → 1.35 | 20.873 → 20.304 | kept |
 | 2026-12-01 | Brutal enemy HP `diff.hp` (game.js) | 1.4 → 1.6 | Brutal / Normal progress 0.78 → 0.72 | 20.304 → 20.003 | reverted (tests/runsave.mjs pins 1.4) |
+| 2026-12-01 | `BRUTAL.aggro` (game.js) | 1.4 → 1.6 | Brutal / Normal progress 0.78 → 0.78 | 20.304 → 20.329 | reverted |
+| 2026-12-01 | Normal enemy damage `diff.dmg` (game.js) | 1 → 0.9 | KNIGHT progress 6.17 → 6.97, Brutal/Normal 0.78 → 0.74 | 20.304 → 20.111 | kept |
